@@ -29,7 +29,8 @@ export function createRouter() {
                     { path: '/jogadores', component: () => import('./views/PagePlayers.vue') },
                     { path: '/jogador/:slug', component: () => import('./views/PagePlayer.vue') },
                     { path: '/time/:slug', component: () => import('./views/PageTeam.vue') },
-                    { path: '/partidas', component: () => import('./views/PageMatches.vue') }
+                    { path: '/partidas', component: () => import('./views/PageMatches.vue') },
+                    { path: '/noticias', component: () => import('./views/PageNews.vue') }
                 ]
             }
         ]

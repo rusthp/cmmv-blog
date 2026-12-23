@@ -69,4 +69,11 @@ export class SitemapController {
     async getTagSitemap() {
         return this.sitemapService.getTagsSitemap();
     }
+
+    @Get('esports-sitemap.xml')
+    @ContentType('text/xml')
+    @CacheControl({ maxAge: 86400, public: true })
+    async getEsportsSitemap() {
+        return this.sitemapService.getEsportsSitemap();
+    }
 }

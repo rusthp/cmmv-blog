@@ -202,7 +202,31 @@ const teamSlug = computed(() => {
 const pageTitle = computed(() =>
   player.value ? `${player.value.nickname} — ProPlay News` : 'Jogador — ProPlay News'
 );
-useHead({ title: pageTitle });
+const pageDesc = computed(() =>
+  player.value ? `Perfil de ${player.value.nickname} — stats, historico de times e partidas no cenario competitivo de esports.` : ''
+);
+const playerUrl = computed(() => `${isSSR ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/jogador/${route.params.slug}`);
+useHead({
+  title: pageTitle,
+  meta: [
+    { name: 'description', content: pageDesc },
+    { property: 'og:type', content: 'profile' },
+    { property: 'og:title', content: pageTitle },
+    { property: 'og:description', content: pageDesc },
+    { property: 'og:image', content: computed(() => player.value?.imageUrl || '') },
+    { property: 'og:url', content: playerUrl },
+    { name: 'twitter:card', content: 'summary' },
+    { name: 'twitter:title', content: pageTitle },
+    { name: 'twitter:description', content: pageDesc },
+  ],
+  link: [{ rel: 'canonical', href: playerUrl }],
+  script: isSSR ? [{ type: 'application/ld+json', innerHTML: computed(() => JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'Person',
+    name: player.value?.nickname || '', image: player.value?.imageUrl || '',
+    url: playerUrl.value,
+    memberOf: player.value?.currentTeamName ? { '@type': 'SportsTeam', name: player.value.currentTeamName } : undefined
+  })) }] : []
+});
 
 async function loadPlayer() {
   const slug = encodeURIComponent(route.params.slug as string);

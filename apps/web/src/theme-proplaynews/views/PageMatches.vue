@@ -168,7 +168,17 @@ import { useHead } from '@unhead/vue';
 const isSSR = import.meta.env.SSR;
 const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000') : '';
 
-useHead({ title: 'Partidas — ProPlay News' });
+useHead({
+  title: 'Partidas — ProPlay News',
+  meta: [
+    { name: 'description', content: 'Acompanhe partidas ao vivo, resultados e calendario de jogos de CS2, Valorant, LoL, R6 e Dota 2.' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: 'Partidas — ProPlay News' },
+    { property: 'og:description', content: 'Partidas ao vivo e resultados de esports.' },
+    { name: 'twitter:card', content: 'summary' },
+  ],
+  link: [{ rel: 'canonical', href: `${isSSR ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/partidas` }]
+});
 
 const gameTabs = [
   { label: 'Todos', value: 'all' },

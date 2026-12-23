@@ -39,6 +39,9 @@
                         <a href="/partidas"
                             class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors font-semibold"
                         >Partidas</a>
+                        <a href="/noticias"
+                            class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors font-semibold"
+                        >Noticias</a>
                         <a href="/ranking"
                             class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors font-semibold"
                         >Ranking</a>

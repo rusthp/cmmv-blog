@@ -197,7 +197,18 @@ import { useHead } from '@unhead/vue';
 const isSSR = import.meta.env.SSR;
 const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000') : '';
 
-useHead({ title: 'Free Agents e Benched — ProPlay News' });
+const isSSR_seo = import.meta.env.SSR;
+useHead({
+  title: 'Free Agents e Benched — ProPlay News',
+  meta: [
+    { name: 'description', content: 'Lista de jogadores profissionais de esports sem time (free agents), no banco (benched) e aposentados (retired) de CS2, Valorant, LoL e mais.' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: 'Free Agents e Benched — ProPlay News' },
+    { property: 'og:description', content: 'Jogadores profissionais sem time, no banco ou aposentados.' },
+    { name: 'twitter:card', content: 'summary' },
+  ],
+  link: [{ rel: 'canonical', href: `${isSSR_seo ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/free-agents` }]
+});
 
 const statusTabs = [
   { label: 'Todos', value: 'all' },

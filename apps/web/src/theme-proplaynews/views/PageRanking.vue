@@ -491,7 +491,18 @@ const gameTitle = computed(() => {
     if (activeGame.value === 'lol') return 'Ranking League of Legends — ProPlay News';
     return 'Ranking Mundial CS2 — ProPlay News';
 });
-useHead({ title: gameTitle });
+const isSSR_seo = import.meta.env.SSR;
+useHead({
+  title: gameTitle,
+  meta: [
+    { name: 'description', content: 'Rankings mundiais de times de CS2, Valorant e League of Legends com posicoes, logos e estatisticas atualizadas.' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: gameTitle },
+    { property: 'og:description', content: 'Rankings mundiais de times de esports.' },
+    { name: 'twitter:card', content: 'summary' },
+  ],
+  link: [{ rel: 'canonical', href: `${isSSR_seo ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/ranking` }]
+});
 
 // ─── CS2 ──────────────────────────────────────────────────
 const regionTabs = [

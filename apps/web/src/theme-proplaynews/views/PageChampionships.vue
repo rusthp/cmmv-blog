@@ -173,7 +173,18 @@
 import { ref, computed, onMounted, onServerPrefetch, watch } from 'vue';
 import { useHead } from '@unhead/vue';
 
-useHead({ title: 'Campeonatos — ProPlay News' });
+const isSSR_seo = import.meta.env.SSR;
+useHead({
+  title: 'Campeonatos — ProPlay News',
+  meta: [
+    { name: 'description', content: 'Calendario completo de campeonatos e torneios de esports: CS2, Valorant, League of Legends, Dota 2 e Rainbow 6.' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: 'Campeonatos — ProPlay News' },
+    { property: 'og:description', content: 'Torneios e campeonatos de esports ao vivo e futuros.' },
+    { name: 'twitter:card', content: 'summary' },
+  ],
+  link: [{ rel: 'canonical', href: `${isSSR_seo ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/campeonatos` }]
+});
 
 const isSSR = import.meta.env.SSR;
 const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000') : '';

@@ -172,7 +172,18 @@ import { useHead } from '@unhead/vue';
 const isSSR = import.meta.env.SSR;
 const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000') : '';
 
-useHead({ title: 'Ranking de Jogadores — ProPlay News' });
+useHead({
+  title: 'Ranking de Jogadores — ProPlay News',
+  meta: [
+    { name: 'description', content: 'Ranking completo de jogadores profissionais de CS2, Valorant, LoL, R6 e Dota 2 com stats, times e status.' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: 'Ranking de Jogadores — ProPlay News' },
+    { property: 'og:description', content: 'Ranking completo de jogadores profissionais de esports.' },
+    { name: 'twitter:card', content: 'summary' },
+    { name: 'twitter:title', content: 'Ranking de Jogadores — ProPlay News' },
+  ],
+  link: [{ rel: 'canonical', href: `${isSSR ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/jogadores` }]
+});
 
 const gameTabs = [
   { label: 'CS2', value: 'csgo' },

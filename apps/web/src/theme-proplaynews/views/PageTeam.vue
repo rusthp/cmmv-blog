@@ -199,7 +199,28 @@ const wrClass = computed(() => {
 const pageTitle = computed(() =>
   team.value ? `${team.value.name} — ProPlay News` : 'Time — ProPlay News'
 );
-useHead({ title: pageTitle });
+const teamDesc = computed(() =>
+  team.value ? `Perfil do time ${team.value.name} — roster, partidas recentes e estatisticas no cenario competitivo.` : ''
+);
+const teamUrl = computed(() => `${isSSR ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/time/${route.params.slug}`);
+useHead({
+  title: pageTitle,
+  meta: [
+    { name: 'description', content: teamDesc },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: pageTitle },
+    { property: 'og:description', content: teamDesc },
+    { property: 'og:image', content: computed(() => team.value?.logoUrl || '') },
+    { property: 'og:url', content: teamUrl },
+    { name: 'twitter:card', content: 'summary' },
+  ],
+  link: [{ rel: 'canonical', href: teamUrl }],
+  script: isSSR ? [{ type: 'application/ld+json', innerHTML: computed(() => JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'SportsTeam',
+    name: team.value?.name || '', image: team.value?.logoUrl || '',
+    url: teamUrl.value
+  })) }] : []
+});
 
 async function loadTeam() {
   const slug = encodeURIComponent(route.params.slug as string);
