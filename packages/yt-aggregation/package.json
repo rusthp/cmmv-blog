@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/yt-aggregation",
-    "version": "0.1.393",
+    "version": "0.1.394",
     "description": "Youtube Aggregation package for CMMV",
     "scripts": {
         "build": "tsup",
