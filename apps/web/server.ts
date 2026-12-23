@@ -399,7 +399,7 @@ async function bootstrap() {
             '/sitemap.xml', '/sitemap', '/feed',
             '/post-sitemap.xml', '/page-sitemap.xml',
             '/category-sitemap.xml', '/tag-sitemap.xml',
-            '/robots.txt',
+            '/esports-sitemap.xml',
         ];
         const isSeoProxy = SEO_PROXY_ROUTES.some(r => url === r || url.startsWith(r + '?')) ||
             /^\/(post|page)-sitemap-\d+\.xml$/.test(url);
