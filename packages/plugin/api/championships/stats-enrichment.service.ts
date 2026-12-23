@@ -40,7 +40,7 @@ export class StatsEnrichmentService {
         const matchEntity = this.getEntity('EsportsMatchesEntity');
         if (!statsEntity || !playerEntity || !matchEntity) return { players: 0, errors: 0 };
 
-        const teamStats = await this.buildTeamStats(matchEntity);
+        const { byId, byName } = await this.buildTeamStats(matchEntity);
 
         let offset = 0;
         let players = 0;
@@ -58,9 +58,10 @@ export class StatsEnrichmentService {
 
             for (const player of rows) {
                 try {
-                    if (!player.currentTeamExternalId) continue;
+                    if (!player.currentTeamExternalId && !player.currentTeamName) continue;
 
-                    const stats = teamStats.get(player.currentTeamExternalId);
+                    const stats = byId.get(player.currentTeamExternalId)
+                        || byName.get(this.normalizeTeamName(player.currentTeamName));
                     if (!stats || stats.total === 0) continue;
 
                     const existing = await Repository.findOne(statsEntity, {
@@ -101,10 +102,30 @@ export class StatsEnrichmentService {
         return { players, errors };
     }
 
-    private async buildTeamStats(matchEntity: any): Promise<Map<string, {
-        total: number; wins: number; losses: number; totalMaps: number;
-    }>> {
-        const map = new Map<string, { total: number; wins: number; losses: number; totalMaps: number }>();
+    private async buildTeamStats(matchEntity: any): Promise<{
+        byId: Map<string, { total: number; wins: number; losses: number; totalMaps: number }>;
+        byName: Map<string, { total: number; wins: number; losses: number; totalMaps: number }>;
+    }> {
+        type TeamStat = { total: number; wins: number; losses: number; totalMaps: number };
+        const byId = new Map<string, TeamStat>();
+        const byName = new Map<string, TeamStat>();
+
+        const addStat = (id: string, name: string, maps: number, won: boolean, lost: boolean) => {
+            if (!byId.has(id)) byId.set(id, { total: 0, wins: 0, losses: 0, totalMaps: 0 });
+            const s = byId.get(id)!;
+            s.total++; s.totalMaps += maps;
+            if (won) s.wins++;
+            if (lost) s.losses++;
+
+            if (name) {
+                const norm = this.normalizeTeamName(name);
+                if (!byName.has(norm)) byName.set(norm, { total: 0, wins: 0, losses: 0, totalMaps: 0 });
+                const sn = byName.get(norm)!;
+                sn.total++; sn.totalMaps += maps;
+                if (won) sn.wins++;
+                if (lost) sn.losses++;
+            }
+        };
 
         let offset = 0;
         while (true) {
@@ -119,31 +140,24 @@ export class StatsEnrichmentService {
             for (const m of rows) {
                 const t1 = m.team1ExternalId;
                 const t2 = m.team2ExternalId;
-                if (!t1 || !t2) continue;
+                if (!t1 && !t2) continue;
 
                 const maps = m.numberOfGames || 1;
                 const winner = m.winnerExternalId;
 
-                if (!map.has(t1)) map.set(t1, { total: 0, wins: 0, losses: 0, totalMaps: 0 });
-                if (!map.has(t2)) map.set(t2, { total: 0, wins: 0, losses: 0, totalMaps: 0 });
-
-                const s1 = map.get(t1)!;
-                const s2 = map.get(t2)!;
-
-                s1.total++;
-                s2.total++;
-                s1.totalMaps += maps;
-                s2.totalMaps += maps;
-
-                if (winner === t1) { s1.wins++; s2.losses++; }
-                else if (winner === t2) { s2.wins++; s1.losses++; }
+                if (t1) addStat(t1, m.team1Name, maps, winner === t1, winner === t2);
+                if (t2) addStat(t2, m.team2Name, maps, winner === t2, winner === t1);
             }
 
             if (rows.length < 1000) break;
             offset += 1000;
         }
 
-        return map;
+        return { byId, byName };
+    }
+
+    private normalizeTeamName(name: string): string {
+        return (name || '').toLowerCase().replace(/[^a-z0-9]/g, '').trim();
     }
 
     private getEntity(name: string): any {
