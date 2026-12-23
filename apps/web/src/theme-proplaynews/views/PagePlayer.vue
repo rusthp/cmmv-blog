@@ -217,7 +217,7 @@ useHead({
   title: pageTitle,
   meta: [
     { name: 'description', content: pageDesc },
-    { name: 'robots', content: computed(() => isThinPage.value ? 'noindex, follow' : 'index, follow') },
+    { name: 'robots', content: computed(() => isThinPage.value ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large'), key: 'robots' },
     { property: 'og:type', content: 'profile' },
     { property: 'og:title', content: pageTitle },
     { property: 'og:description', content: pageDesc },

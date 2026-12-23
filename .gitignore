@@ -432,6 +432,7 @@ database.sqlite.filepart
 /apps/web-invasao
 http
 ads.txt
+!apps/web/public/ads.txt
 data
 .cursor
 .husky
