@@ -96,7 +96,6 @@ export const useSettingsStore = defineStore('settings', {
             const baseTags = [
                 { name: 'description', content: getSetting('metaDescription', '') },
                 { name: 'keywords', content: getSetting('metaKeywords', '') },
-                { name: 'robots', content: 'index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large' },
             ];
 
             return [...baseTags, ...searchMetaTags, ...additionalMetaTags];
