@@ -158,8 +158,8 @@ export class PostingWorker {
                         : undefined;
                     const imageReferer = articleReferer || channelReferer;
 
-                    // Step 1: Try the featureImage from RSS/parser
-                    if (raw.featureImage) {
+                    // Step 1: Try the featureImage from RSS/parser (skip generic placeholders)
+                    if (raw.featureImage && !PostingWorker.isGenericPlaceholder(raw.featureImage)) {
                         try {
                             validatedImage = await this.imagePipeline.validateAndResolveImage(
                                 raw.featureImage, raw.title || '', imageReferer
@@ -169,6 +169,10 @@ export class PostingWorker {
                                 `[pipeline][WARN] RSS featureImage failed for ${raw.id}: ${e.message}`
                             );
                         }
+                    } else if (raw.featureImage) {
+                        PostingWorker.logger.log(
+                            `[pipeline] Skipping generic placeholder image for ${raw.id}: ${raw.featureImage.substring(0, 80)}`
+                        );
                     }
 
                     // Step 2: If no image yet, scrape og:image from the article page
@@ -732,6 +736,19 @@ export class PostingWorker {
         catch { return false; }
     }
 
+    private static readonly GENERIC_PLACEHOLDER_PATTERNS = [
+        /vlr\.gg\/img\/vlr\/card\.png/i,
+        /hltv\.org\/img\/static\/.*logo/i,
+        /thespike\.gg\/img\/.*default/i,
+        /\/default[-_]?(og|share|card|thumb|image|cover)\.(png|jpg|webp)/i,
+        /\/og[-_]?(default|image|card)\.(png|jpg|webp)/i,
+        /\/social[-_]?(share|card|default)\.(png|jpg|webp)/i,
+    ];
+
+    private static isGenericPlaceholder(url: string): boolean {
+        return PostingWorker.GENERIC_PLACEHOLDER_PATTERNS.some(p => p.test(url));
+    }
+
     /**
      * Finds a real cover photo for an event whose own article image cannot be fetched
      * (HLTV behind Cloudflare). Scans recently ingested feed items for the best
@@ -802,15 +819,21 @@ export class PostingWorker {
                 .replace(/&amp;/g, '&').replace(/&lt;/g, '<')
                 .replace(/&gt;/g, '>').replace(/&quot;/g, '"');
 
-            // 1) og:image
+            // 1) og:image (skip generic placeholders)
             const ogMatch = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
                          || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-            if (ogMatch?.[1]) return this.resolveUrl(decode(ogMatch[1]), url);
+            if (ogMatch?.[1]) {
+                const resolved = this.resolveUrl(decode(ogMatch[1]), url);
+                if (!PostingWorker.isGenericPlaceholder(resolved)) return resolved;
+            }
 
-            // 2) twitter:image
+            // 2) twitter:image (skip generic placeholders)
             const twMatch = html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i)
                          || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i);
-            if (twMatch?.[1]) return this.resolveUrl(decode(twMatch[1]), url);
+            if (twMatch?.[1]) {
+                const resolved = this.resolveUrl(decode(twMatch[1]), url);
+                if (!PostingWorker.isGenericPlaceholder(resolved)) return resolved;
+            }
 
             // 3) JSON-LD image
             const ldMatch = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
@@ -818,7 +841,10 @@ export class PostingWorker {
                 try {
                     const ld = JSON.parse(ldMatch[1]);
                     const ldImage = ld.image?.url || ld.image?.[0]?.url || ld.image?.[0] || ld.image || ld.thumbnailUrl;
-                    if (ldImage && typeof ldImage === 'string') return this.resolveUrl(decode(ldImage), url);
+                    if (ldImage && typeof ldImage === 'string') {
+                        const resolved = this.resolveUrl(decode(ldImage), url);
+                        if (!PostingWorker.isGenericPlaceholder(resolved)) return resolved;
+                    }
                 } catch {}
             }
 

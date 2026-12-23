@@ -139,8 +139,8 @@ export class AutoPipelineController {
                 const feedRaw = await Repository.findOne(FeedRawEntity, { postRef: post.id });
                 let resolvedImage = '';
 
-                // Strategy 1: Try original featureImage from feed
-                if (feedRaw?.featureImage) {
+                // Strategy 1: Try original featureImage from feed (skip generic placeholders)
+                if (feedRaw?.featureImage && !AutoPipelineController.isGenericPlaceholder(feedRaw.featureImage)) {
                     try {
                         resolvedImage = await imagePipeline.validateAndResolveImage(
                             feedRaw.featureImage, post.title || ''
@@ -208,17 +208,28 @@ export class AutoPipelineController {
         };
     }
 
+    private static readonly GENERIC_PLACEHOLDER_PATTERNS = [
+        /vlr\.gg\/img\/vlr\/card\.png/i,
+        /hltv\.org\/img\/static\/.*logo/i,
+        /thespike\.gg\/img\/.*default/i,
+        /\/default[-_]?(og|share|card|thumb|image|cover)\.(png|jpg|webp)/i,
+        /\/og[-_]?(default|image|card)\.(png|jpg|webp)/i,
+        /\/social[-_]?(share|card|default)\.(png|jpg|webp)/i,
+    ];
+
+    private static isGenericPlaceholder(url: string): boolean {
+        return AutoPipelineController.GENERIC_PLACEHOLDER_PATTERNS.some(p => p.test(url));
+    }
+
     /**
      * Detect if a featureImage URL looks like a placeholder
      */
     private looksLikePlaceholder(url: string, placeholderHashes: Set<string>): boolean {
-        // Check if the image hash matches a known placeholder
+        if (AutoPipelineController.isGenericPlaceholder(url)) return true;
+
         const hashMatch = url.match(/\/images\/([a-f0-9]+)\./i);
         if (hashMatch && placeholderHashes.has(hashMatch[1])) return true;
 
-        // Heuristic: placeholder SVGs converted to webp are typically < 10KB
-        // and have very uniform colors (gradient backgrounds)
-        // We can't check file size from URL alone, so rely on hash detection
         return false;
     }
 
@@ -260,30 +271,36 @@ export class AutoPipelineController {
                 .replace(/&amp;/g, '&').replace(/&lt;/g, '<')
                 .replace(/&gt;/g, '>').replace(/&quot;/g, '"');
 
-            // og:image
+            const resolveUrl = (raw: string) => {
+                const r = decode(raw);
+                return r.startsWith('http') ? r : new URL(r, url).toString();
+            };
+
+            // og:image (skip generic placeholders)
             const og = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
                     || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
             if (og?.[1]) {
-                const resolved = decode(og[1]);
-                return resolved.startsWith('http') ? resolved : new URL(resolved, url).toString();
+                const resolved = resolveUrl(og[1]);
+                if (!AutoPipelineController.isGenericPlaceholder(resolved)) return resolved;
             }
 
-            // twitter:image
+            // twitter:image (skip generic placeholders)
             const tw = html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i)
                     || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i);
             if (tw?.[1]) {
-                const resolved = decode(tw[1]);
-                return resolved.startsWith('http') ? resolved : new URL(resolved, url).toString();
+                const resolved = resolveUrl(tw[1]);
+                if (!AutoPipelineController.isGenericPlaceholder(resolved)) return resolved;
             }
 
-            // JSON-LD
+            // JSON-LD (skip generic placeholders)
             const ld = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
             if (ld?.[1]) {
                 try {
                     const data = JSON.parse(ld[1]);
                     const img = data.image?.url || data.image?.[0]?.url || data.image?.[0] || data.image || data.thumbnailUrl;
                     if (img && typeof img === 'string') {
-                        return img.startsWith('http') ? img : new URL(img, url).toString();
+                        const resolved = resolveUrl(img);
+                        if (!AutoPipelineController.isGenericPlaceholder(resolved)) return resolved;
                     }
                 } catch {}
             }
