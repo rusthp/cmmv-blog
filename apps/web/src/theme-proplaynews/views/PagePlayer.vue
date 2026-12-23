@@ -205,7 +205,7 @@ const pageTitle = computed(() =>
 useHead({ title: pageTitle });
 
 async function loadPlayer() {
-  const slug = route.params.slug as string;
+  const slug = encodeURIComponent(route.params.slug as string);
   try {
     const url = isSSR ? `${apiBase}/esports/players/${slug}` : `/api/esports/players/${slug}`;
     const res = await fetch(url);

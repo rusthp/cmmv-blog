@@ -202,7 +202,7 @@ const pageTitle = computed(() =>
 useHead({ title: pageTitle });
 
 async function loadTeam() {
-  const slug = route.params.slug as string;
+  const slug = encodeURIComponent(route.params.slug as string);
   try {
     const url = isSSR ? `${apiBase}/esports/teams/${slug}` : `/api/esports/teams/${slug}`;
     const res = await fetch(url);
