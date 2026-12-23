@@ -52,8 +52,8 @@
                                class="player-card">
                                 <div :class="['player-rank', idx === 0 ? 'rank-gold' : 'rank-blue']">#{{ idx + 1 }}</div>
                                 <div class="player-avatar-wrap">
-                                    <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" class="player-avatar" loading="lazy">
-                                    <div v-else class="player-avatar-placeholder"></div>
+                                    <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" class="player-avatar" loading="lazy" @error="p.imageUrl = ''">
+                                    <span v-else class="player-avatar-initials">{{ (p.nickname || '??').substring(0,2).toUpperCase() }}</span>
                                 </div>
                                 <div class="player-nick">{{ p.nickname }}</div>
                                 <div class="player-team-name">{{ p.currentTeamName || 'Free Agent' }}</div>
@@ -71,8 +71,8 @@
                         <div class="results-list">
                             <a v-for="m in recentResults" :key="m.id" href="/partidas" class="result-row">
                                 <div class="result-team result-team-left">
-                                    <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="result-team-logo" loading="lazy">
-                                    <div v-else class="result-team-logo-ph"></div>
+                                    <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="result-team-logo" loading="lazy" @error="m.team1Logo = ''">
+                                    <span v-else class="result-team-logo-ph result-initials">{{ (m.team1Name || '?').substring(0,2).toUpperCase() }}</span>
                                     <span class="result-team-name">{{ m.team1Name || '?' }}</span>
                                 </div>
                                 <div class="result-score">
@@ -82,8 +82,8 @@
                                 </div>
                                 <div class="result-team result-team-right">
                                     <span class="result-team-name">{{ m.team2Name || '?' }}</span>
-                                    <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="result-team-logo" loading="lazy">
-                                    <div v-else class="result-team-logo-ph"></div>
+                                    <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="result-team-logo" loading="lazy" @error="m.team2Logo = ''">
+                                    <span v-else class="result-team-logo-ph result-initials">{{ (m.team2Name || '?').substring(0,2).toUpperCase() }}</span>
                                 </div>
                                 <div class="result-tournament">{{ m.tournamentName || m.league || '' }}</div>
                             </a>
@@ -102,8 +102,8 @@
                                :href="`/jogadores/${fa.slug}`"
                                :class="['fa-row', fa.status === 'benched' ? 'fa-benched' : 'fa-free']">
                                 <div class="fa-avatar-wrap">
-                                    <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="fa-avatar" loading="lazy">
-                                    <div v-else class="fa-avatar-placeholder"></div>
+                                    <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="fa-avatar" loading="lazy" @error="fa.imageUrl = ''">
+                                    <span v-else class="fa-avatar-initials">{{ (fa.nickname || '??').substring(0,2).toUpperCase() }}</span>
                                 </div>
                                 <div class="fa-info">
                                     <div class="fa-nick">{{ fa.nickname }}</div>
@@ -197,8 +197,8 @@
                                href="/ranking"
                                class="team-rank-row">
                                 <span :class="['team-rank-num', idx === 0 ? 'rank-gold' : 'rank-blue']">{{ t.standing || idx + 1 }}</span>
-                                <img v-if="t.logoUrl" :src="t.logoUrl" :alt="t.teamName" class="team-rank-logo" loading="lazy">
-                                <div v-else class="team-rank-logo-ph"></div>
+                                <img v-if="t.logoUrl && !t.logoUrl.startsWith('/assets')" :src="t.logoUrl" :alt="t.teamName" class="team-rank-logo" loading="lazy" @error="t.logoUrl = ''">
+                                <span v-else class="team-rank-logo-ph">{{ (t.teamName || '??').substring(0,2).toUpperCase() }}</span>
                                 <span class="team-rank-name">{{ t.teamName }}</span>
                                 <span class="team-rank-pts">{{ t.points || '--' }} pts</span>
                             </a>
@@ -220,15 +220,15 @@
                                 <div class="upcoming-meta">{{ formatMatchTime(m) }} -- {{ m.tournamentName || m.league || '' }}</div>
                                 <div class="upcoming-teams">
                                     <div class="upcoming-team">
-                                        <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="upcoming-team-logo" loading="lazy">
-                                        <div v-else class="upcoming-team-logo-ph"></div>
+                                        <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="upcoming-team-logo" loading="lazy" @error="m.team1Logo = ''">
+                                        <span v-else class="upcoming-team-logo-ph up-initials">{{ (m.team1Name || '?').substring(0,2) }}</span>
                                         <span class="upcoming-team-name">{{ m.team1Name || '?' }}</span>
                                     </div>
                                     <span class="upcoming-vs">vs</span>
                                     <div class="upcoming-team upcoming-team-right">
                                         <span class="upcoming-team-name">{{ m.team2Name || '?' }}</span>
-                                        <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="upcoming-team-logo" loading="lazy">
-                                        <div v-else class="upcoming-team-logo-ph"></div>
+                                        <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="upcoming-team-logo" loading="lazy" @error="m.team2Logo = ''">
+                                        <span v-else class="upcoming-team-logo-ph up-initials">{{ (m.team2Name || '?').substring(0,2) }}</span>
                                     </div>
                                 </div>
                             </a>
@@ -242,8 +242,8 @@
                         <div class="transfers-list">
                             <div v-for="(fa, idx) in recentTransfers" :key="fa.slug || idx" class="transfer-row">
                                 <div class="transfer-avatar-wrap">
-                                    <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="transfer-avatar" loading="lazy">
-                                    <div v-else class="transfer-avatar-ph"></div>
+                                    <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="transfer-avatar" loading="lazy" @error="fa.imageUrl = ''">
+                                    <span v-else class="transfer-avatar-initials">{{ (fa.nickname || '??').substring(0,2).toUpperCase() }}</span>
                                 </div>
                                 <div class="transfer-info">
                                     <div class="transfer-nick">{{ fa.nickname }}</div>
@@ -449,8 +449,8 @@ async function fetchEsportsData() {
     const base = isSSR ? 'http://localhost:5000/esports' : '/api/esports';
     try {
         const [playersRes, faRes, resultsRes, upcomingRes, rankingsRes, valRankRes, lolRankRes] = await Promise.allSettled([
-            fetch(`${base}/players?game=csgo&limit=5&status=active`).then(r => r.json()),
-            fetch(`${base}/players/free-agents?limit=6`).then(r => r.json()),
+            fetch(`${base}/players?game=csgo&limit=50&status=active`).then(r => r.json()),
+            fetch(`${base}/players/free-agents?limit=20`).then(r => r.json()),
             fetch(`${base}/matches/results?limit=5`).then(r => r.json()),
             fetch(`${base}/matches/upcoming?limit=4`).then(r => r.json()),
             fetch(`${base}/rankings?limit=8`).then(r => r.json()),
@@ -463,12 +463,16 @@ async function fetchEsportsData() {
             return r?.data || (Array.isArray(r) ? r : []);
         };
 
-        if (playersRes.status === 'fulfilled')
-            topPlayers.value = unwrap(playersRes.value).slice(0, 5);
+        if (playersRes.status === 'fulfilled') {
+            const all = unwrap(playersRes.value);
+            const withImg = all.filter((p: any) => p.imageUrl);
+            topPlayers.value = (withImg.length >= 5 ? withImg : all).slice(0, 5);
+        }
 
         if (faRes.status === 'fulfilled') {
             const all = unwrap(faRes.value);
-            freeAgentsSpotlight.value = all.slice(0, 4);
+            const withImg = all.filter((p: any) => p.imageUrl);
+            freeAgentsSpotlight.value = (withImg.length >= 4 ? withImg : all).slice(0, 4);
             recentTransfers.value = all.slice(0, 3);
         }
         if (resultsRes.status === 'fulfilled') {
@@ -637,6 +641,7 @@ onMounted(async () => {
 .player-avatar-wrap { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 8px; overflow: hidden; background: rgba(124,58,237,0.08); }
 .player-avatar { width: 100%; height: 100%; object-fit: cover; }
 .player-avatar-placeholder { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
+.player-avatar-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 16px; font-weight: 800; color: #64748b; background: rgba(124,58,237,0.08); }
 .player-nick { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-team-name { font-size: 11px; color: #9ca3af; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-rating { font-size: 11px; color: #87ceeb; }
@@ -654,7 +659,8 @@ onMounted(async () => {
 .result-team { display: flex; align-items: center; gap: 8px; width: 140px; }
 .result-team-right { justify-content: flex-end; }
 .result-team-logo { width: 20px; height: 20px; border-radius: 3px; background: rgba(255,255,255,0.08); padding: 1px; flex-shrink: 0; object-fit: contain; }
-.result-team-logo-ph { width: 20px; height: 20px; border-radius: 3px; background: rgba(124,58,237,0.08); flex-shrink: 0; }
+.result-team-logo-ph { width: 20px; height: 20px; border-radius: 3px; background: rgba(124,58,237,0.08); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.result-initials { font-size: 7px; font-weight: 800; color: #64748b; }
 .result-team-name { font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result-score { display: flex; align-items: center; gap: 6px; }
 .score-win { font-size: 14px; font-weight: 800; color: #ffcc00; }
@@ -676,6 +682,7 @@ onMounted(async () => {
 .fa-avatar-wrap { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: rgba(124,58,237,0.08); flex-shrink: 0; }
 .fa-avatar { width: 100%; height: 100%; object-fit: cover; }
 .fa-avatar-placeholder { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
+.fa-avatar-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 11px; font-weight: 800; color: #64748b; }
 .fa-info { flex: 1; min-width: 0; }
 .fa-nick { font-size: 13px; font-weight: 600; color: #fff; }
 .fa-role { font-size: 11px; color: #9ca3af; }
@@ -743,7 +750,7 @@ onMounted(async () => {
 .team-rank-row:hover { background: rgba(124,58,237,0.08); }
 .team-rank-num { font-size: 11px; font-weight: 700; width: 20px; }
 .team-rank-logo { width: 18px; height: 18px; border-radius: 3px; background: rgba(255,255,255,0.08); padding: 1px; object-fit: contain; }
-.team-rank-logo-ph { width: 18px; height: 18px; border-radius: 3px; background: rgba(124,58,237,0.08); }
+.team-rank-logo-ph { width: 18px; height: 18px; border-radius: 3px; background: rgba(124,58,237,0.08); display: flex; align-items: center; justify-content: center; font-size: 7px; font-weight: 800; color: #64748b; flex-shrink: 0; }
 .team-rank-name { font-size: 12px; font-weight: 600; color: #fff; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .team-rank-pts { font-size: 11px; color: #87ceeb; white-space: nowrap; }
 
@@ -760,7 +767,8 @@ onMounted(async () => {
 .upcoming-team { display: flex; align-items: center; gap: 6px; }
 .upcoming-team-right { justify-content: flex-end; }
 .upcoming-team-logo { width: 16px; height: 16px; border-radius: 3px; background: rgba(255,255,255,0.08); padding: 1px; object-fit: contain; }
-.upcoming-team-logo-ph { width: 16px; height: 16px; border-radius: 3px; background: rgba(124,58,237,0.08); }
+.upcoming-team-logo-ph { width: 16px; height: 16px; border-radius: 3px; background: rgba(124,58,237,0.08); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.up-initials { font-size: 7px; font-weight: 800; color: #64748b; }
 .upcoming-team-name { font-size: 12px; font-weight: 600; color: #fff; }
 .upcoming-vs { font-size: 10px; color: #9ca3af; }
 
@@ -773,6 +781,7 @@ onMounted(async () => {
 .transfer-avatar-wrap { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: rgba(124,58,237,0.08); flex-shrink: 0; }
 .transfer-avatar { width: 100%; height: 100%; object-fit: cover; }
 .transfer-avatar-ph { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
+.transfer-avatar-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 9px; font-weight: 800; color: #64748b; }
 .transfer-info { flex: 1; min-width: 0; }
 .transfer-nick { font-size: 12px; font-weight: 600; color: #fff; }
 .transfer-move { font-size: 10px; color: #9ca3af; }
