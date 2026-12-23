@@ -279,18 +279,37 @@ export class SitemapService {
             const PlayersEntity = Repository.getEntity("EsportsPlayersEntity");
             const players = await Repository.findAll(PlayersEntity, {
                 limit: 5000, sortBy: "updatedAt", sort: "desc"
-            }, [], { select: ["slug", "updatedAt"] });
+            }, [], { select: ["slug", "updatedAt", "imageUrl", "currentTeamName"] });
+
+            const StatsEntity = Repository.getEntity("EsportsPlayerStatsEntity");
+            const statsResult = await Repository.findAll(StatsEntity, {
+                limit: 50000
+            }, [], { select: ["playerExternalId"] });
+            const statsSet = new Set(
+                (statsResult?.data || []).map((s: any) => s.playerExternalId)
+            );
+
+            const allPlayers = await Repository.findAll(PlayersEntity, {
+                limit: 5000
+            }, [], { select: ["externalId", "slug"] });
+            const extIdBySlug = new Map(
+                (allPlayers?.data || []).map((p: any) => [p.slug, p.externalId])
+            );
 
             if (players?.data) {
                 for (const p of players.data) {
                     try {
+                        const hasImage = p.imageUrl && p.imageUrl !== '';
+                        const hasTeam = p.currentTeamName && p.currentTeamName !== '';
+                        const hasStats = statsSet.has(extIdBySlug.get(p.slug));
+                        if (!hasImage && !hasTeam && !hasStats) continue;
                         const mod = p.updatedAt ? new Date(p.updatedAt).toISOString() : now;
                         xml.push(
                             `\t<url>`,
                                 `\t\t<loc>${apiUrl}/jogador/${encodeURIComponent(p.slug)}</loc>`,
                                 `\t\t<lastmod>${mod}</lastmod>`,
                                 `\t\t<changefreq>weekly</changefreq>`,
-                                `\t\t<priority>0.6</priority>`,
+                                `\t\t<priority>${hasStats ? '0.7' : '0.5'}</priority>`,
                             `\t</url>`
                         );
                     } catch(e) {}

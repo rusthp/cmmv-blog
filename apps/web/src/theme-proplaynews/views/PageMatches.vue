@@ -64,7 +64,7 @@
               <div class="live-team-name">{{ m.team1Name || 'TBD' }}</div>
             </div>
             <div class="live-logo-wrap">
-              <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="live-logo" @error="m.team1Logo = ''" />
+              <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="live-logo" loading="lazy" @error="m.team1Logo = ''" />
               <div v-else class="live-logo-placeholder">{{ getInitials(m.team1Name) }}</div>
             </div>
           </div>
@@ -75,7 +75,7 @@
           </div>
           <div class="live-team live-team-right">
             <div class="live-logo-wrap">
-              <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="live-logo" @error="m.team2Logo = ''" />
+              <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="live-logo" loading="lazy" @error="m.team2Logo = ''" />
               <div v-else class="live-logo-placeholder">{{ getInitials(m.team2Name) }}</div>
             </div>
             <div class="live-team-info-right">
@@ -92,7 +92,7 @@
       <div v-for="m in upcoming" :key="m.id" class="upcoming-row">
         <div class="upcoming-team upcoming-team-left">
           <div class="upcoming-logo-wrap">
-            <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="upcoming-logo" @error="m.team1Logo = ''" />
+            <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="upcoming-logo" loading="lazy" @error="m.team1Logo = ''" />
             <div v-else class="upcoming-logo-placeholder"></div>
           </div>
           <span class="upcoming-name">{{ m.team1Name || 'TBD' }}</span>
@@ -104,7 +104,7 @@
         <div class="upcoming-team upcoming-team-right">
           <span class="upcoming-name">{{ m.team2Name || 'TBD' }}</span>
           <div class="upcoming-logo-wrap">
-            <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="upcoming-logo" @error="m.team2Logo = ''" />
+            <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="upcoming-logo" loading="lazy" @error="m.team2Logo = ''" />
             <div v-else class="upcoming-logo-placeholder"></div>
           </div>
         </div>
@@ -134,7 +134,7 @@
           <div class="match-body">
             <div class="team-side team-left">
               <div class="team-logo-wrap">
-                <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="team-logo" @error="m.team1Logo = ''" />
+                <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="team-logo" loading="lazy" @error="m.team1Logo = ''" />
                 <div v-else class="team-logo-placeholder">{{ getInitials(m.team1Name) }}</div>
               </div>
               <span class="team-name" :class="{ winner: isWinner(m, 1), loser: isLoser(m, 1) }">{{ m.team1Name || 'TBD' }}</span>
@@ -147,7 +147,7 @@
             <div class="team-side team-right">
               <span class="team-name" :class="{ winner: isWinner(m, 2), loser: isLoser(m, 2) }">{{ m.team2Name || 'TBD' }}</span>
               <div class="team-logo-wrap">
-                <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="team-logo" @error="m.team2Logo = ''" />
+                <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="team-logo" loading="lazy" @error="m.team2Logo = ''" />
                 <div v-else class="team-logo-placeholder">{{ getInitials(m.team2Name) }}</div>
               </div>
             </div>

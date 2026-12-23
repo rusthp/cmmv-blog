@@ -80,7 +80,7 @@
               :class="'border-' + p.status">
               <div class="fc-top">
                 <div class="fc-avatar">
-                  <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" @error="p.imageUrl = ''" />
+                  <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" loading="lazy" @error="p.imageUrl = ''" />
                   <span v-else class="fc-initials">{{ getInitials(p.nickname) }}</span>
                 </div>
                 <div class="fc-info">
@@ -132,7 +132,7 @@
                 <tr v-for="p in paginatedPlayers" :key="p.id" class="fa-row" @click="goToPlayer(p.slug)">
                   <td class="col-avatar">
                     <div class="row-avatar">
-                      <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" @error="p.imageUrl = ''" />
+                      <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" loading="lazy" @error="p.imageUrl = ''" />
                       <span v-else class="row-initials">{{ getInitials(p.nickname) }}</span>
                     </div>
                   </td>

@@ -477,6 +477,8 @@ export const createLdJSON = (type: string, data: any, settings: any) => {
         case "post":
             let authorLinks = [];
             const authorData = (data.authors && data.authors.find((a: any) => a.user === data.author)) || (data.authors && data.authors[0]) || {};
+            const authorSlug = authorData.slug || 'redacao';
+            const authorName = authorData.name || settings['blog.title'] || 'Redacao';
 
             if (authorData.facebook)
                 authorLinks.push(`https://www.facebook.com/${authorData.facebook}`);
@@ -508,12 +510,12 @@ export const createLdJSON = (type: string, data: any, settings: any) => {
                             "Organization"
                         ],
                         "@id": `${getEnv('VITE_WEBSITE_URL')}/#person`,
-                        "name": authorData.name,
+                        "name": authorName,
                         "logo": {
                             "@type": "ImageObject",
                             "@id": `${getEnv('VITE_WEBSITE_URL')}/#logo`,
                             "url": settings['blog.image'] || settings['blog.defaultFeaturedImage'],
-                            "caption": authorData.name,
+                            "caption": authorName,
                             "inLanguage": settings['blog.language'],
                             "width": "1440",
                             "height": "1440"
@@ -522,7 +524,7 @@ export const createLdJSON = (type: string, data: any, settings: any) => {
                             "@type": "ImageObject",
                             "@id": `${getEnv('VITE_WEBSITE_URL')}/#logo`,
                             "url": settings['blog.logo'],
-                            "caption": authorData.name,
+                            "caption": authorName,
                             "inLanguage": settings['blog.language'],
                             "width": "1440",
                             "height": "1440"
@@ -567,14 +569,14 @@ export const createLdJSON = (type: string, data: any, settings: any) => {
                     },
                     {
                         "@type": "Person",
-                        "@id": `${getEnv('VITE_WEBSITE_URL')}/author/${authorData.slug}`,
-                        "name": authorData.name,
-                        "url": `${getEnv('VITE_WEBSITE_URL')}/author/${authorData.slug}`,
+                        "@id": `${getEnv('VITE_WEBSITE_URL')}/author/${authorSlug}`,
+                        "name": authorName,
+                        "url": `${getEnv('VITE_WEBSITE_URL')}/author/${authorSlug}`,
                         "image": {
                             "@type": "ImageObject",
                             "@id": authorData.image,
                             "url": authorData.image,
-                            "caption": authorData.name,
+                            "caption": authorName,
                             "inLanguage": settings['blog.language']
                         },
                         "sameAs": authorLinks
@@ -592,7 +594,7 @@ export const createLdJSON = (type: string, data: any, settings: any) => {
                             safeISODate(data.updatedAt),
                         "author": {
                             "@type": "Person",
-                            "@id": `${getEnv('VITE_WEBSITE_URL')}/author/${authorData.slug}`
+                            "@id": `${getEnv('VITE_WEBSITE_URL')}/author/${authorSlug}`
                         },
                         "publisher": {
                             "@id": `${getEnv('VITE_WEBSITE_URL')}/#person`

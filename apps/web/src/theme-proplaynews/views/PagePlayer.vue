@@ -206,10 +206,18 @@ const pageDesc = computed(() =>
   player.value ? `Perfil de ${player.value.nickname} — stats, historico de times e partidas no cenario competitivo de esports.` : ''
 );
 const playerUrl = computed(() => `${isSSR ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/jogador/${route.params.slug}`);
+const isThinPage = computed(() => {
+  if (!player.value) return false;
+  const hasImage = player.value.imageUrl && player.value.imageUrl !== '';
+  const hasTeam = player.value.currentTeamName && player.value.currentTeamName !== '';
+  const hasStats = stats.value && stats.value.length > 0;
+  return !hasImage && !hasTeam && !hasStats;
+});
 useHead({
   title: pageTitle,
   meta: [
     { name: 'description', content: pageDesc },
+    { name: 'robots', content: computed(() => isThinPage.value ? 'noindex, follow' : 'index, follow') },
     { property: 'og:type', content: 'profile' },
     { property: 'og:title', content: pageTitle },
     { property: 'og:description', content: pageDesc },

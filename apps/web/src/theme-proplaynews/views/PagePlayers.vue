@@ -90,7 +90,7 @@
               </td>
               <td class="col-avatar">
                 <div class="avatar-wrap">
-                  <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" @error="p.imageUrl = ''" />
+                  <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" loading="lazy" @error="p.imageUrl = ''" />
                   <span v-else class="avatar-initials">{{ getInitials(p.nickname) }}</span>
                 </div>
               </td>
@@ -105,7 +105,7 @@
               </td>
               <td class="col-team">
                 <div v-if="p.currentTeamName" class="team-cell">
-                  <img v-if="p.currentTeamLogo" :src="p.currentTeamLogo" alt="" class="team-logo" @error="p.currentTeamLogo = ''" />
+                  <img v-if="p.currentTeamLogo" :src="p.currentTeamLogo" alt="" class="team-logo" loading="lazy" @error="p.currentTeamLogo = ''" />
                   <span class="team-name">{{ p.currentTeamName }}</span>
                 </div>
                 <span v-else class="no-team">--</span>
@@ -144,7 +144,7 @@
             <a v-for="(rp, ri) in role.players" :key="rp.id" :href="'/jogador/' + rp.slug" class="role-player-row">
               <span class="rp-rank" :class="{ gold: ri === 0 }">{{ ri + 1 }}</span>
               <div class="rp-avatar">
-                <img v-if="rp.imageUrl" :src="rp.imageUrl" :alt="rp.nickname" @error="rp.imageUrl = ''" />
+                <img v-if="rp.imageUrl" :src="rp.imageUrl" :alt="rp.nickname" loading="lazy" @error="rp.imageUrl = ''" />
                 <span v-else class="rp-initials">{{ getInitials(rp.nickname) }}</span>
               </div>
               <div class="rp-info">
