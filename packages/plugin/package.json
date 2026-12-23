@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/blog",
-    "version": "0.1.416",
+    "version": "0.1.417",
     "description": "Blog package for CMMV",
     "scripts": {
         "build": "tsup",
