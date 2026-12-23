@@ -261,7 +261,7 @@ export class PlayersService {
             offset: String(filters.offset || 0),
             sortBy: 'nickname',
             sort: 'ASC',
-            active: 'true',
+            active: true,
         };
 
         if (filters.game && filters.game !== 'all') queries.game = filters.game;
@@ -315,7 +315,7 @@ export class PlayersService {
 
         const queries: any = {
             status: 'free_agent',
-            active: 'true',
+            active: true,
             limit: String(limit),
             sortBy: 'nickname',
             sort: 'ASC',
