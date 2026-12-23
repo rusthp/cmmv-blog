@@ -12,6 +12,7 @@ import { LolGprService } from './lol-gpr.service';
 import { LiquipediaService } from './liquipedia.service';
 import { HltvService } from './hltv.service';
 import { PlayersService } from './players.service';
+import { StatsEnrichmentService } from './stats-enrichment.service';
 
 // Manual sync/migration triggers hit third-party APIs (PandaScore quota, Liquipedia
 // rate limits) and write to the database — never callable anonymously.
@@ -36,6 +37,7 @@ export class ChampionshipsController {
     private readonly liquipediaService: LiquipediaService,
     private readonly hltvService: HltvService,
     private readonly playersService: PlayersService,
+    private readonly statsEnrichmentService: StatsEnrichmentService,
   ) {}
 
   @Get('tournaments')
@@ -328,6 +330,13 @@ export class ChampionshipsController {
   async syncPlayersNow(@Query('key') key: string) {
     if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
     const stats = await this.playersService.syncPlayers();
+    return { success: true, ...stats };
+  }
+
+  @Get('players/stats/sync-now')
+  async syncStatsNow(@Query('key') key: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.statsEnrichmentService.enrichAll();
     return { success: true, ...stats };
   }
 

@@ -21,11 +21,12 @@ import { ValorantRankingsService } from './valorant-rankings.service';
 import { LolGprService } from './lol-gpr.service';
 import { LiquipediaService } from './liquipedia.service';
 import { HltvService } from './hltv.service';
+import { StatsEnrichmentService } from './stats-enrichment.service';
 import { ChampionshipsController } from './championships.controller';
 
 export const ChampionshipsModule = new Module('blog_championships', {
     controllers: [ChampionshipsController],
-    providers: [ChampionshipsService, PlayersService, RankingsService, LolEsportsService, LolRankingsService, Draft5Service, VlrService, ValorantRankingsService, LolGprService, LiquipediaService, HltvService],
+    providers: [ChampionshipsService, PlayersService, RankingsService, LolEsportsService, LolRankingsService, Draft5Service, VlrService, ValorantRankingsService, LolGprService, LiquipediaService, HltvService, StatsEnrichmentService],
     contracts: [
         EsportsTournamentContract,
         EsportsMatchContract,

@@ -3,7 +3,7 @@ import { Repository } from '@cmmv/repository';
 import { mergeExternalIds } from './tournament-merger.utils';
 
 const HLTV_RSS_URL = 'https://www.hltv.org/rss/news';
-const HLTV_UA = 'RSS/1.0 cmmv-blog/1.0 (allyfreitas11@gmail.com)';
+const HLTV_UA = 'RSS/1.0 cmmv-blog/1.0 (+https://proplaynews.com.br)';
 
 // Match result verbs — "Team A VERB Team B" patterns
 const WIN_VERBS = /\b(beat|defeat(?:ed)?|eliminate(?:d)?|move(?:d)? past|advance(?:d)? over|outclass(?:ed)?|oust(?:ed)?|knock(?:ed)? out|def\.|overpower(?:ed)?|crush(?:ed)?|outlast(?:ed)?|topped?)\b/i;
