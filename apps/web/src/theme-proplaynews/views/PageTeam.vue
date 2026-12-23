@@ -170,6 +170,7 @@ onMounted(() => { if (!team.value) loadTeam(); });
 .team-logo-wrap {
   width: 80px; height: 80px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.08); border-radius: 8px; padding: 6px;
 }
 .team-logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
 .logo-initials { font-size: 1.5rem; font-weight: 900; color: #64748b; }

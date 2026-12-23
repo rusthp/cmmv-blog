@@ -1440,7 +1440,7 @@ onMounted(() => {
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    background: rgba(100, 116, 139, 0.12);
+    background: rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1448,6 +1448,7 @@ onMounted(() => {
     border: 1px solid rgba(148, 163, 184, 0.08);
     transition: all 0.2s ease;
     overflow: hidden;
+    padding: 3px;
 }
 
 .team-avatar img {

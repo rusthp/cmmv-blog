@@ -248,7 +248,7 @@ onMounted(() => { if (!player.value) loadPlayer(); });
   padding: 1rem; border-radius: 12px; background: rgba(15,23,42,0.5);
   border: 1px solid rgba(148,163,184,0.08);
 }
-.team-logo { width: 48px; height: 48px; object-fit: contain; }
+.team-logo { width: 48px; height: 48px; object-fit: contain; background: rgba(255,255,255,0.08); border-radius: 6px; padding: 4px; }
 .team-info { display: flex; flex-direction: column; }
 .team-label { font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
 .team-name { font-size: 1rem; font-weight: 700; color: #e2e8f0; }

@@ -236,7 +236,7 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); });
   display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem;
   font-size: 0.78rem; color: #94a3b8;
 }
-.card-team-logo { width: 18px; height: 18px; object-fit: contain; }
+.card-team-logo { width: 18px; height: 18px; object-fit: contain; background: rgba(255,255,255,0.08); border-radius: 3px; padding: 1px; }
 
 .loading-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
 .skeleton-card { height: 180px; border-radius: 12px; background: rgba(15,23,42,0.4); animation: pulse 1.5s infinite; }

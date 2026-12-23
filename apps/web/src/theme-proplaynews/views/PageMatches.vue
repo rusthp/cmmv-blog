@@ -382,10 +382,13 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .live-team-name { font-size: 18px; font-weight: 800; color: #fff; }
 
 .live-logo-wrap { flex-shrink: 0; }
-.live-logo { width: 56px; height: 56px; object-fit: contain; border-radius: 6px; }
+.live-logo {
+  width: 56px; height: 56px; object-fit: contain; border-radius: 6px;
+  background: rgba(255,255,255,0.08); padding: 4px;
+}
 .live-logo-placeholder {
   width: 56px; height: 56px; border-radius: 6px;
-  background: rgba(124,58,237,0.08); display: flex; align-items: center;
+  background: rgba(255,255,255,0.06); display: flex; align-items: center;
   justify-content: center; font-size: 14px; font-weight: 800; color: #64748b;
 }
 
@@ -408,10 +411,13 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .upcoming-team-left { justify-content: flex-start; }
 .upcoming-team-right { justify-content: flex-end; }
 .upcoming-logo-wrap { flex-shrink: 0; }
-.upcoming-logo { width: 20px; height: 20px; object-fit: contain; border-radius: 3px; }
+.upcoming-logo {
+  width: 20px; height: 20px; object-fit: contain; border-radius: 3px;
+  background: rgba(255,255,255,0.08); padding: 2px;
+}
 .upcoming-logo-placeholder {
   width: 20px; height: 20px; border-radius: 3px;
-  background: rgba(124,58,237,0.08);
+  background: rgba(255,255,255,0.06);
 }
 .upcoming-name { font-size: 13px; font-weight: 600; color: #fff; }
 
@@ -458,10 +464,13 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .team-right { justify-content: flex-start; text-align: left; }
 
 .team-logo-wrap { flex-shrink: 0; }
-.team-logo { width: 36px; height: 36px; object-fit: contain; }
+.team-logo {
+  width: 36px; height: 36px; object-fit: contain; border-radius: 6px;
+  background: rgba(255,255,255,0.08); padding: 3px;
+}
 .team-logo-placeholder {
   width: 36px; height: 36px; border-radius: 6px;
-  background: rgba(124,58,237,0.08); display: flex; align-items: center;
+  background: rgba(255,255,255,0.06); display: flex; align-items: center;
   justify-content: center; font-size: 10px; font-weight: 800; color: #64748b;
 }
 
