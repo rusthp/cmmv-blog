@@ -1,443 +1,279 @@
 <template>
     <div class="home-page w-full max-w-[1200px] mx-auto px-4">
         <div v-if="error" class="text-center py-16 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-red-500 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <h2 class="text-2xl font-bold mb-2 text-gray-800">Erro ao carregar posts</h2>
-            <p class="text-gray-600 mb-4">Não foi possível carregar os posts. Por favor, tente novamente.</p>
-                            <button @click="loadPosts" class="px-4 py-2 bg-[#ffcc00] text-[#333333] rounded-md hover:bg-[#ffa500] transition-colors">
+            <h2 class="text-2xl font-bold mb-2 text-white">Erro ao carregar</h2>
+            <p class="text-gray-400 mb-4">Nao foi possivel carregar os dados. Tente novamente.</p>
+            <button @click="loadAll" class="px-4 py-2 bg-[#ffcc00] text-[#333] rounded-md hover:bg-[#ffa500] transition-colors">
                 Tentar novamente
             </button>
         </div>
 
-        <!-- Empty State -->
-        <div v-else-if="posts.length === 0" class="text-center py-16 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <h2 class="text-2xl font-bold mb-2 text-gray-800">Nenhum post encontrado</h2>
-            <p class="text-gray-600">Volte mais tarde para novos conteúdos!</p>
-        </div>
+        <template v-else>
+            <!-- AD: Leaderboard 728x90 -->
+            <div v-if="adStates.showHeaderAd && getAdHtml('header')" class="w-full flex justify-center py-3 mb-2">
+                <div class="ad-container" v-html="getAdHtml('header')"></div>
+            </div>
+            <div v-else class="w-full flex justify-center py-3 mb-2">
+                <div class="ad-slot-leaderboard">PATROCINIO -- Leaderboard 728x90</div>
+            </div>
 
-        <div v-else>
-            <!-- Cover Section -->
-            <section v-if="posts.length > 0" class="mb-8 md:block hidden">
-                <!-- Full Layout (default) -->
-                <div v-if="coverSettings.layoutType === 'full' || !coverSettings.layoutType" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
-                    <a v-if="coverPosts.full" :href="`/post/${coverPosts.full.slug}`" class="block">
-                        <div class="relative h-[400px]">
-                            <OptimizedImage
-                                :src="coverPosts.full?.featureImage"
-                                :alt="coverPosts.full?.title"
-                                :title="coverPosts.full?.title"
-                                aria-label="Cover Image"
-                                width="890"
-                                height="606"
-                                loading="lazy"
-                                priority="high"
-                                icon-size="lg"
-                            />
-                            <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/70 to-transparent text-white">
-                                <div v-if="coverPosts.full && coverPosts.full.categories && coverPosts.full.categories.length > 0" class="mb-2">
-                                    <span class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3 py-1 rounded-md text-sm font-medium shadow-sm">
-                                        {{ coverPosts.full.categories[0].name }}
-                                    </span>
-                                </div>
-                                <h2 v-if="coverPosts.full" class="text-2xl md:text-3xl font-bold mb-3 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] bg-black/30 inline-block py-2 px-4 rounded">{{ coverPosts.full.title }}</h2>
-                                <p v-if="coverPosts.full" class="text-gray-100 mb-4 line-clamp-2 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] bg-black/25 p-2 rounded max-w-2xl">
-                                    {{ coverPosts.full.excerpt || (stripHtml(coverPosts.full.content).length > 100 ? stripHtml(coverPosts.full.content).substring(0, 100) + '...' : stripHtml(coverPosts.full.content)) }}
-                                </p>
-                                <span class="inline-block bg-[#ffcc00] hover:bg-[#ffa500] text-[#333333] px-4 py-2 rounded-md transition-colors">
-                                    Continuar lendo
-                                </span>
-                            </div>
-                        </div>
+            <!-- LIVE BAR -->
+            <div v-if="liveMatches.length > 0" class="live-bar">
+                <span class="live-label">AO VIVO</span>
+                <div class="live-scroll">
+                    <a v-for="m in liveMatches" :key="m.id" href="/partidas" class="live-match-chip">
+                        <span class="live-team">{{ m.team1Name || m.opponents?.[0]?.name || '?' }}</span>
+                        <span class="live-score-win">{{ m.team1Score ?? 0 }}</span>
+                        <span class="live-vs">vs</span>
+                        <span class="live-score-lose">{{ m.team2Score ?? 0 }}</span>
+                        <span class="live-team">{{ m.team2Name || m.opponents?.[1]?.name || '?' }}</span>
                     </a>
                 </div>
+            </div>
 
-                <!-- Carousel Layout -->
-                <div v-else-if="coverSettings.layoutType === 'carousel'" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
-                    <div class="relative h-[400px]">
-                        <div v-for="(post, index) in coverPosts.carousel" :key="post.id"
-                             class="absolute w-full h-full transition-opacity duration-500 ease-in-out"
-                             :class="{ 'opacity-100': currentCarouselIndex === index, 'opacity-0': currentCarouselIndex !== index }">
-                            <a :href="`/post/${post.slug}`" class="block h-full">
-                                <OptimizedImage
-                                    :src="post.featureImage"
-                                    :alt="post.title"
-                                    :title="post.title"
-                                    aria-label="Cover Image"
-                                    width="890"
-                                    height="606"
-                                    loading="lazy"
-                                    priority="high"
-                                    icon-size="lg"
-                                />
-                                <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/70 to-transparent text-white">
-                                    <div v-if="post.categories && post.categories.length > 0" class="mb-2">
-                                        <span class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3 py-1 rounded-md text-sm font-medium">
-                                            {{ post.categories[0].name }}
-                                        </span>
-                                    </div>
-                                                                    <h2 class="text-2xl md:text-3xl font-bold mb-3 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] bg-black/30 inline-block py-2 px-4 rounded">{{ post.title }}</h2>
-                                <p class="text-gray-100 mb-4 line-clamp-2 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] bg-black/25 p-2 rounded max-w-2xl">
-                                    {{ post.excerpt || (stripHtml(post.content).length > 100 ? stripHtml(post.content).substring(0, 100) + '...' : stripHtml(post.content)) }}
-                                </p>
-                                    <span class="inline-block bg-[#ffcc00] hover:bg-[#ffa500] text-[#333333] px-4 py-2 rounded-md transition-colors">
-                                        Continuar lendo
-                                    </span>
+            <!-- MAIN CONTENT: 2 columns -->
+            <div class="home-grid">
+                <!-- LEFT COLUMN -->
+                <div class="left-col">
+
+                    <!-- TOP RATED PLAYERS -->
+                    <section class="section-block">
+                        <div class="section-header">
+                            <h2 class="section-title">Top Rated Players -- CS2</h2>
+                            <div class="sponsor-tag">
+                                <span class="sponsor-label">apresentado por</span>
+                                <span class="sponsor-name">[PATROCINADOR]</span>
+                            </div>
+                            <a href="/jogadores" class="see-all">Ver ranking completo</a>
+                        </div>
+                        <div class="top-players-grid">
+                            <a v-for="(p, idx) in topPlayers" :key="p.slug || idx"
+                               :href="`/jogadores/${p.slug}`"
+                               class="player-card">
+                                <div :class="['player-rank', idx === 0 ? 'rank-gold' : 'rank-blue']">#{{ idx + 1 }}</div>
+                                <div class="player-avatar-wrap">
+                                    <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" class="player-avatar" loading="lazy">
+                                    <div v-else class="player-avatar-placeholder"></div>
                                 </div>
+                                <div class="player-nick">{{ p.nickname }}</div>
+                                <div class="player-team-name">{{ p.currentTeamName || 'Free Agent' }}</div>
+                                <div class="player-rating">Rating <span class="rating-val">--</span></div>
                             </a>
                         </div>
+                    </section>
 
-                        <!-- Carousel Controls -->
-                        <div class="absolute top-0 bottom-0 left-0 flex items-center">
-                            <button @click="prevCarouselSlide" class="bg-black/30 hover:bg-black/50 text-white p-2 rounded-r-md focus:outline-none z-10">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                                </svg>
-                            </button>
+                    <!-- RECENT RESULTS -->
+                    <section class="section-block">
+                        <div class="section-header">
+                            <h2 class="section-title">Resultados Recentes</h2>
+                            <a href="/partidas" class="see-all">Ver todos</a>
                         </div>
-                        <div class="absolute top-0 bottom-0 right-0 flex items-center">
-                            <button @click="nextCarouselSlide" class="bg-black/30 hover:bg-black/50 text-white p-2 rounded-l-md focus:outline-none z-10">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <!-- Carousel Indicators -->
-                        <div class="absolute bottom-3 left-0 right-0 flex justify-center space-x-2 z-10">
-                            <button
-                                v-for="(_, index) in coverPosts.carousel"
-                                :key="index"
-                                @click="currentCarouselIndex = Number(index)"
-                                class="w-3 h-3 rounded-full bg-[#1a1a2e]/80 border border-purple-500/20/50 focus:outline-none"
-                                :class="{ 'bg-[#1a1a2e]/80 border border-purple-500/20': currentCarouselIndex === index }"
-                            ></button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Split Layout (1 large, 2 small) -->
-                <div v-else-if="coverSettings.layoutType === 'split'" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="md:col-span-2 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
-                        <a v-if="coverPosts.splitMain" :href="`/post/${coverPosts.splitMain.slug}`" class="block h-full">
-                            <div class="relative h-full">
-                                <OptimizedImage
-                                    :src="coverPosts.splitMain?.featureImage"
-                                    :alt="coverPosts.splitMain?.title"
-                                    :title="coverPosts.splitMain?.title"
-                                    aria-label="Cover Image"
-                                    width="890"
-                                    height="606"
-                                    loading="lazy"
-                                    priority="high"
-                                    icon-size="lg"
-                                />
-                                <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/70 to-transparent text-white">
-                                    <div v-if="coverPosts.splitMain && coverPosts.splitMain.categories && coverPosts.splitMain.categories.length > 0" class="mb-2">
-                                        <span class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3 py-1 rounded-md text-sm font-medium">
-                                            {{ coverPosts.splitMain.categories[0].name }}
-                                        </span>
-                                    </div>
-                                    <h2 v-if="coverPosts.splitMain" class="text-xl md:text-2xl font-bold mb-3 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] bg-black/30 inline-block py-2 px-4 rounded">{{ coverPosts.splitMain.title }}</h2>
-                                    <p v-if="coverPosts.splitMain" class="text-gray-100 mb-4 line-clamp-2 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] bg-black/25 p-2 rounded max-w-2xl">
-                                        {{ coverPosts.splitMain.excerpt || (stripHtml(coverPosts.splitMain.content).length > 100 ? stripHtml(coverPosts.splitMain.content).substring(0, 100) + '...' : stripHtml(coverPosts.splitMain.content)) }}
-                                    </p>
-                                    <span class="inline-block bg-[#ffcc00] hover:bg-[#ffa500] text-[#333333] px-4 py-2 rounded-md transition-colors">
-                                        Continuar lendo
-                                    </span>
+                        <div class="results-list">
+                            <a v-for="m in recentResults" :key="m.id" href="/partidas" class="result-row">
+                                <div class="result-team result-team-left">
+                                    <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="result-team-logo" loading="lazy">
+                                    <div v-else class="result-team-logo-ph"></div>
+                                    <span class="result-team-name">{{ m.team1Name || '?' }}</span>
                                 </div>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="md:col-span-1 flex flex-col gap-4">
-                        <div v-for="(post, index) in coverPosts.splitSide" :key="post.id" class="flex-1 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
-                            <a :href="`/post/${post.slug}`" class="block h-full">
-                                <div class="relative h-full">
+                                <div class="result-score">
+                                    <span :class="(m.team1Score ?? 0) > (m.team2Score ?? 0) ? 'score-win' : 'score-lose'">{{ m.team1Score ?? 0 }}</span>
+                                    <span class="score-dash">-</span>
+                                    <span :class="(m.team2Score ?? 0) > (m.team1Score ?? 0) ? 'score-win' : 'score-lose'">{{ m.team2Score ?? 0 }}</span>
+                                </div>
+                                <div class="result-team result-team-right">
+                                    <span class="result-team-name">{{ m.team2Name || '?' }}</span>
+                                    <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="result-team-logo" loading="lazy">
+                                    <div v-else class="result-team-logo-ph"></div>
+                                </div>
+                                <div class="result-tournament">{{ m.tournamentName || m.league || '' }}</div>
+                            </a>
+                            <div v-if="recentResults.length === 0" class="empty-state-sm">Nenhum resultado recente</div>
+                        </div>
+                    </section>
+
+                    <!-- FREE AGENTS SPOTLIGHT -->
+                    <section class="section-block">
+                        <div class="section-header">
+                            <h2 class="section-title">Free Agents em Destaque</h2>
+                            <a href="/jogadores/free-agents" class="see-all">Ver todos</a>
+                        </div>
+                        <div class="free-agents-list">
+                            <a v-for="fa in freeAgentsSpotlight" :key="fa.slug || fa.nickname"
+                               :href="`/jogadores/${fa.slug}`"
+                               :class="['fa-row', fa.status === 'benched' ? 'fa-benched' : 'fa-free']">
+                                <div class="fa-avatar-wrap">
+                                    <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="fa-avatar" loading="lazy">
+                                    <div v-else class="fa-avatar-placeholder"></div>
+                                </div>
+                                <div class="fa-info">
+                                    <div class="fa-nick">{{ fa.nickname }}</div>
+                                    <div class="fa-role">{{ fa.role || 'Player' }} -- {{ gameLabel(fa.game) }}</div>
+                                </div>
+                                <div class="fa-right">
+                                    <div class="fa-rating">Rating <span class="fa-rating-val">--</span></div>
+                                    <div :class="['fa-status-badge', fa.status === 'benched' ? 'badge-benched' : 'badge-free']">
+                                        {{ fa.status === 'benched' ? 'Benched' : 'Free Agent' }}
+                                    </div>
+                                </div>
+                            </a>
+                            <div v-if="freeAgentsSpotlight.length === 0" class="empty-state-sm">Nenhum free agent encontrado</div>
+                        </div>
+                    </section>
+
+                    <!-- NEWS -->
+                    <section class="section-block">
+                        <div class="section-header">
+                            <h2 class="section-title">Noticias</h2>
+                            <a href="/" class="see-all">Todas as noticias</a>
+                        </div>
+                        <div class="news-list">
+                            <a v-for="post in newsPosts" :key="post.id" :href="`/post/${post.slug}`" class="news-row">
+                                <div class="news-cover">
                                     <OptimizedImage
                                         :src="post.featureImage"
                                         :alt="post.title"
+                                        width="120"
+                                        height="72"
+                                        loading="lazy"
+                                        icon-size="sm"
+                                    />
+                                </div>
+                                <div class="news-info">
+                                    <div :class="['news-cat', gameCatClass(post)]">{{ gameCatLabel(post) }}</div>
+                                    <div class="news-title">{{ post.title }}</div>
+                                    <div class="news-time">{{ formatDate(post.publishedAt) }}</div>
+                                </div>
+                            </a>
+                            <div v-if="newsPosts.length === 0" class="empty-state-sm">Nenhuma noticia disponivel</div>
+                        </div>
+
+                        <!-- More news below -->
+                        <div v-if="remainingPosts.length > 0" class="news-grid-extra">
+                            <a v-for="post in remainingPosts" :key="post.id" :href="`/post/${post.slug}`" class="news-card-small">
+                                <div class="news-card-img">
+                                    <OptimizedImage
+                                        :src="post.featureImage"
+                                        :alt="post.title"
+                                        width="400"
+                                        height="200"
                                         loading="lazy"
                                         icon-size="md"
                                     />
-                                    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 via-black/70 to-transparent text-white">
-                                        <div v-if="post.categories && post.categories.length > 0" class="mb-2">
-                                            <span class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-2 py-1 rounded-md text-xs font-medium">
-                                                {{ post.categories[0].name }}
-                                            </span>
-                                        </div>
-                                        <h3 class="text-base font-bold mb-2 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] bg-black/30 inline-block py-2 px-3 rounded">{{ post.title }}</h3>
-                                        <span class="text-sm text-white hover:text-[#ffcc00] transition-colors drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] bg-black/25 px-2 py-1 rounded inline-block">
-                                            Continuar lendo &rarr;
-                                        </span>
-                                    </div>
+                                </div>
+                                <div class="news-card-body">
+                                    <div :class="['news-cat', gameCatClass(post)]">{{ gameCatLabel(post) }}</div>
+                                    <div class="news-card-title">{{ post.title }}</div>
+                                    <div class="news-time">{{ formatDate(post.publishedAt) }}</div>
                                 </div>
                             </a>
                         </div>
-                    </div>
+
+                        <!-- Load More -->
+                        <div v-if="hasMorePosts && !loadingMore" class="mt-6 flex justify-center">
+                            <button @click="loadMorePosts" class="load-more-btn">Ver Mais Noticias</button>
+                        </div>
+                        <div v-if="loadingMore" class="mt-6 flex justify-center items-center py-4">
+                            <div class="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-[#ffcc00]"></div>
+                            <span class="ml-3 text-gray-400 text-sm">Carregando...</span>
+                        </div>
+                    </section>
                 </div>
 
-                <!-- Dual Layout (2 equal columns) -->
-                <div v-else-if="coverSettings.layoutType === 'dual'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div v-for="post in coverPosts.dual" :key="post.id" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
-                        <a :href="`/post/${post.slug}`" class="block">
-                            <div class="relative h-[350px]">
-                                <OptimizedImage
-                                    :src="post.featureImage"
-                                    :alt="post.title"
-                                    :title="post.title"
-                                    aria-label="Cover Image"
-                                    width="890"
-                                    height="606"
-                                    loading="lazy"
-                                    priority="high"
-                                    icon-size="lg"
-                                />
-                                <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/70 to-transparent text-white">
-                                    <div v-if="post.categories && post.categories.length > 0" class="mb-2">
-                                        <span class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3 py-1 rounded-md text-sm font-medium">
-                                            {{ post.categories[0].name }}
-                                        </span>
-                                    </div>
-                                                                            <h2 class="text-xl md:text-2xl font-bold mb-3 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] bg-black/30 inline-block py-2 px-4 rounded">{{ post.title }}</h2>
-                                    <p class="text-gray-100 mb-4 line-clamp-2 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] bg-black/25 p-2 rounded max-w-2xl">
-                                        {{ post.excerpt || (stripHtml(post.content).length > 100 ? stripHtml(post.content).substring(0, 100) + '...' : stripHtml(post.content)) }}
-                                    </p>
-                                    <span class="inline-block bg-[#ffcc00] hover:bg-[#ffa500] text-[#333333] px-4 py-2 rounded-md transition-colors">
-                                        Continuar lendo
-                                    </span>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                </div>
-            </section>
+                <!-- RIGHT SIDEBAR -->
+                <aside class="right-sidebar">
 
-                            <!-- Top AdSense Banner -->
-                <div v-if="adStates.showHeaderAd && getAdHtml('header')" class="w-full bg-transparent rounded-lg mb-8 overflow-hidden flex justify-center">
-                <div class="ad-container ad-banner-top py-2 px-4">
-                    <div v-html="getAdHtml('header')"></div>
-                </div>
-            </div>
-
-            <!-- Main Content Layout -->
-            <div class="flex flex-col lg:flex-row gap-8">
-                <div class="flex-grow">
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                        <div class="lg:col-span-2">
-                            <h2 class="text-xl font-bold mb-6 pb-2 text-purple-700 border-b-2 border-purple-400">
-                                Últimas Notícias
-                            </h2>
-
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <article
-                                    v-for="post in computedPosts.initial"
-                                    :key="post.id"
-                                    class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
-                                >
-                                    <a :href="`/post/${post.slug}`" class="block">
-                                        <div class="h-48 overflow-hidden relative">
-                                            <OptimizedImage
-                                                :src="post.featureImage"
-                                                :alt="post.title"
-                                                width="400"
-                                                height="256"
-                                                loading="lazy"
-                                                priority="high"
-                                                :hover="true"
-                                                icon-size="lg"
-                                            />
-                                            <div v-if="post.categories && post.categories.length > 0" class="absolute top-2 left-2">
-                                                <span class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-2 py-1 rounded-md text-xs font-medium">
-                                                    {{ post.categories[0].name }}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </a>
-                                    <div class="p-4">
-                                        <a :href="`/post/${post.slug}`" class="block">
-                                            <h3 class="text-lg font-bold text-gray-800 mb-1 hover:text-purple-600 transition-colors line-clamp-2">
-                                                {{ post.title }}
-                                            </h3>
-                                        </a>
-                                        <p class="text-gray-600 text-sm mb-2 line-clamp-3">
-                                            {{ post.excerpt || stripHtml(post.content) }}
-                                        </p>
-                                        <div class="flex justify-between items-center text-xs text-gray-500">
-                                            <span v-if="getAuthor(post)">Por {{ getAuthor(post).name }}</span>
-                                            <span>{{ formatDate(post.publishedAt) }}</span>
-                                        </div>
-                                    </div>
-                                </article>
-                            </div>
-
-                                            <!-- Mid-content AdSense Banner -->
-                <div v-if="adStates.showInContentAd && getAdHtml('inContent')" class="w-full bg-transparent rounded-lg my-8 overflow-hidden flex justify-center">
-                                <div class="ad-container ad-banner-mid py-2 px-4">
-                                    <div v-html="getAdHtml('inContent')"></div>
-                                </div>
-                            </div>
-
-                            <div v-if="computedPosts.remaining.length > 0">
-                                <h2 class="text-xl font-bold mb-6 pb-2 text-purple-700 border-b-2 border-purple-400">
-                                    Mais Conteúdo
-                                </h2>
-
-                                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                    <article
-                                        v-for="post in computedPosts.remaining"
-                                        :key="post.id"
-                                        class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
-                                    >
-                                        <a :href="`/post/${post.slug}`" class="block">
-                                            <div class="h-48 overflow-hidden relative">
-                                                <OptimizedImage
-                                                    :src="post.featureImage"
-                                                    :alt="post.title"
-                                                    width="400"
-                                                    height="256"
-                                                    loading="lazy"
-                                                    :hover="true"
-                                                    icon-size="lg"
-                                                />
-                                                <div v-if="post.categories && post.categories.length > 0" class="absolute top-2 left-2">
-                                                    <span class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-2 py-1 rounded-md text-xs font-medium">
-                                                        {{ post.categories[0].name }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </a>
-                                        <div class="p-4">
-                                            <a :href="`/post/${post.slug}`" class="block">
-                                                <h3 class="text-lg font-bold text-gray-800 mb-1 hover:text-purple-600 transition-colors line-clamp-2">
-                                                    {{ post.title }}
-                                                </h3>
-                                            </a>
-                                            <p class="text-gray-600 text-sm mb-2 line-clamp-3">
-                                                {{ post.excerpt || stripHtml(post.content) }}
-                                            </p>
-                                            <div class="flex justify-between items-center text-xs text-gray-500">
-                                                <span v-if="getAuthor(post)">Por {{ getAuthor(post).name }}</span>
-                                                <span>{{ formatDate(post.publishedAt) }}</span>
-                                            </div>
-                                        </div>
-                                    </article>
-                                </div>
-                            </div>
-
-                            <div v-if="adSettings.enableAds && adSettings.homePageAfterPosts && getAdHtml('belowContent')" class="w-full bg-transparent rounded-lg mt-8 mb-4 overflow-hidden flex justify-center">
-                                <div class="ad-container ad-banner-bottom py-2 px-4">
-                                    <div v-html="getAdHtml('belowContent')"></div>
-                                </div>
-                            </div>
-
-                            <!-- Botão Ver Mais -->
-                            <div v-if="hasMorePosts && !loadingMore" class="mt-8 flex justify-center relative z-10">
-                                <button
-                                    @click="loadMorePosts"
-                                    class="bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-lg px-10 py-4 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 border-2 border-yellow-500 cursor-pointer"
-                                >
-                                    Ver Mais Posts
-                                </button>
-                            </div>
-
-                            <div v-if="loadingMore" class="mt-8 flex justify-center items-center py-6">
-                                <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#ffcc00]"></div>
-                                <span class="ml-3 text-gray-600">Carregando mais posts...</span>
-                            </div>
-
-                            <div v-if="!hasMorePosts && posts.length > 0" class="mt-8 text-center py-4 text-gray-500">
-                                <p>🎉 Você viu todos os posts!</p>
+                    <!-- TEAM RANKINGS -->
+                    <section class="section-block">
+                        <div class="section-header">
+                            <h2 class="section-title">Ranking de Times</h2>
+                            <div class="sidebar-game-tabs">
+                                <button v-for="g in sidebarGames" :key="g.key"
+                                    :class="['sidebar-game-tab', sidebarGame === g.key ? 'sidebar-game-active' : '']"
+                                    @click="sidebarGame = g.key">{{ g.label }}</button>
                             </div>
                         </div>
+                        <div class="team-ranking-list">
+                            <a v-for="(t, idx) in sidebarTeamRankings" :key="t.name || idx"
+                               :href="t.slug ? `/times/${t.slug}` : '/ranking'"
+                               class="team-rank-row">
+                                <span :class="['team-rank-num', idx === 0 ? 'rank-gold' : 'rank-blue']">{{ idx + 1 }}</span>
+                                <img v-if="t.logo" :src="t.logo" :alt="t.name" class="team-rank-logo" loading="lazy">
+                                <div v-else class="team-rank-logo-ph"></div>
+                                <span class="team-rank-name">{{ t.name }}</span>
+                                <span class="team-rank-pts">{{ t.points || t.earnings || '--' }} pts</span>
+                            </a>
+                            <div v-if="sidebarTeamRankings.length === 0" class="empty-state-sm">Sem dados de ranking</div>
+                        </div>
+                    </section>
 
-                        <!-- Right Column (Widgets + Ads) -->
-                        <div class="sidebar lg:col-span-1 min-w-[300px]">
-                            <!-- AdSense Rectangle (Top) -->
-                            <div v-if="adSettings.enableAds && adSettings.homePageSidebarTop && getAdHtml('sidebarTop')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center h-[400px]">
-                                <div class="ad-container ad-sidebar-top">
-                                    <div v-html="getAdHtml('sidebarTop')"></div>
-                                </div>
-                            </div>
+                    <!-- AD: Sidebar 300x250 -->
+                    <div v-if="adSettings.enableAds && getAdHtml('sidebarTop')" class="sidebar-ad-slot">
+                        <div v-html="getAdHtml('sidebarTop')"></div>
+                    </div>
+                    <div v-else class="ad-slot-rectangle">PATROCINIO -- 300x250</div>
 
-                            <!-- Popular Posts Widget -->
-                            <div class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md p-5 mb-6">
-                                <h2 class="text-xl font-bold mb-4 pb-2 text-[#333333] border-b-2 border-[#ffcc00]">
-                                    Mais Populares
-                                </h2>
-
-                                <div v-if="(popularPosts && popularPosts.length > 0) || (posts && posts.length > 0)" class="space-y-4">
-                                    <div
-                                        v-for="post in (popularPosts && popularPosts.length > 0) ? popularPosts : posts.slice(0, 5)"
-                                        :key="post.id"
-                                        class="flex gap-3 pb-3 border-b border-gray-100 last:border-0 last:pb-0"
-                                    >
-                                        <div class="w-20 h-16 flex-shrink-0 overflow-hidden rounded-md">
-                                            <a :href="`/post/${post.slug}`">
-                                                <OptimizedImage
-                                                    :src="post.image || post.featureImage"
-                                                    :alt="post.title"
-                                                    width="80"
-                                                    height="64"
-                                                    loading="lazy"
-                                                    icon-size="sm"
-                                                />
-                                            </a>
-                                        </div>
-                                        <div class="flex-grow">
-                                            <a :href="`/post/${post.slug}`" class="block">
-                                                <h4 class="text-sm font-semibold text-gray-800 hover:text-purple-600 transition-colors">
-                                                    {{ post.title.length > 45 ? post.title.substring(0, 45) + '...' : post.title }}
-                                                </h4>
-                                            </a>
-                                            <span class="text-xs text-gray-500 mt-1 block">
-                                                {{ formatDate(post.publishedAt || post.updatedAt) }}
-                                            </span>
-                                        </div>
+                    <!-- UPCOMING MATCHES -->
+                    <section class="section-block">
+                        <h2 class="section-title" style="margin-bottom:12px">Proximas Partidas</h2>
+                        <div class="upcoming-list">
+                            <a v-for="m in upcomingMatches" :key="m.id" href="/partidas" class="upcoming-row">
+                                <div class="upcoming-meta">{{ formatMatchTime(m) }} -- {{ m.tournamentName || m.league || '' }}</div>
+                                <div class="upcoming-teams">
+                                    <div class="upcoming-team">
+                                        <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="upcoming-team-logo" loading="lazy">
+                                        <div v-else class="upcoming-team-logo-ph"></div>
+                                        <span class="upcoming-team-name">{{ m.team1Name || '?' }}</span>
+                                    </div>
+                                    <span class="upcoming-vs">vs</span>
+                                    <div class="upcoming-team upcoming-team-right">
+                                        <span class="upcoming-team-name">{{ m.team2Name || '?' }}</span>
+                                        <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="upcoming-team-logo" loading="lazy">
+                                        <div v-else class="upcoming-team-logo-ph"></div>
                                     </div>
                                 </div>
-                                
-                                <!-- Fallback quando não há posts -->
-                                <div v-else class="text-center py-6 text-gray-500">
-                                    <p class="text-sm">📰 Nenhum post disponível no momento</p>
-                                    <p class="text-xs mt-1">Novos conteúdos em breve!</p>
-                                </div>
-                            </div>
-
-                            <!-- AdSense Rectangle (Middle) -->
-                            <div v-if="adSettings.enableAds && getAdHtml('sidebarMid')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center h-[400px]">
-                                <div class="ad-container ad-sidebar-mid">
-                                    <div v-html="getAdHtml('sidebarMid')"></div>
-                                </div>
-                            </div>
-
-                            <!-- Categories Widget -->
-
-
-                            <!-- AdSense Rectangle (Bottom) -->
-                            <div v-if="adSettings.enableAds && adSettings.homePageSidebarBottom && getAdHtml('sidebarBottom')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center h-[400px]">
-                                <div class="ad-container ad-sidebar-bottom">
-                                    <div v-html="getAdHtml('sidebarBottom')"></div>
-                                </div>
-                            </div>
+                            </a>
+                            <div v-if="upcomingMatches.length === 0" class="empty-state-sm">Nenhuma partida agendada</div>
                         </div>
+                    </section>
+
+                    <!-- RECENT TRANSFERS -->
+                    <section class="section-block">
+                        <h2 class="section-title" style="margin-bottom:12px">Transferencias Recentes</h2>
+                        <div class="transfers-list">
+                            <div v-for="(fa, idx) in recentTransfers" :key="fa.slug || idx" class="transfer-row">
+                                <div class="transfer-avatar-wrap">
+                                    <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="transfer-avatar" loading="lazy">
+                                    <div v-else class="transfer-avatar-ph"></div>
+                                </div>
+                                <div class="transfer-info">
+                                    <div class="transfer-nick">{{ fa.nickname }}</div>
+                                    <div class="transfer-move">
+                                        {{ fa.currentTeamName || 'Time anterior' }}
+                                        <span class="transfer-arrow">-></span>
+                                        {{ fa.status === 'free_agent' ? 'Free Agent' : fa.status === 'benched' ? 'Benched' : 'Novo time' }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-if="recentTransfers.length === 0" class="empty-state-sm">Nenhuma transferencia recente</div>
+                        </div>
+                    </section>
+
+                    <!-- AD: Sidebar Bottom -->
+                    <div v-if="adSettings.enableAds && getAdHtml('sidebarBottom')" class="sidebar-ad-slot">
+                        <div v-html="getAdHtml('sidebarBottom')"></div>
                     </div>
-                </div>
+                </aside>
             </div>
-        </div>
+        </template>
     </div>
 
-        <!-- Taboola JS Code -->
+    <!-- Taboola JS Code -->
     <div v-if="adSettings.enableAds && adSettings.enableTaboolaAds && adSettings.taboolaJsCode" v-html="adSettings.taboolaJsCode"></div>
 </template>
 
 <script setup lang="ts">
 import {
-    ref, computed, onMounted,
-    onUnmounted, watch, nextTick, provide
+    ref, computed, onMounted, onUnmounted, provide
 } from 'vue';
 import { useHead } from '@unhead/vue';
 import { vue3 } from '@cmmv/blog/client';
@@ -476,6 +312,7 @@ const settings = computed<Record<string, any>>(() => {
     });
     return blogSettings;
 });
+
 const categories = ref<any[]>(categoriesStore.getCategories || []);
 const rawSSRPosts: any[] = postsStore.getPosts || [];
 const ssrSeen = new Set<string>();
@@ -488,143 +325,47 @@ const posts = ref<any[]>(rawSSRPosts.filter((p: any) => {
 const popularPosts = ref<any[]>(mostAccessedStore.getMostAccessedPosts || []);
 const loading = ref(true);
 const loadingMore = ref(false);
-const error = ref(null);
-const currentPage = ref(0);
+const error = ref<any>(null);
 const hasMorePosts = ref(true);
-const currentCarouselIndex = ref(0);
-const carouselInterval = ref<number | null>(null);
-const sidebarLeftAdContainer = ref<HTMLElement | null>(null);
 const hydrated = ref(false);
 
-const adPluginSettings = computed(() => {
-    return settings.value || {};
-});
+// Esports data
+const topPlayers = ref<any[]>([]);
+const freeAgentsSpotlight = ref<any[]>([]);
+const recentTransfers = ref<any[]>([]);
+const liveMatches = ref<any[]>([]);
+const recentResults = ref<any[]>([]);
+const upcomingMatches = ref<any[]>([]);
+const sidebarGame = ref('cs2');
+const teamRankingsCS2 = ref<any[]>([]);
+const teamRankingsVAL = ref<any[]>([]);
+const teamRankingsLoL = ref<any[]>([]);
 
+const sidebarGames = [
+    { key: 'cs2', label: 'CS2' },
+    { key: 'val', label: 'VAL' },
+    { key: 'lol', label: 'LoL' },
+];
+
+const adPluginSettings = computed(() => settings.value || {});
 const {
     adSettings, getAdHtml,
     loadAdScripts, loadSidebarLeftAd
 } = useAds(adPluginSettings.value, 'home');
 
-const coverSettings = computed(() => {
-    try {
-        const config = settings.value.cover;
-        return config ? JSON.parse(config) : { layoutType: 'full' };
-    } catch (err) {
-        console.error('Error parsing cover settings:', err);
-        return { layoutType: 'full' };
-    }
+const adStates = computed(() => ({
+    showHeaderAd: adSettings.value.enableAds && adSettings.value.homePageHeader,
+}));
+
+// Computed
+const newsPosts = computed(() => posts.value.slice(0, 4));
+const remainingPosts = computed(() => posts.value.slice(4));
+
+const sidebarTeamRankings = computed(() => {
+    if (sidebarGame.value === 'val') return teamRankingsVAL.value.slice(0, 8);
+    if (sidebarGame.value === 'lol') return teamRankingsLoL.value.slice(0, 8);
+    return teamRankingsCS2.value.slice(0, 8);
 });
-
-const hasCoverConfig = computed(() => {
-    return !!settings.value.cover && Object.keys(coverSettings.value).length > 0;
-});
-
-const coverPosts = computed(() => {
-    if (!posts.value.length) return {};
-
-    const result: any = {
-        full: posts.value[0],
-        carousel: posts.value.slice(0, 3),
-        splitMain: posts.value[0],
-        splitSide: posts.value.slice(1, 3),
-        dual: posts.value.slice(0, 2)
-    };
-
-    if (hasCoverConfig.value) {
-        const config = coverSettings.value;
-        const shouldRespectSelectedPosts = config.respectSelectedPosts !== false;
-
-        if (shouldRespectSelectedPosts) {
-            if (config.layoutType === 'full' && config.fullCover?.postId) {
-                const configPost = posts.value.find(p => p.id === config.fullCover.postId);
-                if (configPost) result.full = configPost;
-            }
-
-            if (config.layoutType === 'carousel' && Array.isArray(config.carousel)) {
-                const carouselPostIds = config.carousel
-                    .filter(item => item && item.postId)
-                    .map(item => item.postId);
-
-                if (carouselPostIds.length) {
-                    const configPosts = carouselPostIds
-                        .map((id: string) => posts.value.find(p => p.id === id))
-                        .filter(Boolean);
-
-                    if (configPosts.length) result.carousel = configPosts;
-                }
-            }
-
-            if (config.layoutType === 'split') {
-                // Main post
-                if (config.split?.main?.postId) {
-                    const mainPost = posts.value.find(p => p.id === config.split.main.postId);
-                    if (mainPost) result.splitMain = mainPost;
-                }
-
-                if (Array.isArray(config.split?.secondary)) {
-                    const secondaryPostIds = config.split.secondary
-                        .filter(item => item && item.postId)
-                        .map(item => item.postId);
-
-                    if (secondaryPostIds.length) {
-                        const secondaryPosts = secondaryPostIds
-                            .map((id: string) => posts.value.find(p => p.id === id))
-                            .filter(Boolean);
-
-                        if (secondaryPosts.length) result.splitSide = secondaryPosts;
-                    }
-                }
-            }
-
-            if (config.layoutType === 'dual' && Array.isArray(config.dual)) {
-                const dualPostIds = config.dual
-                    .filter(item => item && item.postId)
-                    .map(item => item.postId);
-
-                if (dualPostIds.length) {
-                    const configPosts = dualPostIds
-                        .map((id: string) => posts.value.find(p => p.id === id))
-                        .filter(Boolean);
-
-                    if (configPosts.length) result.dual = configPosts;
-                }
-            }
-        }
-    }
-
-    return result;
-});
-
-const startCarouselInterval = () => {
-    if (coverSettings.value.layoutType === 'carousel' && coverPosts.value.carousel?.length > 1) {
-        carouselInterval.value = window.setInterval(() => {
-            nextCarouselSlide();
-        }, 5000);
-    }
-};
-
-const stopCarouselInterval = () => {
-    if (carouselInterval.value) {
-        clearInterval(carouselInterval.value);
-        carouselInterval.value = null;
-    }
-};
-
-const nextCarouselSlide = () => {
-    stopCarouselInterval();
-    if (coverPosts.value.carousel?.length) {
-        currentCarouselIndex.value = (currentCarouselIndex.value + 1) % coverPosts.value.carousel.length;
-    }
-    startCarouselInterval();
-};
-
-const prevCarouselSlide = () => {
-    stopCarouselInterval();
-    if (coverPosts.value.carousel?.length) {
-        currentCarouselIndex.value = (currentCarouselIndex.value - 1 + coverPosts.value.carousel.length) % coverPosts.value.carousel.length;
-    }
-    startCarouselInterval();
-};
 
 const headData = ref({
     title: settings.value.title,
@@ -654,43 +395,111 @@ const headData = ref({
 
 useHead(headData);
 
-const pagination = ref({
-    total: 0,
-    limit: 12,
-    offset: 0
-});
+function gameLabel(game: string) {
+    const map: Record<string, string> = { csgo: 'CS2', cs2: 'CS2', dota2: 'Dota2', valorant: 'Valorant', r6siege: 'R6', lol: 'LoL' };
+    return map[game] || game || 'CS2';
+}
 
-const featuredPost = computed(() => {
-    return posts.value.length > 0 ? posts.value[0] : null;
-});
-
-const reviewPosts = computed(() => {
-    const reviewCategory = categories.value.find(cat =>
-        cat.name.toLowerCase() === 'review' ||
-        cat.name.toLowerCase() === 'reviews' ||
-        cat.name.toLowerCase() === 'análise' ||
-        cat.name.toLowerCase() === 'análises');
-
-    if (reviewCategory) {
-        return posts.value.filter(post =>
-            post.categories &&
-            post.categories.some(cat => cat.id === reviewCategory.id)
-        ).slice(0, 2);
-    } else {
-        const middleIndex = Math.min(Math.floor(posts.value.length / 2), 5);
-        return posts.value.slice(middleIndex, middleIndex + 2);
+function gameCatLabel(post: any) {
+    if (post.categories?.length) {
+        const catName = post.categories[0].name?.toLowerCase();
+        if (catName?.includes('cs') || catName?.includes('counter')) return 'CS2';
+        if (catName?.includes('valorant')) return 'VALORANT';
+        if (catName?.includes('lol') || catName?.includes('league')) return 'LOL';
+        if (catName?.includes('r6') || catName?.includes('rainbow')) return 'R6';
+        if (catName?.includes('dota')) return 'DOTA2';
+        return post.categories[0].name;
     }
-});
+    return 'ESPORTS';
+}
+
+function gameCatClass(post: any) {
+    const label = gameCatLabel(post);
+    if (label === 'CS2') return 'cat-cs2';
+    if (label === 'VALORANT') return 'cat-val';
+    if (label === 'LOL') return 'cat-lol';
+    if (label === 'R6') return 'cat-r6';
+    if (label === 'DOTA2') return 'cat-dota';
+    return 'cat-default';
+}
+
+function formatMatchTime(m: any) {
+    if (!m.scheduledAt && !m.beginAt) return 'TBD';
+    const d = new Date(m.scheduledAt || m.beginAt);
+    const now = new Date();
+    const isToday = d.toDateString() === now.toDateString();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const isTomorrow = d.toDateString() === tomorrow.toDateString();
+    const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    if (isToday) return `Hoje ${time}`;
+    if (isTomorrow) return `Amanha ${time}`;
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ` ${time}`;
+}
+
+const getAuthor = (post: any) => {
+    if (post.author && typeof post.author === 'object') return post.author;
+    if (!post.authors || !post.authors.length) return null;
+    return post.authors.find((author: any) =>
+        typeof author === 'object' && (author.id === post.author || author.user === post.author)
+    );
+};
+
+async function fetchEsportsData() {
+    const apiBase = isSSR ? 'http://localhost:5000' : '';
+    try {
+        const [playersRes, faRes, resultsRes, upcomingRes, rankingsRes, valRankRes, lolRankRes] = await Promise.allSettled([
+            fetch(`${apiBase}/esports/players?game=csgo&limit=5&status=active`).then(r => r.json()),
+            fetch(`${apiBase}/esports/players/free-agents?limit=6`).then(r => r.json()),
+            fetch(`${apiBase}/esports/matches/results?limit=5`).then(r => r.json()),
+            fetch(`${apiBase}/esports/matches/upcoming?limit=4`).then(r => r.json()),
+            fetch(`${apiBase}/esports/rankings?limit=8`).then(r => r.json()),
+            fetch(`${apiBase}/esports/rankings/valorant?limit=8`).then(r => r.json()),
+            fetch(`${apiBase}/esports/rankings/lol/gpr`).then(r => r.json()),
+        ]);
+
+        if (playersRes.status === 'fulfilled') {
+            const d = playersRes.value;
+            topPlayers.value = (d.data || d || []).slice(0, 5);
+        }
+        if (faRes.status === 'fulfilled') {
+            const d = faRes.value;
+            const all = d.data || d || [];
+            freeAgentsSpotlight.value = all.slice(0, 4);
+            recentTransfers.value = all.slice(0, 3);
+        }
+        if (resultsRes.status === 'fulfilled') {
+            const d = resultsRes.value;
+            const all = d.data || d || [];
+            liveMatches.value = all.filter((m: any) => m.status === 'running').slice(0, 4);
+            recentResults.value = all.filter((m: any) => m.status !== 'running').slice(0, 4);
+        }
+        if (upcomingRes.status === 'fulfilled') {
+            const d = upcomingRes.value;
+            upcomingMatches.value = (d.data || d || []).slice(0, 4);
+        }
+        if (rankingsRes.status === 'fulfilled') {
+            const d = rankingsRes.value;
+            teamRankingsCS2.value = (d.data || d || []).slice(0, 8);
+        }
+        if (valRankRes.status === 'fulfilled') {
+            const d = valRankRes.value;
+            teamRankingsVAL.value = (d.data || d || []).slice(0, 8);
+        }
+        if (lolRankRes.status === 'fulfilled') {
+            const d = lolRankRes.value;
+            teamRankingsLoL.value = (d.data || d || []).slice(0, 8);
+        }
+    } catch (e) {
+        console.error('Failed to fetch esports data:', e);
+    }
+}
 
 const loadPosts = async () => {
     try {
         loading.value = true;
         error.value = null;
-
-        const response: any = await blogAPI.posts.getAll(
-            currentPage.value * pagination.value.limit
-        );
-
+        const response: any = await blogAPI.posts.getAll(0);
         if (response) {
             const raw = Array.isArray(response) ? response : (response.posts || []);
             const seen = new Set<string>();
@@ -701,21 +510,9 @@ const loadPosts = async () => {
                 return true;
             });
             const totalCount = Array.isArray(response) ? 0 : (response.count || 0);
-
             hasMorePosts.value = totalCount > 0
                 ? posts.value.length < totalCount
                 : posts.value.length >= 20;
-
-            if (!categories.value.length) {
-                try {
-                    const categoriesResponse = await blogAPI.categories.getAll();
-                    if (categoriesResponse) {
-                        categories.value = categoriesResponse;
-                    }
-                } catch (err) {
-                    console.error('Failed to load categories:', err);
-                }
-            }
         }
     } catch (err: any) {
         console.error('Failed to load posts:', err);
@@ -727,23 +524,18 @@ const loadPosts = async () => {
 
 const loadMorePosts = async () => {
     if (loadingMore.value || !hasMorePosts.value) return;
-
     try {
         loadingMore.value = true;
         const currentOffset = posts.value.length;
         const response: any = await blogAPI.posts.getAll(currentOffset);
-
-        // Handle both formats: {posts: [], count: N} or direct array
         const newPostsRaw = Array.isArray(response) ? response : (response?.posts || []);
         const totalCount = Array.isArray(response) ? 0 : (response?.count || 0);
-
         if (newPostsRaw.length > 0) {
             const newPosts = newPostsRaw.filter((newPost: any) =>
                 !posts.value.some((existingPost: any) =>
                     existingPost.id === newPost.id || existingPost.slug === newPost.slug
                 )
             );
-
             if (newPosts.length > 0) {
                 posts.value = [...posts.value, ...newPosts];
                 hasMorePosts.value = totalCount > 0
@@ -763,85 +555,248 @@ const loadMorePosts = async () => {
     }
 };
 
-// Função setupIntersectionObserver removida - agora usando botão "Ver mais"
+async function loadAll() {
+    error.value = null;
+    await Promise.all([loadPosts(), fetchEsportsData()]);
+}
 
-const getAuthor = (post: any) => {
-    if (post.author && typeof post.author === 'object') return post.author;
-    if (!post.authors || !post.authors.length) return null;
-    return post.authors.find((author: any) =>
-        typeof author === 'object' && (author.id === post.author || author.user === post.author)
-    );
-};
-
-// Performance optimization: compute post slices once
-const computedPosts = computed(() => {
-    if (!posts.value?.length) return { initial: [], remaining: [] };
-    
-    const startIndex = featuredPost.value ? 1 : 0;
-    const midIndex = featuredPost.value ? 5 : 4;
-    
-    return {
-        initial: posts.value.slice(startIndex, midIndex),
-        remaining: posts.value.slice(midIndex)
-    };
-});
-
-// Provide hydrated state to child components
 provide('hydrated', hydrated);
 
 onMounted(async () => {
     loading.value = false;
     hydrated.value = true;
-    startCarouselInterval();
     loadAdScripts();
-    loadSidebarLeftAd(sidebarLeftAdContainer.value);
-
-    await nextTick();
+    fetchEsportsData();
 });
-
-onUnmounted(() => {
-    stopCarouselInterval();
-});
-
-watch(() => settings.value['blog.cover'], () => {
-    stopCarouselInterval();
-    startCarouselInterval();
-}, { deep: true });
-
-watch(() => posts.value.length, async () => {
-    await nextTick();
-});
-
-// Performance optimization: compute ad states once
-const adStates = computed(() => ({
-    showHeaderAd: adSettings.value.enableAds && adSettings.value.homePageHeader,
-    showInContentAd: adSettings.value.enableAds,
-    showAfterPostsAd: adSettings.value.enableAds && adSettings.value.homePageAfterPosts,
-    showSidebarTopAd: adSettings.value.enableAds && adSettings.value.homePageSidebarTop,
-    showSidebarMidAd: adSettings.value.enableAds && adSettings.value.homePageSidebarMid,
-    showSidebarBottomAd: adSettings.value.enableAds && adSettings.value.homePageSidebarBottom,
-    showTaboolaAds: adSettings.value.enableAds && adSettings.value.enableTaboolaAds && adSettings.value.taboolaJsCode
-}));
 </script>
 
 <style scoped>
-@media (max-width: 1280px) {
-    .ad-sidebar-left {
-        display: none;
-    }
+/* ── Layout ── */
+.home-grid { display: flex; gap: 24px; margin-top: 20px; }
+.left-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.right-sidebar { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px; }
+
+/* ── Section blocks ── */
+.section-block { }
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+.section-title { margin: 0; font-size: 14px; font-weight: 700; color: #fff; }
+.see-all { font-size: 12px; color: #ffcc00; text-decoration: none; white-space: nowrap; }
+.see-all:hover { color: #ffa500; }
+
+/* ── Sponsor tag ── */
+.sponsor-tag { display: flex; align-items: center; gap: 6px; }
+.sponsor-label { font-size: 10px; color: #9ca3af; }
+.sponsor-name { padding: 2px 8px; background: rgba(124,58,237,0.15); border-radius: 3px; font-size: 10px; font-weight: 600; color: #87ceeb; }
+
+/* ── Ad slots ── */
+.ad-slot-leaderboard {
+    width: 728px; max-width: 100%; height: 90px;
+    border: 1px dashed rgba(124,58,237,0.3); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: #9ca3af; font-size: 11px; font-weight: 500;
 }
-
-/* line-clamp removido para evitar truncamento duplo */
-
-.ad-placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px dashed #ccc;
-    border-radius: 4px;
+.ad-slot-rectangle {
+    width: 100%; height: 250px;
+    border: 1px dashed rgba(124,58,237,0.3); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: #9ca3af; font-size: 11px; font-weight: 500;
+    background: rgba(124,58,237,0.06);
 }
+.sidebar-ad-slot { width: 100%; display: flex; justify-content: center; }
 
+/* ── Live bar ── */
+.live-bar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 8px 16px; background: #0a0015;
+    border-bottom: 1px solid rgba(124,58,237,0.15);
+    border-radius: 6px; margin-bottom: 4px; overflow: hidden;
+}
+.live-label { font-size: 10px; font-weight: 700; color: #FF4654; text-transform: uppercase; letter-spacing: 1px; flex-shrink: 0; }
+.live-scroll { display: flex; gap: 12px; overflow-x: auto; }
+.live-scroll::-webkit-scrollbar { display: none; }
+.live-match-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 10px; background: rgba(124,58,237,0.12);
+    border-radius: 4px; flex-shrink: 0; text-decoration: none;
+}
+.live-match-chip:hover { background: rgba(124,58,237,0.2); }
+.live-team { font-size: 11px; font-weight: 600; color: #fff; }
+.live-score-win { font-size: 11px; color: #ffcc00; font-weight: 700; }
+.live-score-lose { font-size: 11px; color: #FF4654; font-weight: 700; }
+.live-vs { font-size: 10px; color: #9ca3af; }
 
+/* ── Top players grid ── */
+.top-players-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.player-card {
+    background: rgba(124,58,237,0.15); border: 2px solid rgba(124,58,237,0.35);
+    border-radius: 6px; box-shadow: 0 4px 16px rgba(124,58,237,0.2);
+    padding: 16px 8px; text-align: center; text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+.player-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,58,237,0.3); }
+.player-rank { font-size: 10px; font-weight: 700; margin-bottom: 8px; }
+.rank-gold { color: #ffcc00; }
+.rank-blue { color: #87ceeb; }
+.player-avatar-wrap { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 8px; overflow: hidden; background: rgba(124,58,237,0.08); }
+.player-avatar { width: 100%; height: 100%; object-fit: cover; }
+.player-avatar-placeholder { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
+.player-nick { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-team-name { font-size: 11px; color: #9ca3af; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-rating { font-size: 11px; color: #87ceeb; }
+.rating-val { color: #ffcc00; font-weight: 700; }
+
+/* ── Results ── */
+.results-list { display: flex; flex-direction: column; gap: 4px; }
+.result-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: rgba(124,58,237,0.12);
+    border-radius: 4px; text-decoration: none;
+    transition: background 0.15s;
+}
+.result-row:hover { background: rgba(124,58,237,0.2); }
+.result-team { display: flex; align-items: center; gap: 8px; width: 140px; }
+.result-team-right { justify-content: flex-end; }
+.result-team-logo { width: 20px; height: 20px; border-radius: 3px; background: rgba(255,255,255,0.08); padding: 1px; flex-shrink: 0; object-fit: contain; }
+.result-team-logo-ph { width: 20px; height: 20px; border-radius: 3px; background: rgba(124,58,237,0.08); flex-shrink: 0; }
+.result-team-name { font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-score { display: flex; align-items: center; gap: 6px; }
+.score-win { font-size: 14px; font-weight: 800; color: #ffcc00; }
+.score-lose { font-size: 14px; font-weight: 800; color: #FF4654; }
+.score-dash { font-size: 10px; color: #9ca3af; }
+.result-tournament { font-size: 10px; color: #9ca3af; width: 100px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Free agents list ── */
+.free-agents-list { display: flex; flex-direction: column; gap: 4px; }
+.fa-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; background: rgba(124,58,237,0.12);
+    border-radius: 4px; text-decoration: none;
+    transition: background 0.15s;
+}
+.fa-row:hover { background: rgba(124,58,237,0.2); }
+.fa-free { border-left: 3px solid #ffcc00; }
+.fa-benched { border-left: 3px solid #F59E0B; }
+.fa-avatar-wrap { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: rgba(124,58,237,0.08); flex-shrink: 0; }
+.fa-avatar { width: 100%; height: 100%; object-fit: cover; }
+.fa-avatar-placeholder { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
+.fa-info { flex: 1; min-width: 0; }
+.fa-nick { font-size: 13px; font-weight: 600; color: #fff; }
+.fa-role { font-size: 11px; color: #9ca3af; }
+.fa-right { text-align: right; flex-shrink: 0; }
+.fa-rating { font-size: 12px; color: #87ceeb; }
+.fa-rating-val { font-weight: 700; color: #fff; }
+.fa-status-badge { font-size: 10px; font-weight: 600; }
+.badge-free { color: #ffcc00; }
+.badge-benched { color: #F59E0B; }
+
+/* ── News ── */
+.news-list { display: flex; flex-direction: column; gap: 8px; }
+.news-row {
+    display: flex; gap: 12px; padding: 12px 14px;
+    background: rgba(124,58,237,0.12); border-radius: 6px;
+    text-decoration: none; transition: background 0.15s;
+}
+.news-row:hover { background: rgba(124,58,237,0.2); }
+.news-cover { width: 120px; height: 72px; border-radius: 4px; overflow: hidden; flex-shrink: 0; background: rgba(124,58,237,0.08); }
+.news-cover :deep(img) { width: 100%; height: 100%; object-fit: cover; }
+.news-info { flex: 1; min-width: 0; }
+.news-cat { font-size: 10px; font-weight: 600; margin-bottom: 4px; }
+.cat-cs2 { color: #87ceeb; }
+.cat-val { color: #FF4654; }
+.cat-lol { color: #C084FC; }
+.cat-r6 { color: #F59E0B; }
+.cat-dota { color: #EF4444; }
+.cat-default { color: #ffcc00; }
+.news-title { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 4px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news-time { font-size: 11px; color: #9ca3af; }
+
+/* ── News grid extra ── */
+.news-grid-extra { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+.news-card-small { background: rgba(124,58,237,0.12); border-radius: 6px; overflow: hidden; text-decoration: none; transition: transform 0.15s; }
+.news-card-small:hover { transform: translateY(-2px); }
+.news-card-img { height: 140px; overflow: hidden; background: rgba(124,58,237,0.08); }
+.news-card-img :deep(img) { width: 100%; height: 100%; object-fit: cover; }
+.news-card-body { padding: 10px 12px; }
+.news-card-title { font-size: 13px; font-weight: 600; color: #fff; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+
+/* ── Load more ── */
+.load-more-btn {
+    background: #ffcc00; color: #333; font-weight: 700; font-size: 14px;
+    padding: 10px 32px; border-radius: 6px; border: none; cursor: pointer;
+    transition: background 0.15s;
+}
+.load-more-btn:hover { background: #ffa500; }
+
+/* ── Sidebar team ranking ── */
+.sidebar-game-tabs { display: flex; gap: 4px; }
+.sidebar-game-tab {
+    padding: 2px 6px; font-size: 10px; font-weight: 600;
+    background: rgba(124,58,237,0.08); color: #87ceeb;
+    border-radius: 3px; border: none; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.sidebar-game-active { background: #ffcc00; color: #333; }
+.team-ranking-list { background: rgba(124,58,237,0.12); border-radius: 6px; overflow: hidden; }
+.team-rank-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-bottom: 1px solid rgba(124,58,237,0.2);
+    text-decoration: none; transition: background 0.15s;
+}
+.team-rank-row:last-child { border-bottom: none; }
+.team-rank-row:hover { background: rgba(124,58,237,0.08); }
+.team-rank-num { font-size: 11px; font-weight: 700; width: 20px; }
+.team-rank-logo { width: 18px; height: 18px; border-radius: 3px; background: rgba(255,255,255,0.08); padding: 1px; object-fit: contain; }
+.team-rank-logo-ph { width: 18px; height: 18px; border-radius: 3px; background: rgba(124,58,237,0.08); }
+.team-rank-name { font-size: 12px; font-weight: 600; color: #fff; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-rank-pts { font-size: 11px; color: #87ceeb; white-space: nowrap; }
+
+/* ── Upcoming matches ── */
+.upcoming-list { display: flex; flex-direction: column; gap: 4px; }
+.upcoming-row {
+    padding: 10px 12px; background: rgba(124,58,237,0.12);
+    border-radius: 4px; text-decoration: none;
+    transition: background 0.15s;
+}
+.upcoming-row:hover { background: rgba(124,58,237,0.2); }
+.upcoming-meta { font-size: 10px; color: #9ca3af; margin-bottom: 6px; }
+.upcoming-teams { display: flex; align-items: center; justify-content: space-between; }
+.upcoming-team { display: flex; align-items: center; gap: 6px; }
+.upcoming-team-right { justify-content: flex-end; }
+.upcoming-team-logo { width: 16px; height: 16px; border-radius: 3px; background: rgba(255,255,255,0.08); padding: 1px; object-fit: contain; }
+.upcoming-team-logo-ph { width: 16px; height: 16px; border-radius: 3px; background: rgba(124,58,237,0.08); }
+.upcoming-team-name { font-size: 12px; font-weight: 600; color: #fff; }
+.upcoming-vs { font-size: 10px; color: #9ca3af; }
+
+/* ── Transfers ── */
+.transfers-list { display: flex; flex-direction: column; gap: 4px; }
+.transfer-row {
+    padding: 10px 12px; background: rgba(124,58,237,0.12);
+    border-radius: 4px; display: flex; align-items: center; gap: 10px;
+}
+.transfer-avatar-wrap { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: rgba(124,58,237,0.08); flex-shrink: 0; }
+.transfer-avatar { width: 100%; height: 100%; object-fit: cover; }
+.transfer-avatar-ph { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
+.transfer-info { flex: 1; min-width: 0; }
+.transfer-nick { font-size: 12px; font-weight: 600; color: #fff; }
+.transfer-move { font-size: 10px; color: #9ca3af; }
+.transfer-arrow { color: #87ceeb; }
+
+/* ── Empty state ── */
+.empty-state-sm { padding: 16px; text-align: center; font-size: 12px; color: #9ca3af; background: rgba(124,58,237,0.08); border-radius: 4px; }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+    .home-grid { flex-direction: column; }
+    .right-sidebar { width: 100%; }
+    .top-players-grid { grid-template-columns: repeat(3, 1fr); }
+    .result-tournament { display: none; }
+    .result-team { width: 110px; }
+    .news-grid-extra { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .top-players-grid { grid-template-columns: repeat(2, 1fr); }
+    .result-team { width: 90px; }
+    .ad-slot-leaderboard { width: 100%; height: 60px; font-size: 9px; }
+    .section-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
 </style>
-
-
