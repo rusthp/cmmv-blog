@@ -458,10 +458,13 @@ const scripts = computed(() => {
 });
 
 useHead({
-    meta: computed(() => [
+    meta: [
         { name: 'robots', content: 'index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large', key: 'robots' },
-        ...(settingsStore.allMetaTags || []),
-    ]),
+    ],
+});
+
+useHead({
+    meta: computed(() => settingsStore.allMetaTags),
 
     link: [
         {
