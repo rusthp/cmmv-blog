@@ -121,6 +121,19 @@ export class AutoPipelineController {
             }
         } catch {}
 
+        // Detect duplicate external images (same URL on 2+ posts = shared placeholder)
+        const imageCounts = new Map<string, number>();
+        for (const post of allPosts?.data || []) {
+            const img = (post.featureImage || '').trim();
+            if (img && img.startsWith('http') && !img.includes('proplaynews.com.br/images/')) {
+                imageCounts.set(img, (imageCounts.get(img) || 0) + 1);
+            }
+        }
+        const duplicateImages = new Set<string>();
+        for (const [url, count] of imageCounts) {
+            if (count >= 2) duplicateImages.add(url);
+        }
+
         let fixed = 0;
         let failed = 0;
         let skipped = 0;
@@ -128,7 +141,10 @@ export class AutoPipelineController {
         for (const post of allPosts?.data || []) {
             const img = post.featureImage || '';
             const isEmpty = !img.trim();
-            const isPlaceholder = !isEmpty && this.looksLikePlaceholder(img, placeholderHashes);
+            const isPlaceholder = !isEmpty && (
+                this.looksLikePlaceholder(img, placeholderHashes) ||
+                duplicateImages.has(img)
+            );
 
             if (!isEmpty && !isPlaceholder) {
                 skipped++;
