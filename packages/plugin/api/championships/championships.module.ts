@@ -3,11 +3,15 @@ import { Module } from '@cmmv/core';
 import { EsportsTournamentContract } from '../../contracts/esports-tournament.contract';
 import { EsportsMatchContract } from '../../contracts/esports-match.contract';
 import { EsportsTeamContract } from '../../contracts/esports-team.contract';
+import { EsportsPlayerContract } from '../../contracts/esports-player.contract';
+import { EsportsPlayerStatsContract } from '../../contracts/esports-player-stats.contract';
+import { EsportsPlayerHistoryContract } from '../../contracts/esports-player-history.contract';
 import { Cs2RankingContract } from '../../contracts/cs2-ranking.contract';
 import { ValorantRankingContract } from '../../contracts/valorant-ranking.contract';
 import { LolRankingContract } from '../../contracts/lol-ranking.contract';
 
 import { ChampionshipsService } from './championships.service';
+import { PlayersService } from './players.service';
 import { RankingsService } from './rankings.service';
 import { LolEsportsService } from './lolesports.service';
 import { LolRankingsService } from './lol-rankings.service';
@@ -21,11 +25,14 @@ import { ChampionshipsController } from './championships.controller';
 
 export const ChampionshipsModule = new Module('blog_championships', {
     controllers: [ChampionshipsController],
-    providers: [ChampionshipsService, RankingsService, LolEsportsService, LolRankingsService, Draft5Service, VlrService, ValorantRankingsService, LolGprService, LiquipediaService, HltvService],
+    providers: [ChampionshipsService, PlayersService, RankingsService, LolEsportsService, LolRankingsService, Draft5Service, VlrService, ValorantRankingsService, LolGprService, LiquipediaService, HltvService],
     contracts: [
         EsportsTournamentContract,
         EsportsMatchContract,
         EsportsTeamContract,
+        EsportsPlayerContract,
+        EsportsPlayerStatsContract,
+        EsportsPlayerHistoryContract,
         Cs2RankingContract,
         ValorantRankingContract,
         LolRankingContract,

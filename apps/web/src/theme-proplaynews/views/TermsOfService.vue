@@ -1,7 +1,7 @@
 <template>
     <div class="w-full relative">
         <div class="lg:max-w-4xl md:max-w-3xl px-4 sm:px-6 mx-auto">
-            <div class="bg-white rounded-lg px-4 sm:px-6 py-8">
+            <div class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg px-4 sm:px-6 py-8">
                 <h1 class="text-3xl font-bold mb-6 text-neutral-900">Termos de Serviço</h1>
                 <a id="terms-of-service" title="Termos de serviço"></a>
                 <p class="mb-4 text-neutral-700">Os termos que você concorda ao usar o software e serviços CMMV.</p>
@@ -105,14 +105,14 @@
                 <p class="mb-4 text-neutral-700">Este Acordo será regido pelas leis do Brasil. Quaisquer disputas serão resolvidas nos tribunais de Vila Velha - ES, Brasil.</p>
 
                 <h3 class="text-xl font-medium mt-6 mb-3 text-neutral-800">Contato</h3>
-                <p class="mb-4 text-neutral-700">Se você tiver dúvidas ou feedback, entre em contato comigo em: <code class="px-1.5 py-0.5 bg-gray-100 rounded">andre@cmmv.io</code>.<br>
+                <p class="mb-4 text-neutral-700">Se você tiver dúvidas ou feedback, entre em contato comigo em: <code class="px-1.5 py-0.5 bg-[#0d0d1a] rounded">andre@cmmv.io</code>.<br>
                     Autor: André Ferreira.</p>
 
                 <h3 class="text-xl font-medium mt-6 mb-3 text-neutral-800">Licença MIT (Texto Completo)</h3>
                 <p class="mb-4 text-neutral-700">Copyright © 2025 André Ferreira</p>
                 <p class="mb-4 text-neutral-700">É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia deste software e arquivos de documentação associados (o "Software"), para lidar com o Software sem restrição, incluindo, sem limitação, os direitos de usar, copiar, modificar, mesclar, publicar, distribuir, sublicenciar e/ou vender cópias do Software, e permitir que as pessoas a quem o Software é fornecido o façam, sujeito às seguintes condições:</p>
                 <p class="mb-4 text-neutral-700">O aviso de direitos autorais acima e este aviso de permissão devem ser incluídos em todas as cópias ou partes substanciais do Software.</p>
-                <div class="p-4 bg-gray-100 rounded-md text-neutral-800 mt-2 mb-6 font-mono text-sm">
+                <div class="p-4 bg-[#0d0d1a] rounded-md text-neutral-800 mt-2 mb-6 font-mono text-sm">
                     <p>O SOFTWARE É FORNECIDO "COMO ESTÁ", SEM GARANTIA DE QUALQUER TIPO, EXPRESSA OU<br>
                     IMPLÍCITA, INCLUINDO, MAS NÃO SE LIMITANDO ÀS GARANTIAS DE COMERCIALIZAÇÃO,<br>
                     ADEQUAÇÃO A UM DETERMINADO FIM E NÃO VIOLAÇÃO. EM NENHUM CASO OS<br>

@@ -1,16 +1,16 @@
 <template>
-    <div class="w-full relative bg-neutral-100">
+    <div class="w-full relative">
         <div class="w-full max-w-[1200px] mx-auto px-4">
-            <div v-if="!post?.id" class="bg-white rounded-lg p-6">
+            <div v-if="!post?.id" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg p-6">
                 <div class="text-center">
-                    <h1 class="text-2xl font-bold text-neutral-800 mb-4">Post não encontrado</h1>
-                    <p class="text-neutral-600">O post que você está procurando não existe ou está indisponível.</p>
+                    <h1 class="text-2xl font-bold text-white mb-4">Post não encontrado</h1>
+                    <p class="text-gray-300">O post que você está procurando não existe ou está indisponível.</p>
                 </div>
             </div>
 
             <div v-else>
                 <!-- Top AdSense Banner -->
-                <div v-if="adSettings.enableAds && adSettings.articlePageHeader && getAdHtml('header')" class="w-full bg-gray-100 rounded-lg mb-8 overflow-hidden flex justify-center">
+                <div v-if="adSettings.enableAds && adSettings.articlePageHeader && getAdHtml('header')" class="w-full bg-transparent rounded-lg mb-8 overflow-hidden flex justify-center">
                     <div class="ad-container ad-banner-top py-2 px-4">
                         <div v-html="getAdHtml('header')"></div>
                     </div>
@@ -22,7 +22,7 @@
                     <div class="flex-grow">
                         <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
                             <!-- Main Post Content (2 columns width) -->
-                            <div class="lg:col-span-3 bg-white rounded-lg p-4 relative">
+                            <div class="lg:col-span-3 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg p-4 relative">
                                 <div class="w-full mx-auto overflow-hidden">
                                     <!-- Breadcrumbs -->
                                 <nav aria-label="breadcrumb" class="mb-4">
@@ -50,7 +50,7 @@
 
                                 <h1 class="post-title text-neutral-900 text-3xl md:text-4xl font-bold break-words mb-6">{{ post.title }}</h1>
 
-                                    <div v-if="post.featureImage" class="post-featured-image relative bg-gray-100 rounded-2xl overflow-hidden mb-6" style="min-height: 380px;">
+                                    <div v-if="post.featureImage" class="post-featured-image relative bg-transparent rounded-2xl overflow-hidden mb-6" style="min-height: 380px;">
                                         <div class="absolute top-4 left-4 z-10 flex flex-wrap gap-2">
                                             <a v-for="category in post.categories" :key="category.id" :href="`/category/${category.slug}`"
                                                 class="px-3 py-1 bg-gradient-to-r from-purple-600 to-purple-700 text-white text-sm font-medium rounded-full shadow-lg hover:from-purple-700 hover:to-purple-800 transition-all">
@@ -77,7 +77,7 @@
                                     </div>
 
                                     <!-- After Title Ad -->
-                                    <div v-if="adSettings.enableAds && adSettings.articlePageAfterTitle && getAdHtml('afterTitle')" class="w-full bg-gray-100 rounded-lg my-6 overflow-hidden flex justify-center">
+                                    <div v-if="adSettings.enableAds && adSettings.articlePageAfterTitle && getAdHtml('afterTitle')" class="w-full bg-transparent rounded-lg my-6 overflow-hidden flex justify-center">
                                         <div class="ad-container ad-after-title py-2 px-4">
                                             <div v-html="getAdHtml('afterTitle')"></div>
                                         </div>
@@ -134,10 +134,10 @@
                                                 <article
                                                     v-for="relatedPost in relatedPosts"
                                                     :key="relatedPost.id"
-                                                    class="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
+                                                    class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
                                                 >
                                                     <a :href="`/post/${relatedPost.slug}`" class="block">
-                                                        <div class="bg-gray-100 overflow-hidden relative h-48">
+                                                        <div class="bg-[#0d0d1a] overflow-hidden relative h-48">
                                                                                                         <OptimizedImage
                                                 v-if="relatedPost.featureImage"
                                                 :src="relatedPost.featureImage"
@@ -189,7 +189,7 @@
                                         <div class="flex items-center mb-4">
                                             <!-- Author Avatar -->
                                             <div
-                                                class="w-16 h-16 rounded-full overflow-hidden mr-4 flex-shrink-0 border-2 border-white shadow bg-white">
+                                                class="w-16 h-16 rounded-full overflow-hidden mr-4 flex-shrink-0 border-2 border-purple-500/30 shadow bg-[#0d0d1a]">
                                                 <OptimizedImage v-if="author.image" :src="author.image" :alt="author.name"
                                                     class="w-full h-full imgix-lazy" object-fit="contain" width="64" height="64" icon-size="sm" />
                                                 <div v-else
@@ -289,14 +289,14 @@
                                     </div>
 
                                     <!-- Mid-content AdSense Banner -->
-                                    <div v-if="adSettings.enableAds && adSettings.articlePageInContent && getAdHtml('inContent')" class="w-full bg-gray-100 rounded-lg my-8 overflow-hidden flex justify-center">
+                                    <div v-if="adSettings.enableAds && adSettings.articlePageInContent && getAdHtml('inContent')" class="w-full bg-transparent rounded-lg my-8 overflow-hidden flex justify-center">
                                         <div class="ad-container ad-banner-mid py-2 px-4">
                                             <div v-html="getAdHtml('inContent')"></div>
                                         </div>
                                     </div>
 
                                     <!-- Bottom AdSense Banner -->
-                                    <div v-if="adSettings.enableAds && adSettings.articlePageAfterContent && getAdHtml('belowContent')" class="w-full bg-gray-100 rounded-lg mt-8 mb-4 overflow-hidden flex justify-center">
+                                    <div v-if="adSettings.enableAds && adSettings.articlePageAfterContent && getAdHtml('belowContent')" class="w-full bg-transparent rounded-lg mt-8 mb-4 overflow-hidden flex justify-center">
                                         <div class="ad-container ad-banner-bottom py-2 px-4">
                                             <div v-html="getAdHtml('belowContent')"></div>
                                         </div>
@@ -312,22 +312,22 @@
                             <!-- Right Column (Widgets + Ads) -->
                             <div class="lg:col-span-1 min-w-[300px]">
                                 <!-- AdSense Rectangle (Top) -->
-                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarTop && getAdHtml('sidebarTop')" class="bg-gray-100 rounded-lg p-2 mb-6 flex justify-center overflow-hidden h-[400px]">
+                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarTop && getAdHtml('sidebarTop')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center overflow-hidden h-[400px]">
                                     <div class="ad-container ad-sidebar-top">
                                         <div v-html="getAdHtml('sidebarTop')"></div>
                                     </div>
                                 </div>
 
                                 <!-- AdSense Rectangle (Middle) -->
-                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarMid && getAdHtml('sidebarMid')" class="bg-gray-100 rounded-lg p-2 mb-6 flex justify-center overflow-hidden h-[400px]">
+                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarMid && getAdHtml('sidebarMid')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center overflow-hidden h-[400px]">
                                     <div class="ad-container ad-sidebar-mid">
                                         <div v-html="getAdHtml('sidebarMid')"></div>
                                     </div>
                                 </div>
 
                                 <!-- Share Widget -->
-                                <div class="bg-white rounded-lg shadow-md p-5 mb-6">
-                                    <h2 class="text-xl font-bold mb-4 pb-2 text-purple-700 border-b-2 border-purple-400">
+                                <div class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md p-5 mb-6">
+                                    <h2 class="text-xl font-bold mb-4 pb-2 text-purple-300 border-b-2 border-purple-500/30">
                                         Compartilhar
                                     </h2>
                                     <div class="flex flex-wrap gap-2">
@@ -403,8 +403,8 @@
                                 </div>
 
                                 <!-- Popular Posts Widget -->
-                                <div v-if="popularPosts && popularPosts.length > 0" class="bg-white rounded-lg shadow-md p-5 mb-6 hidden md:block">
-                                    <h2 class="text-xl font-bold mb-4 pb-2 text-purple-700 border-b-2 border-purple-400">
+                                <div v-if="popularPosts && popularPosts.length > 0" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md p-5 mb-6 hidden md:block">
+                                    <h2 class="text-xl font-bold mb-4 pb-2 text-purple-300 border-b-2 border-purple-500/30">
                                         Mais Populares
                                     </h2>
 
@@ -450,7 +450,7 @@
 
 
                                 <!-- AdSense Rectangle (Bottom) -->
-                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarBottom && getAdHtml('sidebarBottom')" class="bg-gray-100 rounded-lg p-2 mb-6 flex justify-center h-[400px]">
+                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarBottom && getAdHtml('sidebarBottom')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center h-[400px]">
                                     <div class="ad-container ad-sidebar-bottom">
                                         <div v-html="getAdHtml('sidebarBottom')"></div>
                                     </div>

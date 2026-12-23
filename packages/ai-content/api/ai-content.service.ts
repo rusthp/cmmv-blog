@@ -4,6 +4,7 @@ import { ChatGPTService } from "./chatgpt/chatgpt.service";
 import { DeepSeekService } from "./deepseek/deepseek.service";
 import { GrokService } from "./grok/grok.service";
 import { GroqService } from "./groq/groq.service";
+import { OpenRouterService } from "./openrouter/openrouter.service";
 
 @Service()
 export class AIContentService {
@@ -12,10 +13,11 @@ export class AIContentService {
         private readonly chatgptService: ChatGPTService,
         private readonly grokService: GrokService,
         private readonly groqService: GroqService,
-        private readonly deepseekService: DeepSeekService
+        private readonly deepseekService: DeepSeekService,
+        private readonly openrouterService: OpenRouterService
     ) {}
 
-    private static readonly fallbackOrder = ["deepseek", "groq", "gemini"];
+    private static readonly fallbackOrder = ["deepseek", "groq", "openrouter", "gemini"];
 
     async generateContent(prompt: string): Promise<string> {
         const aiService = Config.get("blog.aiService", "deepseek");
@@ -51,6 +53,8 @@ export class AIContentService {
                 return this.groqService;
             case "deepseek":
                 return this.deepseekService;
+            case "openrouter":
+                return this.openrouterService;
             default:
                 return null;
         }

@@ -1,6 +1,6 @@
 <template>
     <div class="home-page w-full max-w-[1200px] mx-auto px-4">
-        <div v-if="error" class="text-center py-16 bg-white rounded-lg shadow-md">
+        <div v-if="error" class="text-center py-16 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-red-500 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -12,7 +12,7 @@
         </div>
 
         <!-- Empty State -->
-        <div v-else-if="posts.length === 0" class="text-center py-16 bg-white rounded-lg shadow-md">
+        <div v-else-if="posts.length === 0" class="text-center py-16 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -24,7 +24,7 @@
             <!-- Cover Section -->
             <section v-if="posts.length > 0" class="mb-8 md:block hidden">
                 <!-- Full Layout (default) -->
-                <div v-if="coverSettings.layoutType === 'full' || !coverSettings.layoutType" class="bg-white rounded-lg overflow-hidden shadow-md">
+                <div v-if="coverSettings.layoutType === 'full' || !coverSettings.layoutType" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
                     <a v-if="coverPosts.full" :href="`/post/${coverPosts.full.slug}`" class="block">
                         <div class="relative h-[400px]">
                             <OptimizedImage
@@ -57,7 +57,7 @@
                 </div>
 
                 <!-- Carousel Layout -->
-                <div v-else-if="coverSettings.layoutType === 'carousel'" class="bg-white rounded-lg overflow-hidden shadow-md">
+                <div v-else-if="coverSettings.layoutType === 'carousel'" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
                     <div class="relative h-[400px]">
                         <div v-for="(post, index) in coverPosts.carousel" :key="post.id"
                              class="absolute w-full h-full transition-opacity duration-500 ease-in-out"
@@ -113,8 +113,8 @@
                                 v-for="(_, index) in coverPosts.carousel"
                                 :key="index"
                                 @click="currentCarouselIndex = Number(index)"
-                                class="w-3 h-3 rounded-full bg-white/50 focus:outline-none"
-                                :class="{ 'bg-white': currentCarouselIndex === index }"
+                                class="w-3 h-3 rounded-full bg-[#1a1a2e]/80 border border-purple-500/20/50 focus:outline-none"
+                                :class="{ 'bg-[#1a1a2e]/80 border border-purple-500/20': currentCarouselIndex === index }"
                             ></button>
                         </div>
                     </div>
@@ -122,7 +122,7 @@
 
                 <!-- Split Layout (1 large, 2 small) -->
                 <div v-else-if="coverSettings.layoutType === 'split'" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="md:col-span-2 bg-white rounded-lg overflow-hidden shadow-md">
+                    <div class="md:col-span-2 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
                         <a v-if="coverPosts.splitMain" :href="`/post/${coverPosts.splitMain.slug}`" class="block h-full">
                             <div class="relative h-full">
                                 <OptimizedImage
@@ -154,7 +154,7 @@
                         </a>
                     </div>
                     <div class="md:col-span-1 flex flex-col gap-4">
-                        <div v-for="(post, index) in coverPosts.splitSide" :key="post.id" class="flex-1 bg-white rounded-lg overflow-hidden shadow-md">
+                        <div v-for="(post, index) in coverPosts.splitSide" :key="post.id" class="flex-1 bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
                             <a :href="`/post/${post.slug}`" class="block h-full">
                                 <div class="relative h-full">
                                     <OptimizedImage
@@ -182,7 +182,7 @@
 
                 <!-- Dual Layout (2 equal columns) -->
                 <div v-else-if="coverSettings.layoutType === 'dual'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div v-for="post in coverPosts.dual" :key="post.id" class="bg-white rounded-lg overflow-hidden shadow-md">
+                    <div v-for="post in coverPosts.dual" :key="post.id" class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md">
                         <a :href="`/post/${post.slug}`" class="block">
                             <div class="relative h-[350px]">
                                 <OptimizedImage
@@ -217,7 +217,7 @@
             </section>
 
                             <!-- Top AdSense Banner -->
-                <div v-if="adStates.showHeaderAd && getAdHtml('header')" class="w-full bg-gray-100 rounded-lg mb-8 overflow-hidden flex justify-center">
+                <div v-if="adStates.showHeaderAd && getAdHtml('header')" class="w-full bg-transparent rounded-lg mb-8 overflow-hidden flex justify-center">
                 <div class="ad-container ad-banner-top py-2 px-4">
                     <div v-html="getAdHtml('header')"></div>
                 </div>
@@ -236,7 +236,7 @@
                                 <article
                                     v-for="post in computedPosts.initial"
                                     :key="post.id"
-                                    class="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
+                                    class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
                                 >
                                     <a :href="`/post/${post.slug}`" class="block">
                                         <div class="h-48 overflow-hidden relative">
@@ -275,7 +275,7 @@
                             </div>
 
                                             <!-- Mid-content AdSense Banner -->
-                <div v-if="adStates.showInContentAd && getAdHtml('inContent')" class="w-full bg-gray-100 rounded-lg my-8 overflow-hidden flex justify-center">
+                <div v-if="adStates.showInContentAd && getAdHtml('inContent')" class="w-full bg-transparent rounded-lg my-8 overflow-hidden flex justify-center">
                                 <div class="ad-container ad-banner-mid py-2 px-4">
                                     <div v-html="getAdHtml('inContent')"></div>
                                 </div>
@@ -290,7 +290,7 @@
                                     <article
                                         v-for="post in computedPosts.remaining"
                                         :key="post.id"
-                                        class="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
+                                        class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow transform hover:-translate-y-1 duration-300"
                                     >
                                         <a :href="`/post/${post.slug}`" class="block">
                                             <div class="h-48 overflow-hidden relative">
@@ -328,7 +328,7 @@
                                 </div>
                             </div>
 
-                            <div v-if="adSettings.enableAds && adSettings.homePageAfterPosts && getAdHtml('belowContent')" class="w-full bg-gray-100 rounded-lg mt-8 mb-4 overflow-hidden flex justify-center">
+                            <div v-if="adSettings.enableAds && adSettings.homePageAfterPosts && getAdHtml('belowContent')" class="w-full bg-transparent rounded-lg mt-8 mb-4 overflow-hidden flex justify-center">
                                 <div class="ad-container ad-banner-bottom py-2 px-4">
                                     <div v-html="getAdHtml('belowContent')"></div>
                                 </div>
@@ -357,14 +357,14 @@
                         <!-- Right Column (Widgets + Ads) -->
                         <div class="sidebar lg:col-span-1 min-w-[300px]">
                             <!-- AdSense Rectangle (Top) -->
-                            <div v-if="adSettings.enableAds && adSettings.homePageSidebarTop && getAdHtml('sidebarTop')" class="bg-gray-100 rounded-lg p-2 mb-6 flex justify-center h-[400px]">
+                            <div v-if="adSettings.enableAds && adSettings.homePageSidebarTop && getAdHtml('sidebarTop')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center h-[400px]">
                                 <div class="ad-container ad-sidebar-top">
                                     <div v-html="getAdHtml('sidebarTop')"></div>
                                 </div>
                             </div>
 
                             <!-- Popular Posts Widget -->
-                            <div class="bg-white rounded-lg shadow-md p-5 mb-6">
+                            <div class="bg-[#1a1a2e]/80 border border-purple-500/20 rounded-lg shadow-md p-5 mb-6">
                                 <h2 class="text-xl font-bold mb-4 pb-2 text-[#333333] border-b-2 border-[#ffcc00]">
                                     Mais Populares
                                 </h2>
@@ -408,7 +408,7 @@
                             </div>
 
                             <!-- AdSense Rectangle (Middle) -->
-                            <div v-if="adSettings.enableAds && getAdHtml('sidebarMid')" class="bg-gray-100 rounded-lg p-2 mb-6 flex justify-center h-[400px]">
+                            <div v-if="adSettings.enableAds && getAdHtml('sidebarMid')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center h-[400px]">
                                 <div class="ad-container ad-sidebar-mid">
                                     <div v-html="getAdHtml('sidebarMid')"></div>
                                 </div>
@@ -418,7 +418,7 @@
 
 
                             <!-- AdSense Rectangle (Bottom) -->
-                            <div v-if="adSettings.enableAds && adSettings.homePageSidebarBottom && getAdHtml('sidebarBottom')" class="bg-gray-100 rounded-lg p-2 mb-6 flex justify-center h-[400px]">
+                            <div v-if="adSettings.enableAds && adSettings.homePageSidebarBottom && getAdHtml('sidebarBottom')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center h-[400px]">
                                 <div class="ad-container ad-sidebar-bottom">
                                     <div v-html="getAdHtml('sidebarBottom')"></div>
                                 </div>

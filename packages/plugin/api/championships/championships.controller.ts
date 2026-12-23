@@ -11,6 +11,7 @@ import { ValorantRankingsService } from './valorant-rankings.service';
 import { LolGprService } from './lol-gpr.service';
 import { LiquipediaService } from './liquipedia.service';
 import { HltvService } from './hltv.service';
+import { PlayersService } from './players.service';
 
 // Manual sync/migration triggers hit third-party APIs (PandaScore quota, Liquipedia
 // rate limits) and write to the database — never callable anonymously.
@@ -34,6 +35,7 @@ export class ChampionshipsController {
     private readonly lolGprService: LolGprService,
     private readonly liquipediaService: LiquipediaService,
     private readonly hltvService: HltvService,
+    private readonly playersService: PlayersService,
   ) {}
 
   @Get('tournaments')
@@ -292,5 +294,51 @@ export class ChampionshipsController {
   async syncRankings() {
     const stats = await this.rankingsService.syncAll();
     return { success: true, stats };
+  }
+
+  // ─── Players ────────────────────────────────────────────────
+
+  @Get('players')
+  async getPlayers(
+    @Query('game') game?: string,
+    @Query('role') role?: string,
+    @Query('status') status?: string,
+    @Query('region') region?: string,
+    @Query('search') search?: string,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    return await this.playersService.getPlayers({
+      game, role, status, region, search,
+      limit: parseInt(limit || '50'),
+      offset: parseInt(offset || '0'),
+    });
+  }
+
+  @Get('players/free-agents')
+  async getFreeAgents(
+    @Query('game') game?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const data = await this.playersService.getFreeAgents(game, parseInt(limit || '50'));
+    return { data, total: data.length };
+  }
+
+  @Get('players/sync-now')
+  async syncPlayersNow(@Query('key') key: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.playersService.syncPlayers();
+    return { success: true, ...stats };
+  }
+
+  @Get('players/:slug')
+  async getPlayer(@Param('slug') slug: string) {
+    const player = await this.playersService.getPlayerBySlug(slug);
+    if (!player) return { error: 'Not found' };
+    const [history, stats] = await Promise.all([
+      this.playersService.getPlayerHistory((player as any).externalId),
+      this.playersService.getPlayerStats((player as any).externalId),
+    ]);
+    return { player, history, stats };
   }
 }

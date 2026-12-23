@@ -24,7 +24,12 @@ export function createRouter() {
                     { path: '/terms-of-privacy', component: () => import('./views/TermsOfPrivacy.vue') },
                     { path: '/campeonatos', component: () => import('./views/PageChampionships.vue') },
                     { path: '/campeonatos/:slug', component: () => import('./views/PageChampionship.vue') },
-                    { path: '/ranking', component: () => import('./views/PageRanking.vue') }
+                    { path: '/ranking', component: () => import('./views/PageRanking.vue') },
+                    { path: '/jogadores/free-agents', component: () => import('./views/PageFreeAgents.vue') },
+                    { path: '/jogadores', component: () => import('./views/PagePlayers.vue') },
+                    { path: '/jogador/:slug', component: () => import('./views/PagePlayer.vue') },
+                    { path: '/time/:slug', component: () => import('./views/PageTeam.vue') },
+                    { path: '/partidas', component: () => import('./views/PageMatches.vue') }
                 ]
             }
         ]

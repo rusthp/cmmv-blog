@@ -42,17 +42,17 @@
                         <!-- Post Content -->
                         <div class="p-4">
                             <!-- Post Title -->
-                            <h2 class="text-lg font-bold text-gray-800 mb-4 pb-3 border-b border-gray-200">
-                                <a :href="`/post/${post.slug}`" class="hover:text-purple-600 transition-colors" aria-label="Ler mais sobre este post">
+                            <h2 class="text-lg font-bold text-white mb-4 pb-3 border-b border-purple-500/20">
+                                <a :href="`/post/${post.slug}`" class="hover:text-purple-400 transition-colors" aria-label="Ler mais sobre este post">
                                     {{ post.title }}
                                 </a>
                             </h2>
 
                             <!-- Post Excerpt -->
-                            <div v-if="post.excerpt" class="text-gray-600 mb-4 text-sm leading-relaxed break-words pt-2">
+                            <div v-if="post.excerpt" class="text-gray-400 mb-4 text-sm leading-relaxed break-words pt-2">
                                 {{ post.excerpt.length > 150 ? post.excerpt.substring(0, 150) + '...' : post.excerpt }}
                             </div>
-                            <div v-else-if="post.content" class="text-gray-600 mb-4 text-sm leading-relaxed break-words pt-2">
+                            <div v-else-if="post.content" class="text-gray-400 mb-4 text-sm leading-relaxed break-words pt-2">
                                 {{ stripHtml(post.content).length > 150 ? stripHtml(post.content).substring(0, 150) + '...' : stripHtml(post.content) }}
                             </div>
 
@@ -74,14 +74,14 @@
                             </div>
 
                             <!-- Tags -->
-                            <div v-if="post.tags && post.tags.length > 0" class="mt-3 pt-3 border-t border-gray-200 flex flex-wrap gap-1.5">
+                            <div v-if="post.tags && post.tags.length > 0" class="mt-3 pt-3 border-t border-purple-500/20 flex flex-wrap gap-1.5">
                                 <a v-for="tag in post.tags.slice(0, 4)" :key="tag.id || tag.slug"
                                     :href="`/tag/${tag.slug}`"
                                     class="tag-pill">
                                     #{{ tag.name }}
                                 </a>
                             </div>
-                            <div v-else-if="post.categories && post.categories.length > 0" class="mt-3 pt-3 border-t border-gray-200 flex flex-wrap gap-1.5">
+                            <div v-else-if="post.categories && post.categories.length > 0" class="mt-3 pt-3 border-t border-purple-500/20 flex flex-wrap gap-1.5">
                                 <span v-for="cat in post.categories" :key="cat.id || cat.slug"
                                     class="tag-pill">
                                     {{ cat.name }}
@@ -93,8 +93,8 @@
 
                 <!-- No posts state -->
                 <div v-else-if="!loading && posts.length === 0" class="text-center py-16">
-                    <h2 class="text-2xl font-bold mb-2 text-purple-800">Nenhum post encontrado nesta categoria</h2>
-                    <p class="text-purple-600">Volte mais tarde para novos conteúdos!</p>
+                    <h2 class="text-2xl font-bold mb-2 text-purple-300">Nenhum post encontrado nesta categoria</h2>
+                    <p class="text-purple-400">Volte mais tarde para novos conteúdos!</p>
                 </div>
 
                 <!-- Loading more indicator -->
@@ -246,17 +246,17 @@ onUnmounted(() => {
 
 <style scoped>
 .category-card {
-    background: rgba(135, 206, 235, 0.15) !important;
+    background: rgba(124, 58, 237, 0.12) !important;
     border-radius: 12px !important;
-    border: 2px solid rgba(135, 206, 235, 0.4) !important;
-    box-shadow: 0 4px 16px rgba(135, 206, 235, 0.2) !important;
+    border: 1px solid rgba(124, 58, 237, 0.3) !important;
+    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.15) !important;
     overflow: hidden;
 }
 
 .category-card:hover {
-    background: rgba(135, 206, 235, 0.25) !important;
-    border-color: rgba(135, 206, 235, 0.6) !important;
-    box-shadow: 0 6px 20px rgba(135, 206, 235, 0.3) !important;
+    background: rgba(124, 58, 237, 0.2) !important;
+    border-color: rgba(124, 58, 237, 0.5) !important;
+    box-shadow: 0 6px 20px rgba(124, 58, 237, 0.25) !important;
     transform: translateY(-3px);
 }
 

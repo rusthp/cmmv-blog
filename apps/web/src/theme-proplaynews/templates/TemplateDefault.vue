@@ -1,13 +1,13 @@
 <template>
     <div class="flex flex-col min-h-screen" style="background: var(--bg-color) !important; background-attachment: fixed !important;">
         <!-- Header -->
-        <header class="bg-gradient-to-r from-purple-600 to-purple-700 sticky top-0 z-50 shadow-md">
+        <header class="sticky top-0 z-50 shadow-lg" style="background: linear-gradient(135deg, #1a1a2e 0%, #2d1b4e 40%, #7c3aed 100%);">
             <div class="max-w-[1200px] mx-auto px-4">
                 <div class="flex justify-between items-center h-14">
                     <!-- Logo -->
                     <div class="flex-shrink-0">
-                        <a href="/" class="text-2xl font-bold text-white">
-                            <img src="/src/theme-proplaynews/assets/android-icon-96x96.png" width="70" height="70" alt="Logo" title="Logo" fetchpriority="high">
+                        <a href="/" class="text-2xl font-bold text-white flex items-center">
+                            <img src="/src/theme-proplaynews/assets/android-icon-96x96.png" width="40" height="40" alt="Logo" title="Logo" fetchpriority="high" class="rounded-sm">
                         </a>
                     </div>
 
@@ -17,8 +17,8 @@
                             <div v-if="mainNavCategories.childrenMap[category.id]" class="relative">
                                 <button
                                     @click="(e) => toggleDropdown(category.id, e)"
-                                    class="dropdown-toggle text-white hover:bg-blue-400/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm flex items-center whitespace-nowrap transition-colors"
-                                    :class="{'bg-blue-400/30 text-[#ffcc00]': openDropdowns[category.id]}"
+                                    class="dropdown-toggle text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm flex items-center whitespace-nowrap transition-colors"
+                                    :class="{'bg-purple-500/30 text-[#ffcc00]': openDropdowns[category.id]}"
                                 >
                                     {{ category.name }}
                                     <svg class="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -28,19 +28,23 @@
                             </div>
                             <a v-else
                                 :href="category.slug === 'campeonatos' ? '/campeonatos' : `/category/${category.slug}`"
-                                class="text-white hover:bg-blue-400/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors"
+                                class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors"
                             >
                                 {{ category.name }}
                             </a>
                         </template>
+                        <a href="/jogadores"
+                            class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors font-semibold"
+                        >Jogadores</a>
+                        <a href="/partidas"
+                            class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors font-semibold"
+                        >Partidas</a>
                         <a href="/ranking"
-                            class="text-white hover:bg-blue-400/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors flex items-center gap-1 font-semibold"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                            </svg>
-                            Ranking
-                        </a>
+                            class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors font-semibold"
+                        >Ranking</a>
+                        <a href="/jogadores/free-agents"
+                            class="text-white hover:bg-purple-500/30 hover:text-[#ffcc00] px-2 py-1 rounded text-sm whitespace-nowrap transition-colors font-semibold"
+                        >Free Agents</a>
                     </nav>
 
                     <!-- Social and Search -->
@@ -111,26 +115,26 @@
                 </div>
 
                 <!-- Mobile Menu -->
-                <div v-show="mobileMenuOpen" class="md:hidden py-3 border-t border-blue-400/30">
+                <div v-show="mobileMenuOpen" class="md:hidden py-3 border-t border-purple-500/30">
                     <div class="flex flex-col gap-1">
                         <template v-for="category in mainNavCategories.rootCategories" :key="category.id">
                             <div v-if="mainNavCategories.childrenMap[category.id]" class="w-full">
                                 <button
                                     @click="(e) => toggleDropdown(category.id, e)"
-                                    class="dropdown-toggle flex items-center justify-between w-full text-white hover:bg-blue-400/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm"
-                                    :class="{'bg-blue-400/30 text-[#ffcc00]': openDropdowns[category.id]}"
+                                    class="dropdown-toggle flex items-center justify-between w-full text-white hover:bg-purple-500/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm"
+                                    :class="{'bg-purple-500/30 text-[#ffcc00]': openDropdowns[category.id]}"
                                 >
                                     {{ category.name }}
                                     <svg class="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                                     </svg>
                                 </button>
-                                <div v-show="openDropdowns[category.id]" class="pl-4 py-1 bg-blue-400/20 rounded mt-1">
+                                <div v-show="openDropdowns[category.id]" class="pl-4 py-1 bg-purple-500/20 rounded mt-1">
                                     <a
                                         v-for="child in mainNavCategories.childrenMap[category.id]"
                                         :key="child.id"
                                         :href="child.slug === 'campeonatos' ? '/campeonatos' : `/category/${child.slug}`"
-                                        class="block px-4 py-2 text-sm text-white hover:bg-blue-400/30 hover:text-[#ffcc00] rounded"
+                                        class="block px-4 py-2 text-sm text-white hover:bg-purple-500/30 hover:text-[#ffcc00] rounded"
                                     >
                                         {{ child.name }}
                                     </a>
@@ -139,27 +143,30 @@
                             <a
                                 v-else
                                 :href="category.slug === 'campeonatos' ? '/campeonatos' : `/category/${category.slug}`"
-                                class="block text-white hover:bg-blue-400/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm"
+                                class="block text-white hover:bg-purple-500/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm"
                             >
                                 {{ category.name }}
                             </a>
                         </template>
                     </div>
 
-                    <!-- Ranking Link Mobile -->
-                    <div class="mt-2 pt-2 border-t border-blue-400/30">
+                    <div class="mt-2 pt-2 border-t border-purple-500/30 flex flex-col gap-1">
+                        <a href="/jogadores"
+                            class="block text-white hover:bg-purple-500/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm font-semibold transition-colors"
+                        >Jogadores</a>
+                        <a href="/partidas"
+                            class="block text-white hover:bg-purple-500/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm font-semibold transition-colors"
+                        >Partidas</a>
                         <a href="/ranking"
-                            class="flex items-center gap-2 text-white hover:bg-blue-400/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm transition-colors"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                            </svg>
-                            Ranking CS2
-                        </a>
+                            class="block text-white hover:bg-purple-500/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm font-semibold transition-colors"
+                        >Ranking</a>
+                        <a href="/jogadores/free-agents"
+                            class="block text-white hover:bg-purple-500/30 hover:text-[#ffcc00] rounded px-3 py-2 text-sm font-semibold transition-colors"
+                        >Free Agents</a>
                     </div>
 
                     <!-- Social Icons for Mobile -->
-                    <div class="flex justify-center space-x-6 mt-3 pt-3 border-t border-blue-400/30">
+                    <div class="flex justify-center space-x-6 mt-3 pt-3 border-t border-purple-500/30">
                         <a href="#" class="text-white hover:text-[#ffcc00] transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
@@ -184,7 +191,7 @@
         <template v-for="category in mainNavCategories.rootCategories" :key="`dropdown-${category.id}`">
                                         <div
                 v-if="mainNavCategories.childrenMap[category.id] && openDropdowns[category.id]"
-                class="dropdown-menu fixed w-48 rounded-md shadow-lg bg-gray-800 ring-1 ring-black ring-opacity-5 z-[9999] hidden md:block"
+                class="dropdown-menu fixed w-48 rounded-md shadow-lg bg-[#1a1a2e] border border-purple-500/20 z-[9999] hidden md:block"
                 :style="{
                     'top': (dropdownPositions[category.id]?.top || 65) + 'px',
                     'left': (dropdownPositions[category.id]?.left || 170) + 'px'
@@ -192,7 +199,7 @@
             >
                 <a v-for="child in mainNavCategories.childrenMap[category.id]" :key="child.id"
                     :href="child.slug === 'campeonatos' ? '/campeonatos' : `/category/${child.slug}`"
-                    class="block text-white hover:bg-blue-400/20 hover:text-[#ffcc00] px-3 py-2 text-sm transition-colors"
+                    class="block text-white hover:bg-purple-500/20 hover:text-[#ffcc00] px-3 py-2 text-sm transition-colors"
                 >
                     {{ child.name }}
                 </a>
@@ -211,7 +218,7 @@
             <div class="max-w-[1200px] mx-auto px-4">
                 <div class="flex flex-col md:flex-row items-center justify-between gap-6">
                     <div class="md:w-1/2">
-                        <h3 class="text-2xl font-bold mb-2">📧 Inscreva-se em nossa Newsletter</h3>
+                        <h3 class="text-2xl font-bold mb-2">Inscreva-se em nossa Newsletter</h3>
                         <p class="text-gray-200 mb-4">
                             Receba as últimas notícias e atualizações diretamente no seu e-mail.
                             Fique por dentro de tudo sobre o universo gamer.
@@ -248,7 +255,7 @@
                         </p>
                         <ul class="space-y-2 mb-4">
                             <li><a href="/" class="text-gray-300 hover:text-[#ffcc00]">Home</a></li>
-                            <li><a href="/contato" class="text-gray-300 hover:text-[#ffcc00]">📧 Contato</a></li>
+                            <li><a href="/contato" class="text-gray-300 hover:text-[#ffcc00]">Contato</a></li>
                             <li><a href="/terms-of-service" class="text-gray-300 hover:text-[#ffcc00]">Termos de Uso</a></li>
                             <li><a href="/terms-of-privacy" class="text-gray-300 hover:text-[#ffcc00]">Política de Privacidade</a></li>
                         </ul>
@@ -336,15 +343,15 @@
                 <div class="fixed inset-0 bg-black/50 transition-opacity" aria-hidden="true" @click="closeSearchModal" style="backdrop-filter: blur(4px);"></div>
 
                 <!-- Modal panel -->
-                <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full relative z-10">
+                <div class="inline-block align-bottom bg-[#1a1a2e] border border-purple-500/20 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full relative z-10">
                     <div class="px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                         <div class="sm:flex sm:items-start">
                             <div class="w-full">
                                 <div class="flex justify-between items-center mb-4">
-                                    <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                                    <h3 class="text-lg leading-6 font-medium text-white" id="modal-title">
                                         Pesquisar
                                     </h3>
-                                    <button @click="closeSearchModal" class="text-gray-400 hover:text-gray-500 focus:outline-none">
+                                    <button @click="closeSearchModal" class="text-gray-400 hover:text-white focus:outline-none">
                                         <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                         </svg>
@@ -361,7 +368,7 @@
                                         type="search"
                                         v-model="searchQuery"
                                         @input="debouncedSearch"
-                                        class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg block w-full pl-10 p-2.5 focus:ring-purple-600 focus:border-purple-600"
+                                        class="bg-[#0d0d1a] border border-purple-500/30 text-white text-sm rounded-lg block w-full pl-10 p-2.5 placeholder-gray-500 focus:ring-[#7c3aed] focus:border-[#7c3aed]"
                                         placeholder="Pesquisar posts..."
                                         autocomplete="off"
                                         ref="searchInput"
@@ -370,33 +377,33 @@
 
                                 <div class="mt-4 max-h-[70vh] overflow-y-auto">
                                     <div v-if="isSearching" class="flex justify-center items-center py-8">
-                                        <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-purple-600"></div>
+                                        <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#7c3aed]"></div>
                                     </div>
 
-                                    <div v-else-if="searchResults.length === 0 && searchQuery.length > 1" class="py-8 text-center text-gray-600">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <div v-else-if="searchResults.length === 0 && searchQuery.length > 1" class="py-8 text-center text-gray-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         <p>Nenhum resultado encontrado para "{{ searchQuery }}"</p>
                                     </div>
 
                                     <div v-else-if="searchQuery.length > 1" class="space-y-4">
-                                        <p v-if="searchResults.length > 0" class="text-sm text-gray-500 mb-2">
+                                        <p v-if="searchResults.length > 0" class="text-sm text-gray-400 mb-2">
                                             {{ searchResults.length }} resultado{{ searchResults.length !== 1 ? 's' : '' }} encontrado{{ searchResults.length !== 1 ? 's' : '' }}
                                         </p>
                                         <a
                                             v-for="post in searchResults"
                                             :key="post.id"
                                             :href="`/post/${post.slug}`"
-                                            class="block bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+                                            class="block bg-[#0d0d1a] border border-purple-500/20 rounded-lg overflow-hidden hover:border-purple-500/40 transition-colors"
                                         >
                                             <div class="flex flex-col sm:flex-row">
                                                 <div v-if="post.featureImage" class="w-full sm:w-32 h-40 sm:h-24 flex-shrink-0">
                                                     <img :src="post.featureImage" :alt="post.title" class="w-full h-full object-cover" loading="lazy" />
                                                 </div>
                                                 <div class="p-4 flex-grow">
-                                                    <h4 class="font-bold text-gray-900 mb-1">{{ post.title }}</h4>
-                                                    <p v-if="post.excerpt" class="text-sm text-gray-600 line-clamp-2">
+                                                    <h4 class="font-bold text-white mb-1">{{ post.title }}</h4>
+                                                    <p v-if="post.excerpt" class="text-sm text-gray-400 line-clamp-2">
                                                         {{ post.excerpt }}
                                                     </p>
                                                     <div class="mt-2 text-xs text-gray-500 flex items-center">
@@ -456,7 +463,7 @@ useHead({
             // Versioned so a theme-CSS change actually reaches browsers: the file is
             // served raw with max-age=3600, so without a cache-bust an edit stays
             // invisible for up to an hour (and behind Cloudflare). Bump on CSS changes.
-            href: '/src/theme-proplaynews/style.css?v=20261102',
+            href: '/src/theme-proplaynews/style.css?v=20261222',
             media: 'all'
         },
         {

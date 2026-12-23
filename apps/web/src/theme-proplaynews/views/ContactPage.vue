@@ -15,7 +15,7 @@
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
                     <!-- Contact Form -->
-                    <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 shadow-2xl">
+                    <div class="bg-[#1a1a2e]/80 border border-purple-500/20/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 shadow-2xl">
                         <h2 class="text-2xl font-bold text-white mb-6 border-b-2 border-[#ffcc00] pb-2">
                             Envie sua Mensagem
                         </h2>
@@ -30,7 +30,7 @@
                                     type="text"
                                     id="name"
                                     required
-                                    class="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all"
+                                    class="w-full px-4 py-3 bg-[#1a1a2e]/80 border border-purple-500/20/20 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all"
                                     placeholder="Seu nome completo"
                                 />
                             </div>
@@ -44,7 +44,7 @@
                                     type="email"
                                     id="email"
                                     required
-                                    class="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all"
+                                    class="w-full px-4 py-3 bg-[#1a1a2e]/80 border border-purple-500/20/20 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all"
                                     placeholder="seu@email.com"
                                 />
                             </div>
@@ -57,7 +57,7 @@
                                     v-model="form.subject"
                                     id="subject"
                                     required
-                                    class="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all"
+                                    class="w-full px-4 py-3 bg-[#1a1a2e]/80 border border-purple-500/20/20 border border-white/30 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all"
                                 >
                                     <option value="">Selecione o assunto</option>
                                     <option value="Sugestão de Matéria">Sugestão de Matéria</option>
@@ -79,7 +79,7 @@
                                     id="message"
                                     rows="6"
                                     required
-                                    class="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all resize-vertical"
+                                    class="w-full px-4 py-3 bg-[#1a1a2e]/80 border border-purple-500/20/20 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ffcc00] focus:border-transparent transition-all resize-vertical"
                                     placeholder="Escreva sua mensagem aqui..."
                                 ></textarea>
                             </div>
@@ -122,7 +122,7 @@
                     <!-- Contact Information -->
                     <div class="space-y-8">
                         <!-- Info Cards -->
-                        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 shadow-2xl">
+                        <div class="bg-[#1a1a2e]/80 border border-purple-500/20/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 shadow-2xl">
                             <h2 class="text-2xl font-bold text-white mb-6 border-b-2 border-[#ffcc00] pb-2">
                                 Informações de Contato
                             </h2>
@@ -158,7 +158,7 @@
                         </div>
 
                         <!-- FAQ -->
-                        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 shadow-2xl">
+                        <div class="bg-[#1a1a2e]/80 border border-purple-500/20/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 shadow-2xl">
                             <h2 class="text-2xl font-bold text-white mb-6 border-b-2 border-[#ffcc00] pb-2">
                                 Perguntas Frequentes
                             </h2>
