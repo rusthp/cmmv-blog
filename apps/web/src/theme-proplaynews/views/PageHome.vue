@@ -193,14 +193,14 @@
                             </div>
                         </div>
                         <div class="team-ranking-list">
-                            <a v-for="(t, idx) in sidebarTeamRankings" :key="t.name || idx"
-                               :href="t.slug ? `/times/${t.slug}` : '/ranking'"
+                            <a v-for="(t, idx) in sidebarTeamRankings" :key="t.teamName || idx"
+                               href="/ranking"
                                class="team-rank-row">
-                                <span :class="['team-rank-num', idx === 0 ? 'rank-gold' : 'rank-blue']">{{ idx + 1 }}</span>
-                                <img v-if="t.logo" :src="t.logo" :alt="t.name" class="team-rank-logo" loading="lazy">
+                                <span :class="['team-rank-num', idx === 0 ? 'rank-gold' : 'rank-blue']">{{ t.standing || idx + 1 }}</span>
+                                <img v-if="t.logoUrl" :src="t.logoUrl" :alt="t.teamName" class="team-rank-logo" loading="lazy">
                                 <div v-else class="team-rank-logo-ph"></div>
-                                <span class="team-rank-name">{{ t.name }}</span>
-                                <span class="team-rank-pts">{{ t.points || t.earnings || '--' }} pts</span>
+                                <span class="team-rank-name">{{ t.teamName }}</span>
+                                <span class="team-rank-pts">{{ t.points || '--' }} pts</span>
                             </a>
                             <div v-if="sidebarTeamRankings.length === 0" class="empty-state-sm">Sem dados de ranking</div>
                         </div>
@@ -446,50 +446,47 @@ const getAuthor = (post: any) => {
 };
 
 async function fetchEsportsData() {
-    const apiBase = isSSR ? 'http://localhost:5000' : '';
+    const base = isSSR ? 'http://localhost:5000/esports' : '/api/esports';
     try {
         const [playersRes, faRes, resultsRes, upcomingRes, rankingsRes, valRankRes, lolRankRes] = await Promise.allSettled([
-            fetch(`${apiBase}/esports/players?game=csgo&limit=5&status=active`).then(r => r.json()),
-            fetch(`${apiBase}/esports/players/free-agents?limit=6`).then(r => r.json()),
-            fetch(`${apiBase}/esports/matches/results?limit=5`).then(r => r.json()),
-            fetch(`${apiBase}/esports/matches/upcoming?limit=4`).then(r => r.json()),
-            fetch(`${apiBase}/esports/rankings?limit=8`).then(r => r.json()),
-            fetch(`${apiBase}/esports/rankings/valorant?limit=8`).then(r => r.json()),
-            fetch(`${apiBase}/esports/rankings/lol/gpr`).then(r => r.json()),
+            fetch(`${base}/players?game=csgo&limit=5&status=active`).then(r => r.json()),
+            fetch(`${base}/players/free-agents?limit=6`).then(r => r.json()),
+            fetch(`${base}/matches/results?limit=5`).then(r => r.json()),
+            fetch(`${base}/matches/upcoming?limit=4`).then(r => r.json()),
+            fetch(`${base}/rankings?limit=8`).then(r => r.json()),
+            fetch(`${base}/rankings/valorant?limit=8`).then(r => r.json()),
+            fetch(`${base}/rankings/lol/gpr`).then(r => r.json()),
         ]);
 
-        if (playersRes.status === 'fulfilled') {
-            const d = playersRes.value;
-            topPlayers.value = (d.data || d || []).slice(0, 5);
-        }
+        const unwrap = (d: any) => {
+            const r = d?.result || d;
+            return r?.data || (Array.isArray(r) ? r : []);
+        };
+
+        if (playersRes.status === 'fulfilled')
+            topPlayers.value = unwrap(playersRes.value).slice(0, 5);
+
         if (faRes.status === 'fulfilled') {
-            const d = faRes.value;
-            const all = d.data || d || [];
+            const all = unwrap(faRes.value);
             freeAgentsSpotlight.value = all.slice(0, 4);
             recentTransfers.value = all.slice(0, 3);
         }
         if (resultsRes.status === 'fulfilled') {
-            const d = resultsRes.value;
-            const all = d.data || d || [];
+            const all = unwrap(resultsRes.value);
             liveMatches.value = all.filter((m: any) => m.status === 'running').slice(0, 4);
             recentResults.value = all.filter((m: any) => m.status !== 'running').slice(0, 4);
         }
-        if (upcomingRes.status === 'fulfilled') {
-            const d = upcomingRes.value;
-            upcomingMatches.value = (d.data || d || []).slice(0, 4);
-        }
-        if (rankingsRes.status === 'fulfilled') {
-            const d = rankingsRes.value;
-            teamRankingsCS2.value = (d.data || d || []).slice(0, 8);
-        }
-        if (valRankRes.status === 'fulfilled') {
-            const d = valRankRes.value;
-            teamRankingsVAL.value = (d.data || d || []).slice(0, 8);
-        }
-        if (lolRankRes.status === 'fulfilled') {
-            const d = lolRankRes.value;
-            teamRankingsLoL.value = (d.data || d || []).slice(0, 8);
-        }
+        if (upcomingRes.status === 'fulfilled')
+            upcomingMatches.value = unwrap(upcomingRes.value).slice(0, 4);
+
+        if (rankingsRes.status === 'fulfilled')
+            teamRankingsCS2.value = unwrap(rankingsRes.value).slice(0, 8);
+
+        if (valRankRes.status === 'fulfilled')
+            teamRankingsVAL.value = unwrap(valRankRes.value).slice(0, 8);
+
+        if (lolRankRes.status === 'fulfilled')
+            teamRankingsLoL.value = unwrap(lolRankRes.value).slice(0, 8);
     } catch (e) {
         console.error('Failed to fetch esports data:', e);
     }
