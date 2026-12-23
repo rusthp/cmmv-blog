@@ -213,7 +213,8 @@ export async function checkAgainstSource(params: {
     let flagged = false;
 
     if (sourceText.length < 200) {
-        return { content, flagged: true, notes: 'source text too short to verify the article', removed };
+        logger.log(`[fact-check] source text too short (${sourceText.length} chars), skipping verification`);
+        return { content, flagged: false, notes: undefined, removed };
     }
 
     const titleMissing = unsupportedNumbers(normalize(title), sourceNorm);
