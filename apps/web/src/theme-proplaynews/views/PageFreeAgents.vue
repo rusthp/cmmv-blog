@@ -171,7 +171,11 @@
               <div class="timeline-dot" :class="'dot-' + mv.type"></div>
               <div class="timeline-content">
                 <span class="timeline-date">{{ mv.date }}</span>
-                <span class="timeline-text" v-html="mv.text"></span>
+                <span class="timeline-text">
+                  <template v-if="mv.action === 'left'"><strong>{{ mv.nickname }}</strong> saiu da <strong>{{ mv.team }}</strong> -- agora Free Agent</template>
+                  <template v-else-if="mv.action === 'benched'"><strong>{{ mv.nickname }}</strong> foi movido para o banco da <strong>{{ mv.team }}</strong></template>
+                  <template v-else><strong>{{ mv.nickname }}</strong> se aposentou</template>
+                </span>
               </div>
             </div>
           </div>
@@ -252,11 +256,9 @@ const recentMoves = computed(() => {
     return {
       type: isFree ? 'free' : isBenched ? 'benched' : 'signed',
       date: '--',
-      text: isFree
-        ? `<strong>${p.nickname}</strong> saiu da <strong>${p.currentTeamName || 'time anterior'}</strong> -- agora Free Agent`
-        : isBenched
-          ? `<strong>${p.nickname}</strong> foi movido para o banco da <strong>${p.currentTeamName || 'time'}</strong>`
-          : `<strong>${p.nickname}</strong> se aposentou`,
+      nickname: p.nickname || '',
+      team: p.currentTeamName || 'time anterior',
+      action: isFree ? 'left' as const : isBenched ? 'benched' as const : 'retired' as const,
     };
   });
 });
