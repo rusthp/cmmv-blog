@@ -53,7 +53,7 @@
                                 <div :class="['player-rank', idx === 0 ? 'rank-gold' : 'rank-blue']">#{{ idx + 1 }}</div>
                                 <div class="player-avatar-wrap">
                                     <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" class="player-avatar" loading="lazy" @error="p.imageUrl = ''">
-                                    <span v-else class="player-avatar-initials">{{ (p.nickname || '??').substring(0,2).toUpperCase() }}</span>
+                                    <div v-else class="player-avatar-initials"></div>
                                 </div>
                                 <div class="player-nick">{{ p.nickname }}</div>
                                 <div class="player-team-name">{{ p.currentTeamName || 'Free Agent' }}</div>
@@ -103,7 +103,7 @@
                                :class="['fa-row', fa.status === 'benched' ? 'fa-benched' : 'fa-free']">
                                 <div class="fa-avatar-wrap">
                                     <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="fa-avatar" loading="lazy" @error="fa.imageUrl = ''">
-                                    <span v-else class="fa-avatar-initials">{{ (fa.nickname || '??').substring(0,2).toUpperCase() }}</span>
+                                    <div v-else class="fa-avatar-silhouette"></div>
                                 </div>
                                 <div class="fa-info">
                                     <div class="fa-nick">{{ fa.nickname }}</div>
@@ -243,7 +243,7 @@
                             <div v-for="(fa, idx) in recentTransfers" :key="fa.slug || idx" class="transfer-row">
                                 <div class="transfer-avatar-wrap">
                                     <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="transfer-avatar" loading="lazy" @error="fa.imageUrl = ''">
-                                    <span v-else class="transfer-avatar-initials">{{ (fa.nickname || '??').substring(0,2).toUpperCase() }}</span>
+                                    <div v-else class="transfer-avatar-silhouette"></div>
                                 </div>
                                 <div class="transfer-info">
                                     <div class="transfer-nick">{{ fa.nickname }}</div>
@@ -640,8 +640,7 @@ onMounted(async () => {
 .rank-blue { color: #87ceeb; }
 .player-avatar-wrap { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 8px; overflow: hidden; background: rgba(124,58,237,0.08); }
 .player-avatar { width: 100%; height: 100%; object-fit: cover; }
-.player-avatar-placeholder { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
-.player-avatar-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 16px; font-weight: 800; color: #64748b; background: rgba(124,58,237,0.08); }
+.player-avatar-placeholder, .player-avatar-initials { width: 100%; height: 100%; background: #1a1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='28' r='14' fill='%23252545'/%3E%3Cellipse cx='40' cy='68' rx='22' ry='18' fill='%23252545'/%3E%3C/svg%3E") center/cover no-repeat; }
 .player-nick { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-team-name { font-size: 11px; color: #9ca3af; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-rating { font-size: 11px; color: #87ceeb; }
@@ -683,6 +682,7 @@ onMounted(async () => {
 .fa-avatar { width: 100%; height: 100%; object-fit: cover; }
 .fa-avatar-placeholder { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
 .fa-avatar-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 11px; font-weight: 800; color: #64748b; }
+.fa-avatar-silhouette { width: 100%; height: 100%; background: #1a1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='28' r='14' fill='%23252545'/%3E%3Cellipse cx='40' cy='68' rx='22' ry='18' fill='%23252545'/%3E%3C/svg%3E") center/cover no-repeat; }
 .fa-info { flex: 1; min-width: 0; }
 .fa-nick { font-size: 13px; font-weight: 600; color: #fff; }
 .fa-role { font-size: 11px; color: #9ca3af; }
@@ -782,6 +782,7 @@ onMounted(async () => {
 .transfer-avatar { width: 100%; height: 100%; object-fit: cover; }
 .transfer-avatar-ph { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
 .transfer-avatar-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 9px; font-weight: 800; color: #64748b; }
+.transfer-avatar-silhouette { width: 100%; height: 100%; background: #1a1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='28' r='14' fill='%23252545'/%3E%3Cellipse cx='40' cy='68' rx='22' ry='18' fill='%23252545'/%3E%3C/svg%3E") center/cover no-repeat; }
 .transfer-info { flex: 1; min-width: 0; }
 .transfer-nick { font-size: 12px; font-weight: 600; color: #fff; }
 .transfer-move { font-size: 10px; color: #9ca3af; }

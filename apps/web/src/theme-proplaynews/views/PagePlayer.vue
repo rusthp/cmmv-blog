@@ -21,7 +21,7 @@
           <div class="hero-left">
             <div class="player-avatar">
               <img v-if="player.imageUrl" :src="player.imageUrl" :alt="player.nickname" @error="player.imageUrl = ''" />
-              <span v-else class="avatar-initials">{{ getInitials(player.nickname) }}</span>
+              <div v-else class="avatar-silhouette"></div>
             </div>
             <div class="player-info">
               <div class="name-row">
@@ -286,6 +286,7 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 }
 .player-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar-initials { font-size: 1.75rem; font-weight: 900; color: #475569; }
+.avatar-silhouette { width: 100%; height: 100%; border-radius: 50%; background: #1a1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='28' r='14' fill='%23252545'/%3E%3Cellipse cx='40' cy='68' rx='22' ry='18' fill='%23252545'/%3E%3C/svg%3E") center/cover no-repeat; }
 
 .player-info { min-width: 0; }
 .name-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }

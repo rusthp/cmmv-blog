@@ -66,7 +66,7 @@
               <a v-for="p in roster" :key="p.id" :href="'/jogador/' + p.slug" class="roster-card">
                 <div class="rc-avatar">
                   <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" @error="p.imageUrl = ''" />
-                  <span v-else class="rc-initials">{{ getInitials(p.nickname) }}</span>
+                  <div v-else class="rc-silhouette"></div>
                 </div>
                 <div class="rc-info">
                   <span class="rc-nick">{{ p.nickname }}</span>
@@ -325,6 +325,7 @@ onMounted(() => { if (!team.value) loadTeam(); });
 }
 .rc-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .rc-initials { font-size: 0.75rem; font-weight: 800; color: #475569; }
+.rc-silhouette { width: 100%; height: 100%; border-radius: 50%; background: #1a1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='28' r='14' fill='%23252545'/%3E%3Cellipse cx='40' cy='68' rx='22' ry='18' fill='%23252545'/%3E%3C/svg%3E") center/cover no-repeat; }
 .rc-info { flex: 1; min-width: 0; }
 .rc-nick { font-weight: 700; font-size: 0.88rem; color: #e2e8f0; display: block; }
 .rc-name { font-size: 0.72rem; color: #64748b; display: block; }
