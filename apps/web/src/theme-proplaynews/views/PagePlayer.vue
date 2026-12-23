@@ -2,8 +2,8 @@
   <div class="player-page">
     <div v-if="loading" class="loading-state">
       <div class="skeleton-hero"></div>
-      <div class="skeleton-content">
-        <div v-for="n in 4" :key="n" class="skeleton-row"></div>
+      <div class="skeleton-grid">
+        <div v-for="n in 6" :key="n" class="skeleton-card"></div>
       </div>
     </div>
 
@@ -13,92 +13,157 @@
       <a href="/jogadores" class="back-link">Ver todos os jogadores</a>
     </div>
 
-    <div v-else>
+    <div v-else class="player-content">
       <!-- Hero Card -->
       <div class="player-hero">
-        <div class="hero-bg"></div>
-        <div class="hero-content">
-          <div class="player-avatar">
-            <img v-if="player.imageUrl" :src="player.imageUrl" :alt="player.nickname" @error="player.imageUrl = ''" />
-            <span v-else class="avatar-initials">{{ getInitials(player.nickname) }}</span>
-          </div>
-          <div class="player-info">
-            <div class="player-name-row">
-              <h1 class="player-nickname">{{ player.nickname }}</h1>
-              <span class="player-status" :class="'status-' + player.status">{{ statusLabel(player.status) }}</span>
+        <div class="hero-gradient"></div>
+        <div class="hero-inner">
+          <div class="hero-left">
+            <div class="player-avatar">
+              <img v-if="player.imageUrl" :src="player.imageUrl" :alt="player.nickname" @error="player.imageUrl = ''" />
+              <span v-else class="avatar-initials">{{ getInitials(player.nickname) }}</span>
             </div>
-            <p class="player-realname" v-if="player.firstName || player.lastName">
-              {{ player.firstName }} {{ player.lastName }}
-            </p>
-            <div class="player-meta">
-              <span v-if="player.nationality" class="meta-item">
-                {{ countryCodeToFlag(player.nationality) }} {{ player.nationality }}
-              </span>
-              <span v-if="player.role" class="meta-item">{{ player.role }}</span>
-              <span v-if="player.game" class="meta-item game-badge">{{ gameLabel(player.game) }}</span>
-              <span v-if="player.birthday" class="meta-item">{{ formatAge(player.birthday) }} anos</span>
+            <div class="player-info">
+              <div class="name-row">
+                <h1>{{ player.nickname }}</h1>
+                <span class="status-badge" :class="'status-' + player.status">{{ statusLabel(player.status) }}</span>
+              </div>
+              <p class="real-name" v-if="player.firstName || player.lastName">
+                {{ player.firstName }} {{ player.lastName }}
+              </p>
+              <div class="meta-tags">
+                <span v-if="player.nationality" class="tag">{{ player.nationality.toUpperCase() }}</span>
+                <span v-if="player.role" class="tag">{{ player.role }}</span>
+                <span v-if="player.game" class="tag tag-game">{{ gameLabel(player.game) }}</span>
+                <span v-if="player.birthday" class="tag">{{ formatAge(player.birthday) }} anos</span>
+              </div>
             </div>
           </div>
-          <div class="player-team" v-if="player.currentTeamName">
-            <img v-if="player.currentTeamLogo" :src="player.currentTeamLogo" :alt="player.currentTeamName" class="team-logo" @error="player.currentTeamLogo = ''" />
-            <div class="team-info">
+          <a v-if="player.currentTeamName" :href="'/time/' + teamSlug" class="team-card">
+            <div class="team-logo-bg">
+              <img v-if="player.currentTeamLogo" :src="player.currentTeamLogo" :alt="player.currentTeamName" @error="player.currentTeamLogo = ''" />
+              <span v-else class="team-initials">{{ getInitials(player.currentTeamName) }}</span>
+            </div>
+            <div class="team-text">
               <span class="team-label">Time atual</span>
               <span class="team-name">{{ player.currentTeamName }}</span>
             </div>
-          </div>
+          </a>
         </div>
       </div>
 
-      <!-- Stats Section -->
-      <div v-if="stats.length > 0" class="section">
-        <h2 class="section-title">Estatisticas</h2>
-        <div class="stats-grid">
-          <div v-for="s in latestStats" :key="s.id || s.period" class="stat-card">
-            <span class="stat-value">{{ s.rating || '-' }}</span>
-            <span class="stat-label">Rating</span>
-          </div>
-          <div v-if="latestStats?.kd" class="stat-card">
-            <span class="stat-value">{{ latestStats.kd }}</span>
-            <span class="stat-label">K/D</span>
-          </div>
-          <div v-if="latestStats?.winRate" class="stat-card">
-            <span class="stat-value">{{ latestStats.winRate }}%</span>
-            <span class="stat-label">Win Rate</span>
-          </div>
-          <div v-if="latestStats?.mapsPlayed" class="stat-card">
-            <span class="stat-value">{{ latestStats.mapsPlayed }}</span>
-            <span class="stat-label">Mapas</span>
-          </div>
-          <div v-if="latestStats?.adr" class="stat-card">
-            <span class="stat-value">{{ latestStats.adr }}</span>
-            <span class="stat-label">ADR</span>
-          </div>
-          <div v-if="latestStats?.kast" class="stat-card">
-            <span class="stat-value">{{ latestStats.kast }}%</span>
-            <span class="stat-label">KAST</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Team History -->
-      <div v-if="history.length > 0" class="section">
-        <h2 class="section-title">Historico de Times</h2>
-        <div class="history-timeline">
-          <div v-for="h in history" :key="h.id" class="history-item">
-            <div class="history-marker" :class="{ active: !h.leaveDate }"></div>
-            <div class="history-content">
-              <div class="history-team">
-                <img v-if="h.teamLogo" :src="h.teamLogo" :alt="h.teamName" class="history-team-logo" />
-                <span class="history-team-name">{{ h.teamName }}</span>
-                <span class="history-event" :class="'event-' + h.eventType">{{ eventLabel(h.eventType) }}</span>
+      <div class="two-col">
+        <div class="col-main">
+          <!-- Stats -->
+          <div v-if="latestStats" class="card">
+            <h2 class="card-title">Estatisticas</h2>
+            <div class="stats-grid">
+              <div class="stat-box" v-if="latestStats.matchesPlayed">
+                <span class="stat-num">{{ latestStats.matchesPlayed }}</span>
+                <span class="stat-lbl">Partidas</span>
               </div>
-              <div class="history-dates">
-                {{ formatDate(h.joinDate) }}
-                <template v-if="h.leaveDate"> — {{ formatDate(h.leaveDate) }}</template>
-                <template v-else> — Presente</template>
+              <div class="stat-box" v-if="latestStats.matchesWon">
+                <span class="stat-num">{{ latestStats.matchesWon }}</span>
+                <span class="stat-lbl">Vitorias</span>
               </div>
-              <div v-if="h.role" class="history-role">{{ h.role }}</div>
+              <div class="stat-box" v-if="latestStats.winRate">
+                <span class="stat-num" :class="winRateClass">{{ latestStats.winRate }}%</span>
+                <span class="stat-lbl">Win Rate</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.mapsPlayed">
+                <span class="stat-num">{{ latestStats.mapsPlayed }}</span>
+                <span class="stat-lbl">Mapas</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.rating">
+                <span class="stat-num">{{ latestStats.rating }}</span>
+                <span class="stat-lbl">Rating</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.kd">
+                <span class="stat-num">{{ latestStats.kd }}</span>
+                <span class="stat-lbl">K/D</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.adr">
+                <span class="stat-num">{{ latestStats.adr }}</span>
+                <span class="stat-lbl">ADR</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.kast">
+                <span class="stat-num">{{ latestStats.kast }}%</span>
+                <span class="stat-lbl">KAST</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.headshotPct">
+                <span class="stat-num">{{ latestStats.headshotPct }}%</span>
+                <span class="stat-lbl">HS%</span>
+              </div>
             </div>
+          </div>
+          <div v-else class="card card-empty">
+            <h2 class="card-title">Estatisticas</h2>
+            <p class="empty-msg">Estatisticas ainda nao disponiveis para este jogador.</p>
+          </div>
+
+          <!-- Team History -->
+          <div v-if="history.length > 0" class="card">
+            <h2 class="card-title">Historico de Times</h2>
+            <div class="timeline">
+              <div v-for="h in history" :key="h.id" class="timeline-item" :class="{ current: !h.leaveDate }">
+                <div class="tl-dot" :class="{ active: !h.leaveDate }"></div>
+                <div class="tl-body">
+                  <div class="tl-header">
+                    <img v-if="h.teamLogo" :src="h.teamLogo" :alt="h.teamName" class="tl-logo" />
+                    <span class="tl-team">{{ h.teamName }}</span>
+                    <span class="tl-event" :class="'ev-' + h.eventType">{{ eventLabel(h.eventType) }}</span>
+                  </div>
+                  <div class="tl-meta">
+                    {{ formatDate(h.joinDate) }}
+                    <template v-if="h.leaveDate"> — {{ formatDate(h.leaveDate) }}</template>
+                    <template v-else> — Presente</template>
+                    <span v-if="h.role" class="tl-role">{{ h.role }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-side">
+          <!-- Info Card -->
+          <div class="card info-card">
+            <h3 class="card-title-sm">Informacoes</h3>
+            <dl class="info-list">
+              <div v-if="player.firstName || player.lastName" class="info-row">
+                <dt>Nome</dt>
+                <dd>{{ player.firstName }} {{ player.lastName }}</dd>
+              </div>
+              <div v-if="player.nickname" class="info-row">
+                <dt>Nickname</dt>
+                <dd>{{ player.nickname }}</dd>
+              </div>
+              <div v-if="player.nationality" class="info-row">
+                <dt>Nacionalidade</dt>
+                <dd>{{ player.nationality.toUpperCase() }}</dd>
+              </div>
+              <div v-if="player.birthday" class="info-row">
+                <dt>Idade</dt>
+                <dd>{{ formatAge(player.birthday) }} anos</dd>
+              </div>
+              <div v-if="player.role" class="info-row">
+                <dt>Funcao</dt>
+                <dd>{{ player.role }}</dd>
+              </div>
+              <div v-if="player.game" class="info-row">
+                <dt>Jogo</dt>
+                <dd>{{ gameLabel(player.game) }}</dd>
+              </div>
+              <div class="info-row">
+                <dt>Status</dt>
+                <dd><span class="status-badge status-sm" :class="'status-' + player.status">{{ statusLabel(player.status) }}</span></dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Ad Slot -->
+          <div class="ad-slot">
+            <span>Espaco Publicitario</span>
           </div>
         </div>
       </div>
@@ -122,6 +187,18 @@ const loading = ref(true);
 
 const latestStats = computed(() => stats.value[0] || null);
 
+const winRateClass = computed(() => {
+  const wr = latestStats.value?.winRate || 0;
+  if (wr >= 60) return 'wr-high';
+  if (wr >= 50) return 'wr-mid';
+  return 'wr-low';
+});
+
+const teamSlug = computed(() => {
+  if (!player.value?.currentTeamName) return '';
+  return player.value.currentTeamName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+});
+
 const pageTitle = computed(() =>
   player.value ? `${player.value.nickname} — ProPlay News` : 'Jogador — ProPlay News'
 );
@@ -130,9 +207,7 @@ useHead({ title: pageTitle });
 async function loadPlayer() {
   const slug = route.params.slug as string;
   try {
-    const url = isSSR
-      ? `${apiBase}/esports/players/${slug}`
-      : `/api/esports/players/${slug}`;
+    const url = isSSR ? `${apiBase}/esports/players/${slug}` : `/api/esports/players/${slug}`;
     const res = await fetch(url);
     const json = await res.json();
     const result = json.result || json;
@@ -151,45 +226,36 @@ function getInitials(name: string): string {
   return name.substring(0, 2).toUpperCase();
 }
 
-function statusLabel(status: string): string {
-  const map: Record<string, string> = {
+function statusLabel(s: string): string {
+  const m: Record<string, string> = {
     active: 'Ativo', benched: 'No banco', free_agent: 'Free Agent',
     retired: 'Aposentado', inactive: 'Inativo',
   };
-  return map[status] || status;
+  return m[s] || s;
 }
 
-function gameLabel(game: string): string {
-  const map: Record<string, string> = {
+function gameLabel(g: string): string {
+  const m: Record<string, string> = {
     csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
   };
-  return map[game] || game;
+  return m[g] || g;
 }
 
-function eventLabel(type: string): string {
-  const map: Record<string, string> = {
+function eventLabel(t: string): string {
+  const m: Record<string, string> = {
     joined: 'Entrou', left: 'Saiu', benched: 'Banco',
     transferred: 'Transferido', retired: 'Aposentou', loan: 'Emprestimo', stand_in: 'Stand-in',
   };
-  return map[type] || type;
+  return m[t] || t;
 }
 
 function formatAge(birthday: string): number {
-  const birth = new Date(birthday);
-  const diff = Date.now() - birth.getTime();
-  return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
+  return Math.floor((Date.now() - new Date(birthday).getTime()) / (365.25 * 86400000));
 }
 
 function formatDate(d: string): string {
   if (!d) return '';
-  const date = new Date(d);
-  return date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
-}
-
-function countryCodeToFlag(code: string): string {
-  if (!code || code.length !== 2) return '';
-  const base = 127397;
-  return [...code.toUpperCase()].map(c => String.fromCodePoint(base + c.charCodeAt(0))).join('');
+  return new Date(d).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
 }
 
 onServerPrefetch(() => loadPlayer());
@@ -197,125 +263,160 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 </script>
 
 <style scoped>
-.player-page { max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem; }
+.player-page { max-width: 1200px; margin: 0 auto; padding: 0 1rem 3rem; }
 
 .player-hero {
-  position: relative; border-radius: 16px; overflow: hidden; margin-bottom: 2rem;
-  background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,27,75,0.9), rgba(15,23,42,0.95));
-  border: 1px solid rgba(139,92,246,0.2);
+  position: relative; border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem;
+  background: #0a0a0f; border: 1px solid rgba(124,58,237,0.15);
 }
-.hero-bg {
-  position: absolute; top: -50%; left: 50%; transform: translateX(-50%);
-  width: 500px; height: 300px;
-  background: radial-gradient(ellipse, rgba(139,92,246,0.15) 0%, transparent 70%);
-  pointer-events: none;
+.hero-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #1a1a2e 0%, #2d1b4e 50%, #1a1a2e 100%);
+  opacity: 0.6;
 }
-.hero-content {
-  position: relative; display: flex; align-items: center; gap: 1.5rem;
-  padding: 2rem; flex-wrap: wrap;
+.hero-inner {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  padding: 2rem; gap: 1.5rem; flex-wrap: wrap;
 }
+.hero-left { display: flex; align-items: center; gap: 1.5rem; flex: 1; min-width: 0; }
 .player-avatar {
-  width: 96px; height: 96px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
-  background: rgba(100,116,139,0.15); display: flex; align-items: center; justify-content: center;
-  border: 2px solid rgba(139,92,246,0.3);
+  width: 100px; height: 100px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+  background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center;
+  border: 3px solid rgba(124,58,237,0.3);
 }
 .player-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.avatar-initials { font-size: 1.5rem; font-weight: 800; color: #64748b; }
+.avatar-initials { font-size: 1.75rem; font-weight: 900; color: #475569; }
 
-.player-info { flex: 1; min-width: 200px; }
-.player-name-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.player-nickname { font-size: 2rem; font-weight: 900; color: #f1f5f9; margin: 0; }
-.player-status {
-  font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
-  padding: 0.2rem 0.6rem; border-radius: 100px;
+.player-info { min-width: 0; }
+.name-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.name-row h1 { font-size: 2rem; font-weight: 900; color: #f1f5f9; margin: 0; white-space: nowrap; }
+.real-name { color: #94a3b8; font-size: 0.9rem; margin: 0.2rem 0 0.5rem; }
+.meta-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.tag {
+  font-size: 0.72rem; color: #94a3b8; padding: 0.15rem 0.5rem; border-radius: 4px;
+  background: rgba(100,116,139,0.1); border: 1px solid rgba(100,116,139,0.12);
+  font-weight: 600; letter-spacing: 0.03em;
 }
-.status-active { color: #4ade80; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); }
-.status-benched { color: #f59e0b; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); }
-.status-free_agent { color: #38bdf8; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); }
-.status-retired { color: #94a3b8; background: rgba(148,163,184,0.1); border: 1px solid rgba(148,163,184,0.2); }
-.status-inactive { color: #64748b; background: rgba(100,116,139,0.1); border: 1px solid rgba(100,116,139,0.2); }
+.tag-game { color: #c4b5fd; background: rgba(124,58,237,0.1); border-color: rgba(124,58,237,0.2); }
 
-.player-realname { color: #94a3b8; font-size: 0.95rem; margin: 0.25rem 0 0.5rem; }
-.player-meta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-.meta-item {
-  font-size: 0.8rem; color: #64748b; background: rgba(100,116,139,0.08);
-  padding: 0.2rem 0.5rem; border-radius: 6px; border: 1px solid rgba(100,116,139,0.1);
+.team-card {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
+  border-radius: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06);
+  text-decoration: none; transition: border-color 0.2s; flex-shrink: 0;
 }
-.game-badge { color: #c4b5fd; background: rgba(139,92,246,0.1); border-color: rgba(139,92,246,0.2); }
+.team-card:hover { border-color: rgba(124,58,237,0.3); }
+.team-logo-bg {
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.08); border-radius: 6px; padding: 4px; flex-shrink: 0;
+}
+.team-logo-bg img { width: 100%; height: 100%; object-fit: contain; }
+.team-initials { font-size: 0.8rem; font-weight: 900; color: #64748b; }
+.team-text { display: flex; flex-direction: column; }
+.team-label { font-size: 0.6rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.team-name { font-size: 0.95rem; font-weight: 700; color: #e2e8f0; }
 
-.player-team {
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 1rem; border-radius: 12px; background: rgba(15,23,42,0.5);
-  border: 1px solid rgba(148,163,184,0.08);
+.status-badge {
+  font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 0.15rem 0.5rem; border-radius: 100px;
 }
-.team-logo { width: 48px; height: 48px; object-fit: contain; background: rgba(255,255,255,0.08); border-radius: 6px; padding: 4px; }
-.team-info { display: flex; flex-direction: column; }
-.team-label { font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-.team-name { font-size: 1rem; font-weight: 700; color: #e2e8f0; }
+.status-sm { font-size: 0.6rem; }
+.status-active { color: #4ade80; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.25); }
+.status-benched { color: #f59e0b; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.25); }
+.status-free_agent { color: #38bdf8; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25); }
+.status-retired { color: #94a3b8; background: rgba(148,163,184,0.08); border: 1px solid rgba(148,163,184,0.15); }
+.status-inactive { color: #64748b; background: rgba(100,116,139,0.08); border: 1px solid rgba(100,116,139,0.15); }
 
-.section { margin-bottom: 2rem; }
-.section-title {
-  font-size: 1.1rem; font-weight: 800; color: #e2e8f0; margin: 0 0 1rem;
-  padding-bottom: 0.5rem; border-bottom: 1px solid rgba(148,163,184,0.08);
-}
+.two-col { display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem; }
+.col-main { display: flex; flex-direction: column; gap: 1.5rem; }
+.col-side { display: flex; flex-direction: column; gap: 1.5rem; }
 
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.75rem; }
-.stat-card {
-  display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
-  padding: 1rem; border-radius: 10px;
-  background: rgba(15,23,42,0.5); border: 1px solid rgba(148,163,184,0.06);
+.card {
+  background: #0a0a0f; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px;
+  padding: 1.25rem;
 }
-.stat-value { font-size: 1.5rem; font-weight: 800; color: #e2e8f0; }
-.stat-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.card-empty .empty-msg { color: #475569; font-size: 0.85rem; margin: 0; }
+.card-title { font-size: 1rem; font-weight: 800; color: #e2e8f0; margin: 0 0 1rem; }
+.card-title-sm { font-size: 0.85rem; font-weight: 800; color: #e2e8f0; margin: 0 0 0.75rem; }
 
-.history-timeline { display: flex; flex-direction: column; gap: 0; padding-left: 1rem; }
-.history-item {
-  display: flex; gap: 1rem; padding: 0.75rem 0;
-  border-left: 2px solid rgba(148,163,184,0.1); padding-left: 1.25rem; position: relative;
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 0.6rem; }
+.stat-box {
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  padding: 0.75rem 0.5rem; border-radius: 8px;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
 }
-.history-marker {
-  position: absolute; left: -6px; top: 1rem; width: 10px; height: 10px;
-  border-radius: 50%; background: rgba(100,116,139,0.3); border: 2px solid rgba(15,23,42,1);
+.stat-num { font-size: 1.4rem; font-weight: 800; color: #f1f5f9; }
+.stat-lbl { font-size: 0.6rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+.wr-high { color: #4ade80; }
+.wr-mid { color: #fbbf24; }
+.wr-low { color: #f87171; }
+
+.timeline { display: flex; flex-direction: column; padding-left: 0.75rem; }
+.timeline-item {
+  display: flex; gap: 1rem; padding: 0.6rem 0; padding-left: 1.25rem;
+  border-left: 2px solid rgba(255,255,255,0.06); position: relative;
 }
-.history-marker.active { background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,0.4); }
-.history-content { flex: 1; }
-.history-team { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.history-team-logo { width: 24px; height: 24px; object-fit: contain; }
-.history-team-name { font-weight: 700; font-size: 0.9rem; color: #e2e8f0; }
-.history-event {
-  font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
-  padding: 0.1rem 0.4rem; border-radius: 4px;
+.timeline-item.current { border-left-color: rgba(74,222,128,0.3); }
+.tl-dot {
+  position: absolute; left: -6px; top: 0.9rem; width: 10px; height: 10px;
+  border-radius: 50%; background: rgba(100,116,139,0.25); border: 2px solid #0a0a0f;
 }
-.event-joined { color: #4ade80; background: rgba(74,222,128,0.1); }
-.event-left { color: #f87171; background: rgba(248,113,113,0.1); }
-.event-benched { color: #f59e0b; background: rgba(245,158,11,0.1); }
-.event-transferred { color: #38bdf8; background: rgba(56,189,248,0.1); }
-.event-retired { color: #94a3b8; background: rgba(148,163,184,0.1); }
-.event-loan { color: #c084fc; background: rgba(192,132,252,0.1); }
-.event-stand_in { color: #fbbf24; background: rgba(251,191,36,0.1); }
-.history-dates { font-size: 0.78rem; color: #64748b; margin-top: 0.15rem; }
-.history-role { font-size: 0.72rem; color: #94a3b8; margin-top: 0.1rem; }
+.tl-dot.active { background: #4ade80; box-shadow: 0 0 6px rgba(74,222,128,0.4); }
+.tl-body { flex: 1; }
+.tl-header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.tl-logo { width: 22px; height: 22px; object-fit: contain; }
+.tl-team { font-weight: 700; font-size: 0.88rem; color: #e2e8f0; }
+.tl-event {
+  font-size: 0.6rem; font-weight: 700; text-transform: uppercase;
+  padding: 0.08rem 0.35rem; border-radius: 3px;
+}
+.ev-joined { color: #4ade80; background: rgba(74,222,128,0.1); }
+.ev-left { color: #f87171; background: rgba(248,113,113,0.1); }
+.ev-benched { color: #f59e0b; background: rgba(245,158,11,0.1); }
+.ev-transferred { color: #38bdf8; background: rgba(56,189,248,0.1); }
+.ev-retired { color: #94a3b8; background: rgba(148,163,184,0.08); }
+.ev-loan { color: #c084fc; background: rgba(192,132,252,0.1); }
+.ev-stand_in { color: #fbbf24; background: rgba(251,191,36,0.1); }
+.tl-meta { font-size: 0.75rem; color: #64748b; margin-top: 0.1rem; }
+.tl-role { margin-left: 0.5rem; color: #94a3b8; }
+
+.info-card dl { margin: 0; }
+.info-list { display: flex; flex-direction: column; gap: 0; }
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.info-row:last-child { border-bottom: none; }
+.info-row dt { font-size: 0.75rem; color: #64748b; font-weight: 600; }
+.info-row dd { font-size: 0.8rem; color: #e2e8f0; font-weight: 600; margin: 0; }
+
+.ad-slot {
+  height: 250px; border-radius: 10px; background: rgba(255,255,255,0.02);
+  border: 1px dashed rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center;
+}
+.ad-slot span { font-size: 0.7rem; color: #334155; text-transform: uppercase; letter-spacing: 0.05em; }
 
 .loading-state { padding: 2rem 0; }
-.skeleton-hero { height: 200px; border-radius: 16px; background: rgba(15,23,42,0.5); animation: pulse 1.5s infinite; margin-bottom: 2rem; }
-.skeleton-content { display: flex; flex-direction: column; gap: 0.75rem; }
-.skeleton-row { height: 40px; border-radius: 8px; background: rgba(15,23,42,0.3); animation: pulse 1.5s infinite; }
-@keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
+.skeleton-hero { height: 200px; border-radius: 12px; background: rgba(255,255,255,0.03); animation: pulse 1.5s infinite; margin-bottom: 1.5rem; }
+.skeleton-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+.skeleton-card { height: 80px; border-radius: 8px; background: rgba(255,255,255,0.02); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.7; } }
 
 .empty-state { text-align: center; padding: 4rem 1rem; }
 .empty-state h2 { color: #e2e8f0; font-size: 1.5rem; margin-bottom: 0.5rem; }
 .empty-state p { color: #64748b; }
-.back-link {
-  display: inline-block; margin-top: 1rem; color: #c4b5fd;
-  text-decoration: none; font-weight: 600; border-bottom: 1px solid rgba(196,181,253,0.3);
-}
-.back-link:hover { border-bottom-color: #c4b5fd; }
+.back-link { display: inline-block; margin-top: 1rem; color: #87ceeb; text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
 
+@media (max-width: 900px) {
+  .two-col { grid-template-columns: 1fr; }
+  .col-side { order: -1; }
+}
 @media (max-width: 640px) {
-  .hero-content { flex-direction: column; align-items: flex-start; }
-  .player-nickname { font-size: 1.5rem; }
+  .hero-inner { flex-direction: column; align-items: flex-start; }
+  .hero-left { flex-direction: column; align-items: flex-start; }
+  .name-row h1 { font-size: 1.5rem; }
   .player-avatar { width: 72px; height: 72px; }
-  .player-team { width: 100%; }
+  .team-card { width: 100%; }
   .stats-grid { grid-template-columns: repeat(3, 1fr); }
 }
 </style>

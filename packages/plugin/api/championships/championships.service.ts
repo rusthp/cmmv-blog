@@ -469,6 +469,38 @@ export class ChampionshipsService {
     return results?.data || [];
   }
 
+  async getTeamBySlug(slug: string): Promise<any | null> {
+    const { EsportsTeamEntity } = this.getEntities();
+    if (!EsportsTeamEntity) return null;
+    return await Repository.findOne(EsportsTeamEntity, { slug });
+  }
+
+  async getTeamMatches(teamExternalId: string, teamName: string, limit = 20): Promise<any[]> {
+    const { EsportsMatchEntity } = this.getEntities();
+    if (!EsportsMatchEntity) return [];
+
+    const results = await Repository.findAll(EsportsMatchEntity, {
+      status: 'finished',
+      limit: '200',
+    });
+    const all: any[] = results?.data || [];
+    const nameLower = (teamName || '').toLowerCase();
+
+    return all
+      .filter(m =>
+        m.team1ExternalId === teamExternalId ||
+        m.team2ExternalId === teamExternalId ||
+        (m.team1Name || '').toLowerCase() === nameLower ||
+        (m.team2Name || '').toLowerCase() === nameLower
+      )
+      .sort((a, b) => {
+        const da = a.endedAt || a.scheduledAt || '';
+        const db = b.endedAt || b.scheduledAt || '';
+        return db > da ? 1 : db < da ? -1 : 0;
+      })
+      .slice(0, limit);
+  }
+
   // ─── Sync: Group tournaments by serie_id ─────────────────────
 
   private async syncTournaments(): Promise<number> {

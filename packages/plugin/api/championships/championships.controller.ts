@@ -107,6 +107,25 @@ export class ChampionshipsController {
     return { data: teams, total: teams.length };
   }
 
+  @Get('teams/:slug')
+  async getTeamBySlug(@Param('slug') slug: string) {
+    const team = await this.service.getTeamBySlug(slug);
+    if (!team) return { error: 'Not found' };
+
+    const roster = await this.playersService.getPlayers({
+      game: (team as any).game,
+      limit: 50,
+    });
+    const teamPlayers = (roster.data || []).filter((p: any) =>
+      p.currentTeamExternalId === (team as any).externalId ||
+      (p.currentTeamName || '').toLowerCase() === ((team as any).name || '').toLowerCase()
+    );
+
+    const matches = await this.service.getTeamMatches((team as any).externalId, (team as any).name, 20);
+
+    return { team, roster: teamPlayers, matches };
+  }
+
   // ─── Rankings (Valve Major Standings) ────────────────────────
 
   @Get('rankings')
