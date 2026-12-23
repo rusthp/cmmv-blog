@@ -1048,8 +1048,11 @@ const whatsappShareUrl = computed(() => {
 })
 
 const getAuthor = (post: any) => {
+    if (post.author && typeof post.author === 'object') return post.author;
     if (!post.authors || !post.authors.length) return null;
-    return post.authors.find((author: any) => author.user === post.author);
+    return post.authors.find((author: any) =>
+        typeof author === 'object' && (author.id === post.author || author.user === post.author)
+    );
 };
 
 onServerPrefetch(async () => {

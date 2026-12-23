@@ -766,8 +766,11 @@ const loadMorePosts = async () => {
 // Função setupIntersectionObserver removida - agora usando botão "Ver mais"
 
 const getAuthor = (post: any) => {
+    if (post.author && typeof post.author === 'object') return post.author;
     if (!post.authors || !post.authors.length) return null;
-    return post.authors.find((author: any) => author.id === post.author);
+    return post.authors.find((author: any) =>
+        typeof author === 'object' && (author.id === post.author || author.user === post.author)
+    );
 };
 
 // Performance optimization: compute post slices once
