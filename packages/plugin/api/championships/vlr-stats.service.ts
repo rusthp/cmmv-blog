@@ -3,6 +3,7 @@ import { Repository } from '@cmmv/repository';
 
 const VLR_STATS_URL = 'https://www.vlr.gg/stats';
 const ENRICH_COOLDOWN_DAYS = 7;
+const MAX_PAGES = 15;
 
 interface VlrPlayerRow {
     nickname: string;
@@ -59,7 +60,8 @@ export class VlrStatsService {
 
             const nickMap = new Map<string, VlrPlayerRow>();
             for (const row of vlrRows) {
-                nickMap.set(row.nickname.toLowerCase(), row);
+                const key = row.nickname.toLowerCase().replace(/\s+/g, '');
+                nickMap.set(key, row);
             }
 
             const cutoff = new Date();
@@ -89,8 +91,9 @@ export class VlrStatsService {
                             continue;
                         }
 
-                        const nick = (player.nickname || '').toLowerCase();
-                        const vlrRow = nickMap.get(nick);
+                        const nick = (player.nickname || '').toLowerCase().replace(/\s+/g, '');
+                        const slug = (player.slug || '').toLowerCase().replace(/-/g, '');
+                        const vlrRow = nickMap.get(nick) || nickMap.get(slug);
                         if (!vlrRow) {
                             skipped++;
                             continue;
@@ -146,29 +149,61 @@ export class VlrStatsService {
     }
 
     private async fetchStatsPage(): Promise<VlrPlayerRow[]> {
-        const rows: VlrPlayerRow[] = [];
+        const allRows: VlrPlayerRow[] = [];
+        const cookie = await this.getVlrCookie();
 
-        try {
-            const url = `${VLR_STATS_URL}/?event_group_id=all&event_id=all&region=all&country=all&min_rounds=200&min_rating=1550&agent=all&map_id=all&timespan=all`;
-            const response = await fetch(url, {
-                headers: {
-                    'User-Agent': 'Mozilla/5.0 (compatible; ProPlayNews/1.0)',
-                    Accept: 'text/html',
-                },
-                signal: AbortSignal.timeout(30000),
-            });
-
-            if (!response.ok) {
-                VlrStatsService.logger.log(`[vlr-stats] HTTP ${response.status} from vlr.gg`);
-                return rows;
+        for (let page = 1; page <= MAX_PAGES; page++) {
+            try {
+                const rows = await this.fetchPage(page, cookie);
+                if (rows.length === 0) break;
+                allRows.push(...rows);
+                VlrStatsService.logger.log(`[vlr-stats] page ${page}: ${rows.length} rows (total: ${allRows.length})`);
+                await this.sleep(2000);
+            } catch (e: any) {
+                VlrStatsService.logger.log(`[vlr-stats] page ${page} error: ${e.message}`);
+                break;
             }
-
-            const html = await response.text();
-            return this.parseStatsTable(html);
-        } catch (e: any) {
-            VlrStatsService.logger.log(`[vlr-stats] fetch error: ${e.message}`);
-            return rows;
         }
+
+        return allRows;
+    }
+
+    private async getVlrCookie(): Promise<string> {
+        const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+        try {
+            const res = await fetch(VLR_STATS_URL, {
+                headers: { 'User-Agent': UA },
+                redirect: 'manual',
+                signal: AbortSignal.timeout(10000),
+            });
+            const setCookie = res.headers.get('set-cookie') || '';
+            const match = setCookie.match(/abok=\d+/);
+            return match ? match[0] : '';
+        } catch {
+            return '';
+        }
+    }
+
+    private async fetchPage(page: number, cookie: string): Promise<VlrPlayerRow[]> {
+        const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+        const url = `${VLR_STATS_URL}/?event_group_id=all&event_id=all&region=all&country=all&min_rounds=50&min_rating=1400&agent=all&map_id=all&timespan=all&page=${page}`;
+
+        const response = await fetch(url, {
+            headers: {
+                'User-Agent': UA,
+                Accept: 'text/html',
+                ...(cookie ? { Cookie: cookie } : {}),
+            },
+            signal: AbortSignal.timeout(30000),
+        });
+
+        if (!response.ok) {
+            VlrStatsService.logger.log(`[vlr-stats] HTTP ${response.status} page ${page}`);
+            return [];
+        }
+
+        const html = await response.text();
+        return this.parseStatsTable(html);
     }
 
     private parseStatsTable(html: string): VlrPlayerRow[] {
