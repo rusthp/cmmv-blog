@@ -477,12 +477,8 @@ export class ChampionshipsService {
 
   async getTeamRoster(teamExternalId: string, teamName: string, game: string): Promise<any[]> {
     const { EsportsPlayersEntity } = this.getEntities();
-    if (!EsportsPlayersEntity) {
-      console.log('[getTeamRoster] EsportsPlayersEntity not found');
-      return [];
-    }
+    if (!EsportsPlayersEntity) return [];
 
-    console.log(`[getTeamRoster] Fetching game=${game} teamExtId=${teamExternalId} teamName=${teamName}`);
     const results = await Repository.findAll(EsportsPlayersEntity, {
       game,
       limit: '500',
@@ -490,20 +486,12 @@ export class ChampionshipsService {
       sort: 'ASC',
     });
     const all: any[] = results?.data || [];
-    console.log(`[getTeamRoster] Got ${all.length} players for game=${game}`);
-    if (all.length > 0) {
-      const sample = all[0];
-      console.log(`[getTeamRoster] Sample player keys: ${Object.keys(sample).join(',')}`);
-      console.log(`[getTeamRoster] Sample: nick=${sample.nickname} teamExtId=${sample.currentTeamExternalId} teamName=${sample.currentTeamName}`);
-    }
     const nameLower = (teamName || '').toLowerCase();
 
-    const filtered = all.filter(p =>
+    return all.filter(p =>
       p.currentTeamExternalId === teamExternalId ||
       (p.currentTeamName || '').toLowerCase() === nameLower
     );
-    console.log(`[getTeamRoster] Filtered to ${filtered.length} players`);
-    return filtered;
   }
 
   async getTeamMatches(teamExternalId: string, teamName: string, limit = 20): Promise<any[]> {
@@ -1268,6 +1256,7 @@ export class ChampionshipsService {
       EsportsTournamentEntity: Repository.getEntity('EsportsTournamentsEntity'),
       EsportsMatchEntity: Repository.getEntity('EsportsMatchesEntity'),
       EsportsTeamEntity: Repository.getEntity('EsportsTeamsEntity'),
+      EsportsPlayersEntity: Repository.getEntity('EsportsPlayersEntity'),
     };
   }
 }
