@@ -214,7 +214,9 @@ const teamSocialLinks = computed(() => {
       youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok', website: 'Site Oficial',
     };
     return Object.entries(parsed)
-      .filter(([, url]) => typeof url === 'string' && (url as string).length > 0)
+      .filter(([key, url]) => typeof url === 'string' && (url as string).length > 0
+        && key in PLATFORMS
+        && /^https?:\/\//i.test(url as string))
       .map(([platform, url]) => ({
         platform,
         url: url as string,

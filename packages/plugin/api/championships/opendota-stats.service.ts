@@ -229,7 +229,15 @@ export class OpenDotaStatsService {
 
             const p = profile.profile;
             let changed = false;
-            if (p.profileurl && !social.steam) { social.steam = p.profileurl; changed = true; }
+            if (p.profileurl && !social.steam) {
+                try {
+                    const parsed = new URL(p.profileurl);
+                    if (parsed.protocol === 'https:' && parsed.hostname === 'steamcommunity.com') {
+                        social.steam = p.profileurl;
+                        changed = true;
+                    }
+                } catch {}
+            }
             if (p.avatarfull && !player.imageUrl) {
                 await Repository.update(playerEntity, { id: player.id }, { imageUrl: p.avatarfull });
             }
