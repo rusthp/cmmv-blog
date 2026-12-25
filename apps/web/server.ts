@@ -395,6 +395,56 @@ async function bootstrap() {
             return;
         }
 
+        if (url.startsWith('/api/')) {
+            const apiUrl = env.VITE_API_URL || 'http://localhost:5000';
+            const backendPath = url.replace(/^\/api/, '');
+            const proxyUrl = `${apiUrl}${backendPath}`;
+
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 15000);
+                const headers: Record<string, string> = {
+                    'Accept': req.headers.accept || 'application/json',
+                };
+                if (req.headers['content-type'])
+                    headers['Content-Type'] = req.headers['content-type'];
+                if (req.headers['authorization'])
+                    headers['Authorization'] = req.headers['authorization'];
+                if (req.headers['signature'])
+                    headers['signature'] = req.headers['signature'] as string;
+                if (req.headers['refresh-token'])
+                    headers['refresh-token'] = req.headers['refresh-token'] as string;
+
+                let body: string | undefined;
+                if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
+                    body = await new Promise<string>((resolve) => {
+                        let data = '';
+                        req.on('data', (chunk: Buffer) => { data += chunk.toString(); });
+                        req.on('end', () => resolve(data));
+                    });
+                }
+
+                const apiResponse = await fetch(proxyUrl, {
+                    method: req.method || 'GET',
+                    headers,
+                    body,
+                    signal: controller.signal,
+                });
+                clearTimeout(timer);
+
+                const contentType = apiResponse.headers.get('content-type') || 'application/json';
+                res.setHeader('Content-Type', contentType);
+                res.setHeader('Cache-Control', apiResponse.headers.get('cache-control') || 'no-cache');
+                res.statusCode = apiResponse.status;
+                res.end(await apiResponse.text());
+            } catch {
+                res.statusCode = 502;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'API proxy error' }));
+            }
+            return;
+        }
+
         const SEO_PROXY_ROUTES = [
             '/sitemap.xml', '/sitemap', '/feed',
             '/post-sitemap.xml', '/page-sitemap.xml',
