@@ -282,7 +282,7 @@ VITE_DEFAULT_THEME="default"`);
         if(settings) {
             for(const setting of settings.data) {
                 // Only include PUBLIC settings and exclude sensitive keys
-                if(setting.flags.includes("PUBLIC") && !SENSITIVE_KEYS.includes(setting.key)){
+                if(setting.flags?.includes("PUBLIC") && !SENSITIVE_KEYS.includes(setting.key)){
                     settingsResult[setting.key] = setting.value;
 
                     switch(setting.type) {
@@ -335,7 +335,7 @@ VITE_DEFAULT_THEME="default"`);
             return null;
 
         // Don't return sensitive keys or private settings
-        if(!setting.flags.includes("PUBLIC") || SENSITIVE_KEYS.includes(setting.key))
+        if(!setting.flags?.includes("PUBLIC") || SENSITIVE_KEYS.includes(setting.key))
             return null;
 
         return setting ? setting : null;
