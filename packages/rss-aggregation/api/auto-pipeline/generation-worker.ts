@@ -241,6 +241,10 @@ export class GenerationWorker {
             category: raw.category,
         };
 
+        // ── Detect short sources: translation-only mode (no creative additions) ──
+        const sourceWordCount = (contentToProcess.content || '').split(/\s+/).filter(Boolean).length;
+        const isShortSource = sourceWordCount < 500;
+
         // ── Inject keyword context if available ──
         const keywordContext = raw.seoMainKeyword
             ? `\n            TARGET SEO KEYWORD: "${raw.seoMainKeyword}"
@@ -282,7 +286,12 @@ export class GenerationWorker {
               Team X merged with Sharks Esports. When in doubt, keep the source's exact framing.
             - Analysis, context, and opinion may be added, but never disguised as a new fact (result, ranking, score) not present
               in the source.
-            - Length follows the source: a short source makes a short article. Never pad with filler or repeated points.
+            - Length follows the source: a short source makes a short article. Never pad with filler or repeated points.${isShortSource ? `
+
+            SHORT SOURCE MODE (< 500 words): This source is short. Your job is TRANSLATION ONLY — do NOT add
+            analysis, context, background, opinion, or any information not present in the source. Translate faithfully,
+            restructure for readability if needed, but add ZERO new facts or commentary. Every sentence in your output
+            must map to something in the source.` : ''}
 
             CONTENT HYGIENE — STRIP SOURCE SELF-PROMOTION (critical):
             - This is a rewrite published by ProPlay News, NOT the original outlet. Remove every call to follow,

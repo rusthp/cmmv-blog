@@ -52,6 +52,52 @@ const DECIMAL = /\b\d+\.\d+\b/g;
 const PERCENT = /\b(\d+(?:\.\d+)?)\s*%/g;
 const MONEY = /(?:us\$|r\$|€|\$)\s*(\d[\d.]*)/g;
 
+/**
+ * Extract proper-noun entities (capitalized multi-word phrases) from plain text.
+ * Returns unique entities lowercased for comparison.
+ * Matches: "Sharks Esports", "Team Liquid", "TYLOO", etc.
+ * Skips common stopwords and short noise.
+ */
+function extractEntities(text: string): Set<string> {
+    const entities = new Set<string>();
+    // Multi-word capitalized phrases (e.g. "Sharks Esports", "Team Liquid")
+    const multiWord = Array.from(text.matchAll(/\b([A-ZÀ-Ú][a-zà-ú]+(?:\s+(?:de|da|do|the|of|and|e)\s+)?[A-ZÀ-Ú][A-Za-zÀ-ú]+(?:\s+[A-ZÀ-Ú][A-Za-zÀ-ú]+)*)\b/g));
+    for (const m of multiWord) {
+        const e = m[1].trim();
+        if (e.length >= 4) entities.add(e.toLowerCase());
+    }
+    // ALL-CAPS words (org acronyms: FURIA, TYLOO, MIBR, LOUD)
+    const allCaps = Array.from(text.matchAll(/\b([A-Z]{2,}[0-9]*)\b/g));
+    for (const m of allCaps) {
+        const e = m[1];
+        if (e.length >= 2 && !ENTITY_STOPWORDS.has(e)) entities.add(e.toLowerCase());
+    }
+    return entities;
+}
+
+const ENTITY_STOPWORDS = new Set([
+    'THE', 'AND', 'FOR', 'NOT', 'BUT', 'ALL', 'ARE', 'WAS', 'HAS', 'HAD',
+    'WITH', 'THIS', 'THAT', 'FROM', 'WILL', 'BEEN', 'HAVE', 'DOES', 'DID',
+    'HTML', 'JSON', 'HTTP', 'CSS', 'URL', 'API', 'SEO', 'RSS', 'PDF',
+    'NA', 'EU', 'BR', 'US', 'UK', 'CS', 'CS2', 'LOL', 'VAL', 'MVP',
+    'GG', 'BO3', 'BO5', 'ADR', 'KDA', 'KD', 'HP', 'DPS', 'FPS',
+]);
+
+/**
+ * Layer 1.5 — Deterministic entity comparison.
+ * Finds proper-noun entities in the article that don't appear anywhere in the source text.
+ * These are likely hallucinated (e.g. "Sharks Esports" when source only says "Sharks").
+ */
+function unsupportedEntities(articleText: string, sourceText: string): string[] {
+    const articleEntities = Array.from(extractEntities(articleText));
+    const sourceNorm = sourceText.toLowerCase();
+    const missing: string[] = [];
+    for (const entity of articleEntities) {
+        if (!sourceNorm.includes(entity)) missing.push(entity);
+    }
+    return missing;
+}
+
 /** Numeric claims in `sentence` (normalized) that don't appear in `source` (normalized). */
 function unsupportedNumbers(sentence: string, source: string): string[] {
     const missing: string[] = [];
@@ -241,9 +287,26 @@ export async function checkAgainstSource(params: {
         if (missing.length) toRemove.add(sentence);
     }
 
+    // Layer 1.5 — deterministic entity comparison
+    const articleText = toText(content);
+    const novelEntities = unsupportedEntities(articleText, sourceText);
+    if (novelEntities.length > 0) {
+        logger.log(`[fact-check] novel entities not in source: ${novelEntities.join(', ')}`);
+        if (novelEntities.length >= 3) {
+            flagged = true;
+            notes.push(`${novelEntities.length} entities in article not found in source: ${novelEntities.slice(0, 5).join(', ')}`);
+        } else {
+            for (const entity of novelEntities) {
+                for (const sentence of splitSentences(articleText)) {
+                    if (sentence.toLowerCase().includes(entity)) toRemove.add(sentence);
+                }
+            }
+            notes.push(`novel entities flagged for removal: ${novelEntities.join(', ')}`);
+        }
+    }
+
     // Layer 2 — AI reviewer (fails closed: an unverified article is not published)
     try {
-        const articleText = toText(content);
         const visible = textMap(content).text;
         // Confirm the first reviewer's flags one by one before acting on them: the
         // list-everything pass over-flags faithful articles (blocked a verbatim-faithful
@@ -270,7 +333,7 @@ export async function checkAgainstSource(params: {
         };
     }
 
-    for (const sentence of toRemove) {
+    for (const sentence of Array.from(toRemove)) {
         const next = removeSentence(content, sentence);
         if (next === null) {
             flagged = true;
