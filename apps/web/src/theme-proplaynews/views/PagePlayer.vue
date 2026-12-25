@@ -234,9 +234,12 @@ const loading = ref(true);
 const latestStats = computed(() => {
   if (!stats.value || stats.value.length === 0) return null;
   const priority = ['cito', 'riot', 'opendota', 'derived'];
+  const periods = ['all_time', 'current_season'];
   for (const source of priority) {
-    const found = stats.value.find((s: any) => s.dataSource === source && s.period === 'all_time');
-    if (found) return found;
+    for (const period of periods) {
+      const found = stats.value.find((s: any) => s.dataSource === source && s.period === period);
+      if (found) return found;
+    }
   }
   return stats.value[0];
 });

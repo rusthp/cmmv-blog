@@ -124,7 +124,7 @@ export class RiotLolStatsService {
         const data: Record<string, any> = {
             playerExternalId: player.externalId,
             game: 'lol',
-            period: 'current_season',
+            period: 'all_time',
             dataSource: 'riot',
             matchesPlayed: total,
             matchesWon: wins,
@@ -177,10 +177,14 @@ export class RiotLolStatsService {
             const [name, tag] = nickname.split('#', 2);
             variants.push({ gameName: name, tagLine: tag });
         }
-        variants.push({ gameName: nickname, tagLine: 'BR1' });
-        variants.push({ gameName: nickname, tagLine: 'LAS' });
-        variants.push({ gameName: nickname, tagLine: 'NA1' });
         variants.push({ gameName: nickname, tagLine: 'KR' });
+        variants.push({ gameName: nickname, tagLine: 'BR1' });
+        variants.push({ gameName: nickname, tagLine: 'NA1' });
+        variants.push({ gameName: nickname, tagLine: 'EUW' });
+        variants.push({ gameName: nickname, tagLine: 'LAN' });
+        variants.push({ gameName: nickname, tagLine: 'LAS' });
+        variants.push({ gameName: nickname, tagLine: 'JP1' });
+        variants.push({ gameName: nickname, tagLine: 'OCE' });
         return variants;
     }
 

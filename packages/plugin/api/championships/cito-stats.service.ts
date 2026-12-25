@@ -5,7 +5,6 @@ const CITO_BASE = 'https://api.citoapi.com/api/v1';
 
 const GAME_ENDPOINTS: Record<string, { search: string; stats: string }> = {
     csgo:      { search: 'cs2/search',        stats: 'cs2/players/{slug}/stats' },
-    valorant:  { search: 'valorant/players',   stats: 'valorant/players/{slug}/matches' },
     lol:       { search: 'lol/search',         stats: 'lol/players/{slug}/stats' },
     dota2:     { search: 'dota2/search',       stats: 'dota2/players/{slug}/stats' },
 };
@@ -245,13 +244,27 @@ export class CitoStatsService {
     }
 
     private mapDota2(stats: any, base: Record<string, any>): Record<string, any> {
-        const raw = stats.rawStats || {};
+        const raw = stats.rawStats || stats.raw_stats || {};
+        const games = stats.games || raw.games || 0;
+        if (games === 0 && !raw.kda) return base;
+
+        const fallback = stats._searchFallback || {};
         return {
             ...base,
-            matchesPlayed: stats.games || 0,
-            kda: raw.kda != null ? Math.round(raw.kda * 100) / 100 : undefined,
-            goldPerMin: raw.gpm != null ? Math.round(raw.gpm) : undefined,
-            dmgPerMin: raw.xpm != null ? Math.round(raw.xpm) : undefined,
+            matchesPlayed: games,
+            matchesWon: raw.wins || stats.wins || 0,
+            winRate: games > 0 && (raw.wins || stats.wins)
+                ? Math.round(((raw.wins || stats.wins) / games) * 1000) / 10
+                : undefined,
+            kda: raw.kda != null ? Math.round(raw.kda * 100) / 100
+                : fallback.kda != null ? Math.round(fallback.kda * 100) / 100
+                : undefined,
+            goldPerMin: raw.gpm != null ? Math.round(raw.gpm)
+                : raw.gold_per_min != null ? Math.round(raw.gold_per_min)
+                : undefined,
+            dmgPerMin: raw.xpm != null ? Math.round(raw.xpm)
+                : raw.xp_per_min != null ? Math.round(raw.xp_per_min)
+                : undefined,
         };
     }
 
