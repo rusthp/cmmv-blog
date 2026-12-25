@@ -36,7 +36,7 @@
               </div>
               <div class="meta-tags">
                 <span v-if="player.nationality" class="tag">{{ player.nationality.toUpperCase() }}</span>
-                <span v-if="player.role" class="tag">{{ player.role }}</span>
+                <span v-if="player.role" class="tag">{{ displayRole(player.game, player.role) }}</span>
                 <span v-if="player.game" class="tag tag-game">{{ gameLabel(player.game) }}</span>
               </div>
             </div>
@@ -148,7 +148,7 @@
                     {{ formatDate(h.joinDate) }}
                     <template v-if="h.leaveDate"> — {{ formatDate(h.leaveDate) }}</template>
                     <template v-else> — Presente</template>
-                    <span v-if="h.role" class="tl-role">{{ h.role }}</span>
+                    <span v-if="h.role" class="tl-role">{{ displayRole(player.game, h.role) }}</span>
                   </div>
                 </div>
               </div>
@@ -179,7 +179,7 @@
               </div>
               <div v-if="player.role" class="info-row">
                 <dt>Funcao</dt>
-                <dd>{{ player.role }}</dd>
+                <dd>{{ displayRole(player.game, player.role) }}</dd>
               </div>
               <div v-if="player.game" class="info-row">
                 <dt>Jogo</dt>
@@ -449,6 +449,15 @@ function gameLabel(g: string): string {
     csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
   };
   return m[g] || g;
+}
+
+function displayRole(game: string, role: string): string {
+  if (!role) return '';
+  const dota2Pos: Record<string, string> = { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Support', '5': 'Hard Support' };
+  const lolRoles: Record<string, string> = { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' };
+  if (game === 'dota2' && dota2Pos[role]) return dota2Pos[role];
+  if (game === 'lol' && lolRoles[role]) return lolRoles[role];
+  return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function eventLabel(t: string): string {

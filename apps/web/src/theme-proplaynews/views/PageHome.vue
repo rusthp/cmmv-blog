@@ -57,7 +57,7 @@
                                 </div>
                                 <div class="player-nick"><img v-if="p.nationality" :src="`https://flagcdn.com/16x12/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="player-flag" /> {{ p.nickname }}</div>
                                 <div class="player-team-name">{{ p.currentTeamName || 'Free Agent' }}</div>
-                                <div class="player-rating">{{ p.role || gameLabel(p.game) }}</div>
+                                <div class="player-rating">{{ displayRole(p.game, p.role) || gameLabel(p.game) }}</div>
                             </a>
                         </div>
                     </section>
@@ -107,7 +107,7 @@
                                 </div>
                                 <div class="fa-info">
                                     <div class="fa-nick"><img v-if="fa.nationality" :src="`https://flagcdn.com/16x12/${fa.nationality.toLowerCase()}.png`" :alt="fa.nationality" class="player-flag" /> {{ fa.nickname }}</div>
-                                    <div class="fa-role">{{ fa.role || 'Player' }} -- {{ gameLabel(fa.game) }}</div>
+                                    <div class="fa-role">{{ displayRole(fa.game, fa.role) || 'Player' }} -- {{ gameLabel(fa.game) }}</div>
                                 </div>
                                 <div class="fa-right">
                                     <div :class="['fa-status-badge', fa.status === 'benched' ? 'badge-benched' : 'badge-free']">
@@ -397,6 +397,15 @@ useHead(headData);
 function gameLabel(game: string) {
     const map: Record<string, string> = { csgo: 'CS2', cs2: 'CS2', dota2: 'Dota2', valorant: 'Valorant', r6siege: 'R6', lol: 'LoL' };
     return map[game] || game || 'CS2';
+}
+
+function displayRole(game: string, role: string): string {
+    if (!role) return '';
+    const dota2Pos: Record<string, string> = { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Sup', '5': 'Hard Sup' };
+    const lolRoles: Record<string, string> = { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' };
+    if (game === 'dota2' && dota2Pos[role]) return dota2Pos[role];
+    if (game === 'lol' && lolRoles[role]) return lolRoles[role];
+    return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function gameCatLabel(post: any) {

@@ -90,7 +90,7 @@
                 </div>
               </div>
               <div class="fc-footer">
-                <span class="fc-detail" v-if="p.role">{{ p.role }}</span>
+                <span class="fc-detail" v-if="p.role">{{ displayRole(p.game, p.role) }}</span>
                 <span class="fc-detail">{{ gameLabel(p.game) }}</span>
                 <span class="fc-detail" v-if="p.currentTeamName">Ex-{{ p.currentTeamName }}</span>
               </div>
@@ -130,7 +130,7 @@
                     <span class="game-badge" :class="'game-' + p.game">{{ gameLabel(p.game) }}</span>
                   </td>
                   <td class="col-role">
-                    <span class="role-text">{{ p.role || '--' }}</span>
+                    <span class="role-text">{{ displayRole(p.game, p.role) }}</span>
                   </td>
                   <td class="col-team">
                     <span class="team-text">{{ p.currentTeamName || '--' }}</span>
@@ -313,6 +313,15 @@ function gameLabel(game: string): string {
     csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
   };
   return map[game] || game;
+}
+
+function displayRole(game: string, role: string): string {
+  if (!role) return '--';
+  const dota2Pos: Record<string, string> = { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Sup', '5': 'Hard Sup' };
+  const lolRoles: Record<string, string> = { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' };
+  if (game === 'dota2' && dota2Pos[role]) return dota2Pos[role];
+  if (game === 'lol' && lolRoles[role]) return lolRoles[role];
+  return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function roleLabel(role: string): string {

@@ -72,7 +72,7 @@
                   <span class="rc-nick">{{ p.nickname }}</span>
                   <span class="rc-name" v-if="p.firstName">{{ p.firstName }} {{ p.lastName }}</span>
                   <div class="rc-meta">
-                    <span v-if="p.role" class="rc-role">{{ p.role }}</span>
+                    <span v-if="p.role" class="rc-role">{{ displayRole(team.game, p.role) }}</span>
                     <span v-if="p.nationality" class="rc-nat">{{ p.nationality.toUpperCase() }}</span>
                   </div>
                 </div>
@@ -285,6 +285,15 @@ function gameLabel(g: string): string {
     csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
   };
   return m[g] || g;
+}
+
+function displayRole(game: string, role: string): string {
+  if (!role) return '';
+  const dota2Pos: Record<string, string> = { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Sup', '5': 'Hard Sup' };
+  const lolRoles: Record<string, string> = { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' };
+  if (game === 'dota2' && dota2Pos[role]) return dota2Pos[role];
+  if (game === 'lol' && lolRoles[role]) return lolRoles[role];
+  return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function statusLabel(s: string): string {
