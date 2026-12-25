@@ -405,14 +405,17 @@ export class PlayersService {
         let enriched = 0;
         const errors: string[] = [];
 
-        for (const player of players) {
+        for (let i = 0; i < players.length; i++) {
+            const player = players[i];
             try {
                 const wiki = PlayersService.GAME_WIKI[player.game];
                 if (!wiki) continue;
 
-                // Liquipedia pages use the player nickname, not the slug
                 const pageName = player.nickname || player.slug;
                 if (!pageName) continue;
+
+                // Respect Liquipedia rate limit before each request
+                if (i > 0) await new Promise(r => setTimeout(r, 2000));
 
                 const history = await this.fetchLiquipediaHistory(wiki, pageName);
                 if (history.length === 0) continue;
@@ -446,9 +449,8 @@ export class PlayersService {
                     });
                 }
 
+                PlayersService.logger.log(`[liquipedia-history] enriched ${player.nickname}: ${history.length} entries`);
                 enriched++;
-                // Respect Liquipedia rate limit: 1 req/s
-                await new Promise(r => setTimeout(r, 1200));
             } catch (e: any) {
                 errors.push(`${player.slug}: ${e.message}`);
             }
@@ -459,10 +461,9 @@ export class PlayersService {
 
     private async fetchLiquipediaHistory(
         wiki: string,
-        playerSlug: string,
+        playerName: string,
     ): Promise<Array<{ teamName: string; teamSlug: string; joinDate: string; leaveDate: string }>> {
-        // Liquipedia page names use capital first letter and spaces as underscores
-        const pageName = playerSlug.charAt(0).toUpperCase() + playerSlug.slice(1);
+        const pageName = playerName.charAt(0).toUpperCase() + playerName.slice(1);
         const url = `https://liquipedia.net/${wiki}/api.php?action=parse&page=${encodeURIComponent(pageName)}&prop=wikitext&format=json`;
 
         const res = await fetch(url, {
@@ -474,9 +475,20 @@ export class PlayersService {
             signal: AbortSignal.timeout(10000),
         });
 
-        if (!res.ok) return [];
+        if (!res.ok) {
+            PlayersService.logger.log(`[liquipedia-history] HTTP ${res.status} for ${pageName}`);
+            return [];
+        }
 
-        const data: any = await res.json();
+        const text = await res.text();
+        let data: any;
+        try {
+            data = JSON.parse(text);
+        } catch {
+            PlayersService.logger.log(`[liquipedia-history] non-JSON response for ${pageName} (rate limited?)`);
+            return [];
+        }
+
         if (data.error) return [];
 
         const wikitext = data.parse?.wikitext?.['*'] || '';
