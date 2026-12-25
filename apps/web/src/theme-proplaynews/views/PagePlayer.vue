@@ -55,71 +55,57 @@
 
       <div class="two-col">
         <div class="col-main">
-          <!-- Stats -->
-          <div v-if="latestStats" class="card">
-            <h2 class="card-title">Estatisticas</h2>
-            <div class="stats-grid">
-              <div class="stat-box" v-if="latestStats.matchesPlayed">
-                <span class="stat-num">{{ latestStats.matchesPlayed }}</span>
-                <span class="stat-lbl">Partidas</span>
+          <!-- Stats — HLTV-style -->
+          <div v-if="latestStats" class="card stats-card">
+            <div class="stats-header">
+              <h2 class="card-title">Estatisticas</h2>
+              <span class="stats-matches" v-if="latestStats.matchesPlayed">{{ latestStats.matchesPlayed }} partidas</span>
+            </div>
+
+            <!-- Main Rating Block -->
+            <div class="rating-block">
+              <div class="rating-main" v-if="latestStats.winRate">
+                <span class="rating-value" :class="perfColor(latestStats.winRate, 'wr')">{{ latestStats.winRate }}<small>%</small></span>
+                <span class="rating-label">WIN RATE</span>
+                <span class="perf-tag" :class="perfColor(latestStats.winRate, 'wr')">{{ perfLabel(latestStats.winRate, 'wr') }}</span>
               </div>
-              <div class="stat-box" v-if="latestStats.matchesWon">
-                <span class="stat-num">{{ latestStats.matchesWon }}</span>
-                <span class="stat-lbl">Vitorias</span>
+              <div class="rating-main" v-if="latestStats.kda">
+                <span class="rating-value" :class="perfColor(latestStats.kda, 'kda')">{{ latestStats.kda }}</span>
+                <span class="rating-label">KDA</span>
+                <span class="perf-tag" :class="perfColor(latestStats.kda, 'kda')">{{ perfLabel(latestStats.kda, 'kda') }}</span>
               </div>
-              <div class="stat-box" v-if="latestStats.winRate">
-                <span class="stat-num" :class="winRateClass">{{ latestStats.winRate }}%</span>
-                <span class="stat-lbl">Win Rate</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.mapsPlayed">
-                <span class="stat-num">{{ latestStats.mapsPlayed }}</span>
-                <span class="stat-lbl">Mapas</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.rating">
-                <span class="stat-num">{{ latestStats.rating }}</span>
-                <span class="stat-lbl">Rating</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.kd">
-                <span class="stat-num">{{ latestStats.kd }}</span>
-                <span class="stat-lbl">K/D</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.adr">
-                <span class="stat-num">{{ latestStats.adr }}</span>
-                <span class="stat-lbl">ADR</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.kast">
-                <span class="stat-num">{{ latestStats.kast }}%</span>
-                <span class="stat-lbl">KAST</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.headshotPct">
-                <span class="stat-num">{{ latestStats.headshotPct }}%</span>
-                <span class="stat-lbl">HS%</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.kda">
-                <span class="stat-num">{{ latestStats.kda }}</span>
-                <span class="stat-lbl">KDA</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.csPerMin">
-                <span class="stat-num">{{ latestStats.csPerMin }}</span>
-                <span class="stat-lbl">CS/min</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.goldPerMin">
-                <span class="stat-num">{{ latestStats.goldPerMin }}</span>
-                <span class="stat-lbl">GPM</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.dmgPerMin">
-                <span class="stat-num">{{ latestStats.dmgPerMin }}</span>
-                <span class="stat-lbl">DPM</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.visionScore">
-                <span class="stat-num">{{ latestStats.visionScore }}</span>
-                <span class="stat-lbl">Vision</span>
-              </div>
-              <div class="stat-box" v-if="latestStats.killParticipation">
-                <span class="stat-num">{{ Math.round(latestStats.killParticipation * 100) }}%</span>
-                <span class="stat-lbl">KP%</span>
+              <div class="rating-main" v-if="latestStats.rating">
+                <span class="rating-value" :class="perfColor(latestStats.rating, 'rating')">{{ latestStats.rating }}</span>
+                <span class="rating-label">RATING</span>
+                <span class="perf-tag" :class="perfColor(latestStats.rating, 'rating')">{{ perfLabel(latestStats.rating, 'rating') }}</span>
               </div>
             </div>
+
+            <!-- Secondary Stats Grid -->
+            <div class="hltv-grid">
+              <div v-for="s in secondaryStats" :key="s.label" class="hltv-stat">
+                <div class="hltv-stat-top">
+                  <span class="hltv-val" :class="s.color">{{ s.value }}<small v-if="s.suffix">{{ s.suffix }}</small></span>
+                </div>
+                <span class="hltv-lbl">{{ s.label }}</span>
+                <span class="perf-tag perf-sm" :class="s.color">{{ s.perf }}</span>
+              </div>
+            </div>
+
+            <!-- Performance Bars -->
+            <div v-if="perfBars.length > 0" class="perf-bars">
+              <div v-for="bar in perfBars" :key="bar.label" class="perf-bar-row">
+                <div class="perf-bar-label">
+                  <span class="perf-bar-icon">{{ bar.icon }}</span>
+                  <span>{{ bar.label }}</span>
+                </div>
+                <div class="perf-bar-track">
+                  <div class="perf-bar-fill" :class="bar.color" :style="{ width: bar.pct + '%' }"></div>
+                </div>
+                <span class="perf-bar-val">{{ bar.value }}<small v-if="bar.max">/{{ bar.max }}</small></span>
+              </div>
+            </div>
+
             <div v-if="latestStats.dataSource && latestStats.dataSource !== 'derived'" class="stats-source">
               Fonte: {{ sourceLabel(latestStats.dataSource) }}
             </div>
@@ -314,6 +300,66 @@ function heroIconUrl(id: number): string {
   const name = (DOTA2_HEROES[id] || '').toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
   return name ? `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${name}.png` : '';
 }
+
+function perfLabel(val: number, metric: string): string {
+  const thresholds: Record<string, [number, string][]> = {
+    wr: [[60, 'OTIMO'], [52, 'BOM'], [48, 'OK'], [0, 'FRACO']],
+    kda: [[5, 'OTIMO'], [3.5, 'BOM'], [2.5, 'OK'], [0, 'FRACO']],
+    rating: [[1.15, 'OTIMO'], [1.05, 'BOM'], [0.95, 'OK'], [0, 'FRACO']],
+    gpm: [[600, 'OTIMO'], [500, 'BOM'], [400, 'OK'], [0, 'FRACO']],
+    dpm: [[700, 'OTIMO'], [500, 'BOM'], [350, 'OK'], [0, 'FRACO']],
+    adr: [[85, 'OTIMO'], [75, 'BOM'], [65, 'OK'], [0, 'FRACO']],
+    kast: [[75, 'OTIMO'], [68, 'BOM'], [60, 'OK'], [0, 'FRACO']],
+    hs: [[55, 'OTIMO'], [45, 'BOM'], [35, 'OK'], [0, 'FRACO']],
+    kd: [[1.2, 'OTIMO'], [1.0, 'BOM'], [0.85, 'OK'], [0, 'FRACO']],
+    cs: [[8, 'OTIMO'], [7, 'BOM'], [6, 'OK'], [0, 'FRACO']],
+    vision: [[1.5, 'OTIMO'], [1.0, 'BOM'], [0.7, 'OK'], [0, 'FRACO']],
+  };
+  const t = thresholds[metric] || thresholds.wr;
+  for (const [min, label] of t) { if (val >= min) return label; }
+  return 'FRACO';
+}
+
+function perfColor(val: number, metric: string): string {
+  const label = perfLabel(val, metric);
+  return { OTIMO: 'perf-great', BOM: 'perf-good', OK: 'perf-ok', FRACO: 'perf-weak' }[label] || 'perf-ok';
+}
+
+const secondaryStats = computed(() => {
+  const s = latestStats.value;
+  if (!s) return [];
+  const items: { label: string; value: string; suffix?: string; color: string; perf: string }[] = [];
+
+  if (s.matchesWon) items.push({ label: 'VITORIAS', value: String(s.matchesWon), color: 'perf-ok', perf: `${s.matchesPlayed - s.matchesWon} derrotas` });
+  if (s.goldPerMin) items.push({ label: 'GPM', value: String(s.goldPerMin), color: perfColor(s.goldPerMin, 'gpm'), perf: perfLabel(s.goldPerMin, 'gpm') });
+  if (s.dmgPerMin) items.push({ label: 'DPM', value: String(s.dmgPerMin), color: perfColor(s.dmgPerMin, 'dpm'), perf: perfLabel(s.dmgPerMin, 'dpm') });
+  if (s.adr) items.push({ label: 'ADR', value: String(s.adr), color: perfColor(s.adr, 'adr'), perf: perfLabel(s.adr, 'adr') });
+  if (s.kast) items.push({ label: 'KAST', value: String(s.kast), suffix: '%', color: perfColor(s.kast, 'kast'), perf: perfLabel(s.kast, 'kast') });
+  if (s.headshotPct) items.push({ label: 'HS%', value: String(s.headshotPct), suffix: '%', color: perfColor(s.headshotPct, 'hs'), perf: perfLabel(s.headshotPct, 'hs') });
+  if (s.kd) items.push({ label: 'K/D', value: String(s.kd), color: perfColor(s.kd, 'kd'), perf: perfLabel(s.kd, 'kd') });
+  if (s.csPerMin) items.push({ label: 'CS/MIN', value: String(s.csPerMin), color: perfColor(s.csPerMin, 'cs'), perf: perfLabel(s.csPerMin, 'cs') });
+  if (s.visionScore) items.push({ label: 'VISION', value: String(s.visionScore), color: perfColor(s.visionScore, 'vision'), perf: perfLabel(s.visionScore, 'vision') });
+  if (s.totalKills && s.totalDeaths) {
+    const kd = s.totalDeaths > 0 ? (s.totalKills / s.totalDeaths).toFixed(2) : '0';
+    if (!s.kd) items.push({ label: 'K/D RATIO', value: kd, color: perfColor(parseFloat(kd), 'kd'), perf: perfLabel(parseFloat(kd), 'kd') });
+  }
+  if (s.killParticipation) items.push({ label: 'KP%', value: String(Math.round(s.killParticipation * 100)), suffix: '%', color: perfColor(s.killParticipation * 100, 'kast'), perf: perfLabel(s.killParticipation * 100, 'kast') });
+  return items;
+});
+
+const perfBars = computed(() => {
+  const s = latestStats.value;
+  if (!s) return [];
+  const bars: { label: string; icon: string; value: string; pct: number; color: string; max?: string }[] = [];
+
+  if (s.winRate) bars.push({ label: 'Win Rate', icon: '\u2694', value: s.winRate + '%', pct: Math.min(s.winRate, 100), color: perfColor(s.winRate, 'wr') });
+  if (s.kda) bars.push({ label: 'KDA', icon: '\u2726', value: String(s.kda), pct: Math.min((s.kda / 6) * 100, 100), color: perfColor(s.kda, 'kda') });
+  if (s.goldPerMin) bars.push({ label: 'GPM', icon: '\u26C1', value: String(s.goldPerMin), pct: Math.min((s.goldPerMin / 800) * 100, 100), color: perfColor(s.goldPerMin, 'gpm') });
+  if (s.dmgPerMin) bars.push({ label: 'DPM', icon: '\u26A1', value: String(s.dmgPerMin), pct: Math.min((s.dmgPerMin / 1000) * 100, 100), color: perfColor(s.dmgPerMin, 'dpm') });
+  if (s.adr) bars.push({ label: 'ADR', icon: '\u2620', value: String(s.adr), pct: Math.min((s.adr / 110) * 100, 100), color: perfColor(s.adr, 'adr') });
+
+  return bars;
+});
 
 const winRateClass = computed(() => {
   const wr = latestStats.value?.winRate || 0;
@@ -522,6 +568,63 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 .wr-low { color: #f87171; }
 .stats-source { margin-top: 0.5rem; font-size: 0.6rem; color: #475569; text-align: right; }
 
+.stats-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.stats-matches { font-size: 0.75rem; color: #64748b; font-weight: 600; }
+
+.rating-block {
+  display: flex; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+}
+.rating-main {
+  flex: 1; min-width: 100px; display: flex; flex-direction: column; align-items: center;
+  gap: 0.3rem; padding: 1rem 0.75rem; border-radius: 10px;
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+}
+.rating-value { font-size: 2rem; font-weight: 900; line-height: 1; }
+.rating-value small { font-size: 1rem; font-weight: 700; }
+.rating-label { font-size: 0.6rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+
+.perf-tag {
+  font-size: 0.55rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 0.12rem 0.5rem; border-radius: 100px;
+}
+.perf-sm { font-size: 0.5rem; padding: 0.08rem 0.4rem; margin-top: 0.15rem; }
+.perf-great { color: #4ade80; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.2); }
+.perf-good { color: #38bdf8; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.2); }
+.perf-ok { color: #fbbf24; background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.2); }
+.perf-weak { color: #f87171; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); }
+
+.hltv-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+.hltv-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  padding: 0.65rem 0.4rem; border-radius: 8px;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+}
+.hltv-stat-top { display: flex; align-items: baseline; }
+.hltv-val { font-size: 1.3rem; font-weight: 800; line-height: 1; }
+.hltv-val small { font-size: 0.75rem; font-weight: 700; }
+.hltv-lbl { font-size: 0.55rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+
+.perf-bars { display: flex; flex-direction: column; gap: 0.5rem; }
+.perf-bar-row { display: flex; align-items: center; gap: 0.6rem; }
+.perf-bar-label {
+  display: flex; align-items: center; gap: 0.35rem; min-width: 80px;
+  font-size: 0.75rem; color: #94a3b8; font-weight: 600;
+}
+.perf-bar-icon { font-size: 0.85rem; }
+.perf-bar-track {
+  flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.05); overflow: hidden;
+}
+.perf-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+.perf-bar-fill.perf-great { background: #4ade80; }
+.perf-bar-fill.perf-good { background: #38bdf8; }
+.perf-bar-fill.perf-ok { background: #fbbf24; }
+.perf-bar-fill.perf-weak { background: #f87171; }
+.perf-bar-val { font-size: 0.75rem; font-weight: 700; color: #e2e8f0; min-width: 45px; text-align: right; }
+.perf-bar-val small { font-size: 0.6rem; color: #64748b; }
+
 .heroes-list { display: flex; flex-direction: column; gap: 0.4rem; }
 .hero-row {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem;
@@ -620,5 +723,9 @@ onMounted(() => { if (!player.value) loadPlayer(); });
   .player-avatar { width: 72px; height: 72px; }
   .team-card { width: 100%; }
   .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .rating-block { flex-direction: column; }
+  .rating-main { min-width: unset; }
+  .hltv-grid { grid-template-columns: repeat(3, 1fr); }
+  .perf-bar-label { min-width: 60px; font-size: 0.65rem; }
 }
 </style>
