@@ -1,162 +1,232 @@
 <template>
   <div class="matches-page">
-    <div class="page-header">
-      <h1 class="page-title">Partidas</h1>
+    <!-- Hero Header -->
+    <div class="hero-header">
+      <div class="hero-badge">CENTRAL DE COMPETICOES</div>
+      <h1 class="hero-title">Partidas</h1>
+      <p class="hero-subtitle">Acompanhe o calendario completo das principais competicoes de CS2, Valorant, LoL e muito mais.</p>
     </div>
 
-    <!-- Game Filter -->
-    <div class="filter-row">
-      <button v-for="g in gameTabs" :key="g.value" class="filter-btn"
-        :class="{ active: activeGame === g.value }" @click="activeGame = g.value; loadAll()">
-        {{ g.label }}
-      </button>
-    </div>
+    <!-- View Tabs + Filters -->
+    <div class="controls-bar">
+      <div class="view-tabs">
+        <button class="view-tab" :class="{ active: viewMode === 'month' }" @click="viewMode = 'month'">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Mes
+        </button>
+        <button class="view-tab" :class="{ active: viewMode === 'week' }" @click="viewMode = 'week'">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M10 4v18"/></svg>
+          Semana
+        </button>
+        <button class="view-tab" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          Lista
+        </button>
+      </div>
 
-    <!-- Status Tabs (3 tabs like canvas: Ao Vivo / Proximas / Resultados) -->
-    <div class="status-tabs">
-      <button class="status-tab tab-live" :class="{ active: activeTab === 'live' }" @click="activeTab = 'live'">
-        Ao Vivo
-        <span class="tab-count tab-count-live" v-if="liveMatches.length">({{ liveMatches.length }})</span>
-      </button>
-      <button class="status-tab" :class="{ active: activeTab === 'upcoming' }" @click="activeTab = 'upcoming'">
-        Proximas
-      </button>
-      <button class="status-tab" :class="{ active: activeTab === 'results' }" @click="activeTab = 'results'">
-        Resultados
-      </button>
+      <div class="filters-group">
+        <select v-model="activeGame" class="filter-select" @change="loadAll()">
+          <option v-for="g in gameTabs" :key="g.value" :value="g.value">{{ g.label }}</option>
+        </select>
+        <label class="live-toggle">
+          <input type="checkbox" v-model="onlyLive" @change="loadAll()" />
+          <span class="toggle-dot"></span>
+          Somente ao vivo
+        </label>
+      </div>
+
+      <div class="nav-controls" v-if="viewMode !== 'list'">
+        <button class="today-btn" @click="goToday()">Hoje</button>
+        <div class="month-nav">
+          <button class="nav-arrow" @click="navPrev()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button class="nav-arrow" @click="navNext()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="matches-list">
-      <div v-for="n in 6" :key="n" class="match-card skeleton">
-        <div class="skel-bar skel-top"></div>
-        <div class="skel-body">
-          <div class="skel-team"><div class="skel-logo"></div><div class="skel-name"></div></div>
-          <div class="skel-score"></div>
-          <div class="skel-team"><div class="skel-name"></div><div class="skel-logo"></div></div>
-        </div>
-      </div>
+    <div v-if="loading" class="loading-state">
+      <div class="skeleton-row" v-for="n in 6" :key="n"></div>
     </div>
 
-    <!-- Empty -->
-    <div v-else-if="activeList.length === 0" class="empty-state">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.5">
-        <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a4 4 0 0 0-8 0v2"/><circle cx="12" cy="14" r="2"/>
-      </svg>
-      <h3>Nenhuma partida encontrada</h3>
-      <p>Aguarde a sincronizacao ou altere os filtros.</p>
-    </div>
-
-    <!-- LIVE MATCHES (canvas style: purple gradient header, big scores) -->
-    <div v-else-if="activeTab === 'live'" class="matches-list">
-      <div v-for="m in liveMatches" :key="m.id" class="match-card-live">
-        <div class="live-header">
-          <div class="live-header-left">
-            <span class="live-dot-wrap"><span class="live-dot"></span></span>
-            <span class="live-label">AO VIVO</span>
-            <span class="live-tournament">{{ m.tournamentName || m.serieName || 'Torneio' }}{{ m.numberOfGames ? ' -- BO' + m.numberOfGames : '' }}</span>
+    <div v-else class="main-layout">
+      <!-- Calendar / List -->
+      <div class="content-area">
+        <!-- MONTH VIEW -->
+        <div v-if="viewMode === 'month'" class="calendar-view">
+          <div class="calendar-header">
+            <span class="month-label">{{ currentMonthLabel }}</span>
           </div>
-          <span class="game-badge" :class="gameClass(m.game)">{{ gameLabel(m.game) }}</span>
-        </div>
-        <div class="live-body">
-          <div class="live-team live-team-left">
-            <div class="live-team-info-left">
-              <div class="live-team-name">{{ m.team1Name || 'TBD' }}</div>
-            </div>
-            <div class="live-logo-wrap">
-              <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="live-logo" loading="lazy" @error="m.team1Logo = ''" />
-              <div v-else class="live-logo-placeholder">{{ getInitials(m.team1Name) }}</div>
-            </div>
-          </div>
-          <div class="live-score">
-            <span class="live-score-num" :class="{ 'score-lead': m.team1Score > m.team2Score }">{{ m.team1Score }}</span>
-            <span class="live-score-sep">-</span>
-            <span class="live-score-num" :class="{ 'score-lead': m.team2Score > m.team1Score }">{{ m.team2Score }}</span>
-          </div>
-          <div class="live-team live-team-right">
-            <div class="live-logo-wrap">
-              <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="live-logo" loading="lazy" @error="m.team2Logo = ''" />
-              <div v-else class="live-logo-placeholder">{{ getInitials(m.team2Name) }}</div>
-            </div>
-            <div class="live-team-info-right">
-              <div class="live-team-name">{{ m.team2Name || 'TBD' }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- UPCOMING MATCHES (canvas style: compact horizontal rows) -->
-    <div v-else-if="activeTab === 'upcoming'" class="matches-list">
-      <h2 class="section-title">Proximas Partidas</h2>
-      <div v-for="m in upcoming" :key="m.id" class="upcoming-row">
-        <div class="upcoming-team upcoming-team-left">
-          <div class="upcoming-logo-wrap">
-            <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="upcoming-logo" loading="lazy" @error="m.team1Logo = ''" />
-            <div v-else class="upcoming-logo-placeholder"></div>
-          </div>
-          <span class="upcoming-name">{{ m.team1Name || 'TBD' }}</span>
-        </div>
-        <div class="upcoming-center">
-          <div class="upcoming-time">{{ formatDatetime(m.scheduledAt) }}</div>
-          <div class="upcoming-bo" v-if="m.numberOfGames">BO{{ m.numberOfGames }}</div>
-        </div>
-        <div class="upcoming-team upcoming-team-right">
-          <span class="upcoming-name">{{ m.team2Name || 'TBD' }}</span>
-          <div class="upcoming-logo-wrap">
-            <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="upcoming-logo" loading="lazy" @error="m.team2Logo = ''" />
-            <div v-else class="upcoming-logo-placeholder"></div>
-          </div>
-        </div>
-        <div class="upcoming-meta">
-          <div class="upcoming-tournament">{{ m.tournamentName || m.serieName || '' }}</div>
-          <span class="game-badge game-badge-sm" :class="gameClass(m.game)">{{ gameLabel(m.game) }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- RESULTS (grouped by date, card style) -->
-    <div v-else class="matches-list">
-      <template v-for="(group, dateKey) in groupedResults" :key="dateKey">
-        <div class="date-separator">
-          <span class="date-line"></span>
-          <span class="date-label">{{ dateKey }}</span>
-          <span class="date-line"></span>
-        </div>
-        <div v-for="m in group" :key="m.id" class="match-card">
-          <div class="match-header">
-            <div class="tournament-info">
-              <span class="game-badge" :class="gameClass(m.game)">{{ gameLabel(m.game) }}</span>
-              <span class="tournament-name">{{ m.tournamentName || m.serieName || 'Torneio' }}</span>
-            </div>
-            <span class="match-time">{{ formatTime(m.scheduledAt || m.startedAt) }}</span>
-          </div>
-          <div class="match-body">
-            <div class="team-side team-left">
-              <div class="team-logo-wrap">
-                <img v-if="m.team1Logo" :src="m.team1Logo" :alt="m.team1Name" class="team-logo" loading="lazy" @error="m.team1Logo = ''" />
-                <div v-else class="team-logo-placeholder">{{ getInitials(m.team1Name) }}</div>
-              </div>
-              <span class="team-name" :class="{ winner: isWinner(m, 1), loser: isLoser(m, 1) }">{{ m.team1Name || 'TBD' }}</span>
-            </div>
-            <div class="score-center">
-              <span class="score-num" :class="{ 'score-win': m.team1Score > m.team2Score }">{{ m.team1Score }}</span>
-              <span class="score-sep">-</span>
-              <span class="score-num" :class="{ 'score-win': m.team2Score > m.team1Score }">{{ m.team2Score }}</span>
-            </div>
-            <div class="team-side team-right">
-              <span class="team-name" :class="{ winner: isWinner(m, 2), loser: isLoser(m, 2) }">{{ m.team2Name || 'TBD' }}</span>
-              <div class="team-logo-wrap">
-                <img v-if="m.team2Logo" :src="m.team2Logo" :alt="m.team2Name" class="team-logo" loading="lazy" @error="m.team2Logo = ''" />
-                <div v-else class="team-logo-placeholder">{{ getInitials(m.team2Name) }}</div>
+          <div class="cal-grid">
+            <div class="cal-day-name" v-for="d in weekDays" :key="d">{{ d }}</div>
+            <div v-for="(cell, i) in calendarCells" :key="i"
+              class="cal-cell" :class="{ 'other-month': !cell.currentMonth, 'is-today': cell.isToday, 'has-matches': cell.matches.length > 0 }"
+              @click="cell.matches.length && selectDay(cell.date)">
+              <span class="cal-date">{{ cell.day }}</span>
+              <div class="cal-badges" v-if="cell.matches.length > 0">
+                <template v-for="(count, game) in cell.gameCounts" :key="game">
+                  <span class="cal-badge" :class="'badge-' + game">
+                    <span class="badge-icon">{{ gameIcon(game as string) }}</span>
+                    {{ count }}
+                  </span>
+                </template>
+                <span v-if="cell.liveCount > 0" class="cal-badge badge-live">
+                  <span class="live-dot-sm"></span> AO VIVO {{ cell.liveCount }}
+                </span>
               </div>
             </div>
           </div>
-          <div v-if="m.numberOfGames" class="match-footer">
-            <span class="bo-info">Bo{{ m.numberOfGames }}</span>
+        </div>
+
+        <!-- WEEK VIEW -->
+        <div v-if="viewMode === 'week'" class="week-view">
+          <div class="calendar-header">
+            <span class="month-label">{{ weekLabel }}</span>
+          </div>
+          <div class="week-grid">
+            <div v-for="day in weekDayCells" :key="day.dateStr" class="week-col"
+              :class="{ 'is-today': day.isToday }">
+              <div class="week-col-header">
+                <span class="week-day-name">{{ day.dayName }}</span>
+                <span class="week-day-num">{{ day.dayNum }}</span>
+              </div>
+              <div class="week-matches">
+                <div v-if="day.matches.length === 0" class="week-empty">--</div>
+                <div v-for="m in day.matches" :key="m.id" class="week-match-card" :class="{ 'wm-live': m.status === 'running' }">
+                  <div class="wm-header">
+                    <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
+                    <span class="wm-time" v-if="m.status === 'running'">
+                      <span class="live-dot-sm"></span> AO VIVO
+                    </span>
+                    <span class="wm-time" v-else>{{ formatTime(m.scheduledAt) }}</span>
+                  </div>
+                  <div class="wm-teams">
+                    <div class="wm-team">
+                      <img v-if="m.team1Logo" :src="m.team1Logo" class="wm-logo" loading="lazy" @error="m.team1Logo = ''" />
+                      <span class="wm-name" :class="{ 'wm-winner': isWinner(m, 1) }">{{ m.team1Name || 'TBD' }}</span>
+                      <span class="wm-score" v-if="m.status !== 'not_started'">{{ m.team1Score }}</span>
+                    </div>
+                    <div class="wm-team">
+                      <img v-if="m.team2Logo" :src="m.team2Logo" class="wm-logo" loading="lazy" @error="m.team2Logo = ''" />
+                      <span class="wm-name" :class="{ 'wm-winner': isWinner(m, 2) }">{{ m.team2Name || 'TBD' }}</span>
+                      <span class="wm-score" v-if="m.status !== 'not_started'">{{ m.team2Score }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </template>
+
+        <!-- LIST VIEW -->
+        <div v-if="viewMode === 'list'" class="list-view">
+          <template v-for="(group, dateKey) in groupedAll" :key="dateKey">
+            <div class="date-separator">
+              <span class="date-line"></span>
+              <span class="date-label">{{ dateKey }}</span>
+              <span class="date-line"></span>
+            </div>
+            <div v-for="m in group" :key="m.id" class="list-match" :class="{ 'lm-live': m.status === 'running' }">
+              <div class="lm-left">
+                <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
+                <span class="lm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
+                <span class="lm-time" v-if="m.status === 'running'">
+                  <span class="live-dot-sm"></span> AO VIVO
+                </span>
+                <span class="lm-time" v-else>{{ formatTime(m.scheduledAt || m.startedAt) }}</span>
+              </div>
+              <div class="lm-teams">
+                <div class="lm-team">
+                  <img v-if="m.team1Logo" :src="m.team1Logo" class="lm-logo" loading="lazy" @error="m.team1Logo = ''" />
+                  <span class="lm-name" :class="{ 'lm-winner': isWinner(m, 1), 'lm-loser': isLoser(m, 1) }">{{ m.team1Name || 'TBD' }}</span>
+                </div>
+                <div class="lm-score-wrap">
+                  <span class="lm-score" :class="{ 'sc-win': m.team1Score > m.team2Score }">{{ m.team1Score ?? '-' }}</span>
+                  <span class="lm-score-sep">:</span>
+                  <span class="lm-score" :class="{ 'sc-win': m.team2Score > m.team1Score }">{{ m.team2Score ?? '-' }}</span>
+                </div>
+                <div class="lm-team lm-team-right">
+                  <span class="lm-name" :class="{ 'lm-winner': isWinner(m, 2), 'lm-loser': isLoser(m, 2) }">{{ m.team2Name || 'TBD' }}</span>
+                  <img v-if="m.team2Logo" :src="m.team2Logo" class="lm-logo" loading="lazy" @error="m.team2Logo = ''" />
+                </div>
+              </div>
+              <div class="lm-tournament">{{ m.tournamentName || m.serieName || '' }}</div>
+            </div>
+          </template>
+          <div v-if="allMatches.length === 0" class="empty-state">
+            <h3>Nenhuma partida encontrada</h3>
+            <p>Aguarde a sincronizacao ou altere os filtros.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <!-- Live Now -->
+        <div class="sidebar-section" v-if="liveMatches.length > 0">
+          <div class="sidebar-header">
+            <span class="live-dot-sm"></span>
+            <span class="sidebar-title live-title">AO VIVO AGORA</span>
+            <a href="/partidas?view=list&live=1" class="sidebar-link">Ver todas</a>
+          </div>
+          <div v-for="m in liveMatches.slice(0, 3)" :key="m.id" class="sidebar-match sidebar-match-live">
+            <div class="sm-header">
+              <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
+              <span class="sm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
+              <span class="sm-live-timer"><span class="live-dot-sm"></span></span>
+            </div>
+            <div class="sm-row">
+              <img v-if="m.team1Logo" :src="m.team1Logo" class="sm-logo" loading="lazy" @error="m.team1Logo = ''" />
+              <span class="sm-name">{{ m.team1Name || 'TBD' }}</span>
+              <span class="sm-score" :class="{ 'sc-lead': m.team1Score > m.team2Score }">{{ m.team1Score }}</span>
+            </div>
+            <div class="sm-row">
+              <img v-if="m.team2Logo" :src="m.team2Logo" class="sm-logo" loading="lazy" @error="m.team2Logo = ''" />
+              <span class="sm-name">{{ m.team2Name || 'TBD' }}</span>
+              <span class="sm-score" :class="{ 'sc-lead': m.team2Score > m.team1Score }">{{ m.team2Score }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming -->
+        <div class="sidebar-section">
+          <div class="sidebar-header">
+            <span class="sidebar-title">PROXIMAS PARTIDAS</span>
+            <a href="/partidas?view=list" class="sidebar-link">Ver todas</a>
+          </div>
+          <div v-for="m in upcomingSidebar" :key="m.id" class="sidebar-match">
+            <div class="sm-header">
+              <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
+              <span class="sm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
+              <span class="sm-time">{{ formatTime(m.scheduledAt) }}</span>
+            </div>
+            <div class="sm-row">
+              <img v-if="m.team1Logo" :src="m.team1Logo" class="sm-logo" loading="lazy" @error="m.team1Logo = ''" />
+              <span class="sm-name">{{ m.team1Name || 'TBD' }}</span>
+              <span class="sm-score-dash">-</span>
+            </div>
+            <div class="sm-row">
+              <img v-if="m.team2Logo" :src="m.team2Logo" class="sm-logo" loading="lazy" @error="m.team2Logo = ''" />
+              <span class="sm-name">{{ m.team2Name || 'TBD' }}</span>
+              <span class="sm-score-dash">-</span>
+            </div>
+          </div>
+          <div v-if="upcomingSidebar.length === 0" class="sidebar-empty">Nenhuma partida agendada</div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Game Legend -->
+    <div class="game-legend">
+      <span v-for="g in gameTabs.filter(x => x.value !== 'all')" :key="g.value" class="legend-item">
+        <span class="legend-icon" :class="'badge-' + g.value">{{ gameIcon(g.value) }}</span>
+        {{ g.label }}
+      </span>
+      <span class="legend-tz">Horarios exibidos no fuso de Brasilia (BRT)</span>
     </div>
   </div>
 </template>
@@ -181,7 +251,7 @@ useHead({
 });
 
 const gameTabs = [
-  { label: 'Todos', value: 'all' },
+  { label: 'Todos os Jogos', value: 'all' },
   { label: 'CS2', value: 'csgo' },
   { label: 'Valorant', value: 'valorant' },
   { label: 'LoL', value: 'lol' },
@@ -189,29 +259,120 @@ const gameTabs = [
   { label: 'Dota 2', value: 'dota2' },
 ];
 
+const weekDays = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB', 'DOM'];
+
+const viewMode = ref('month');
 const activeGame = ref('all');
-const activeTab = ref('live');
+const onlyLive = ref(false);
+const loading = ref(true);
 const upcoming = ref<any[]>([]);
 const results = ref<any[]>([]);
-const loading = ref(true);
+const currentDate = ref(new Date());
+const selectedDay = ref<string | null>(null);
 
-const liveMatches = computed(() => {
+const allMatches = computed(() => {
   const all = [...upcoming.value, ...results.value];
-  return all.filter(m => m.status === 'running');
+  all.sort((a, b) => new Date(a.scheduledAt || a.startedAt || a.createdAt).getTime() - new Date(b.scheduledAt || b.startedAt || b.createdAt).getTime());
+  return all;
 });
 
-const activeList = computed(() => {
-  if (activeTab.value === 'live') return liveMatches.value;
-  if (activeTab.value === 'upcoming') return upcoming.value;
-  return results.value;
+const liveMatches = computed(() => allMatches.value.filter(m => m.status === 'running'));
+
+const upcomingSidebar = computed(() =>
+  upcoming.value.filter(m => m.status !== 'running').slice(0, 5)
+);
+
+const currentMonthLabel = computed(() => {
+  const d = currentDate.value;
+  const months = ['Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  return `${months[d.getMonth()]} ${d.getFullYear()}`;
 });
 
-const groupedResults = computed(() => {
+const weekLabel = computed(() => {
+  const start = getWeekStart(currentDate.value);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  const fmt = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`;
+  return `${fmt(start)} — ${fmt(end)}`;
+});
+
+const calendarCells = computed(() => {
+  const year = currentDate.value.getFullYear();
+  const month = currentDate.value.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  let startOffset = firstDay.getDay() - 1;
+  if (startOffset < 0) startOffset = 6;
+
+  const cells: any[] = [];
+  const today = new Date();
+  const todayStr = dateStr(today);
+
+  const startDate = new Date(firstDay);
+  startDate.setDate(startDate.getDate() - startOffset);
+
+  const totalCells = Math.ceil((startOffset + lastDay.getDate()) / 7) * 7;
+  for (let i = 0; i < totalCells; i++) {
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    const ds = dateStr(d);
+    const dayMatches = matchesByDate.value[ds] || [];
+    const gameCounts: Record<string, number> = {};
+    let liveCount = 0;
+    for (const m of dayMatches) {
+      gameCounts[m.game] = (gameCounts[m.game] || 0) + 1;
+      if (m.status === 'running') liveCount++;
+    }
+    cells.push({
+      date: ds,
+      day: d.getDate(),
+      currentMonth: d.getMonth() === month,
+      isToday: ds === todayStr,
+      matches: dayMatches,
+      gameCounts,
+      liveCount,
+    });
+  }
+  return cells;
+});
+
+const weekDayCells = computed(() => {
+  const start = getWeekStart(currentDate.value);
+  const today = new Date();
+  const todayStr = dateStr(today);
+  const days: any[] = [];
+  const dayNames = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom'];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const ds = dateStr(d);
+    days.push({
+      dateStr: ds,
+      dayName: dayNames[i],
+      dayNum: d.getDate(),
+      isToday: ds === todayStr,
+      matches: matchesByDate.value[ds] || [],
+    });
+  }
+  return days;
+});
+
+const matchesByDate = computed(() => {
+  const map: Record<string, any[]> = {};
+  for (const m of allMatches.value) {
+    const ds = dateStr(new Date(m.scheduledAt || m.startedAt || m.createdAt));
+    if (!map[ds]) map[ds] = [];
+    map[ds].push(m);
+  }
+  return map;
+});
+
+const groupedAll = computed(() => {
   const groups: Record<string, any[]> = {};
-  for (const m of results.value) {
-    const dateStr = formatGroupDate(m.scheduledAt || m.startedAt || m.createdAt);
-    if (!groups[dateStr]) groups[dateStr] = [];
-    groups[dateStr].push(m);
+  for (const m of allMatches.value) {
+    const ds = formatGroupDate(m.scheduledAt || m.startedAt || m.createdAt);
+    if (!groups[ds]) groups[ds] = [];
+    groups[ds].push(m);
   }
   return groups;
 });
@@ -222,33 +383,56 @@ async function loadAll() {
     const gameParam = activeGame.value !== 'all' ? `&game=${activeGame.value}` : '';
     const [upRes, resRes] = await Promise.all([
       fetch(isSSR
-        ? `${apiBase}/esports/matches/upcoming?limit=30${gameParam}`
-        : `/api/esports/matches/upcoming?limit=30${gameParam}`),
+        ? `${apiBase}/esports/matches/upcoming?limit=50${gameParam}`
+        : `/api/esports/matches/upcoming?limit=50${gameParam}`),
       fetch(isSSR
-        ? `${apiBase}/esports/matches/results?limit=30${gameParam}`
-        : `/api/esports/matches/results?limit=30${gameParam}`),
+        ? `${apiBase}/esports/matches/results?limit=50${gameParam}`
+        : `/api/esports/matches/results?limit=50${gameParam}`),
     ]);
-
     const upJson = await upRes.json();
     const resJson = await resRes.json();
-
     upcoming.value = (upJson.result || upJson).data || [];
     results.value = (resJson.result || resJson).data || [];
-
-    const live = [...upcoming.value, ...results.value].filter(m => m.status === 'running');
-    if (live.length > 0) {
-      activeTab.value = 'live';
-    } else if (upcoming.value.length > 0) {
-      activeTab.value = 'upcoming';
-    } else {
-      activeTab.value = 'results';
-    }
   } catch {
     upcoming.value = [];
     results.value = [];
   } finally {
     loading.value = false;
   }
+}
+
+function getWeekStart(d: Date): Date {
+  const result = new Date(d);
+  const day = result.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  result.setDate(result.getDate() + diff);
+  return result;
+}
+
+function dateStr(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function goToday() {
+  currentDate.value = new Date();
+}
+
+function navPrev() {
+  const d = new Date(currentDate.value);
+  if (viewMode.value === 'month') d.setMonth(d.getMonth() - 1);
+  else d.setDate(d.getDate() - 7);
+  currentDate.value = d;
+}
+
+function navNext() {
+  const d = new Date(currentDate.value);
+  if (viewMode.value === 'month') d.setMonth(d.getMonth() + 1);
+  else d.setDate(d.getDate() + 7);
+  currentDate.value = d;
+}
+
+function selectDay(ds: string) {
+  selectedDay.value = ds;
 }
 
 function isWinner(m: any, team: number): boolean {
@@ -261,55 +445,19 @@ function isLoser(m: any, team: number): boolean {
   return team === 1 ? m.team1Score < m.team2Score : m.team2Score < m.team1Score;
 }
 
-function getInitials(name: string): string {
-  if (!name) return '?';
-  return name.split(/\s+/).map(w => w[0]).join('').substring(0, 2).toUpperCase();
-}
-
 function gameLabel(game: string): string {
-  const map: Record<string, string> = {
-    csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
-  };
+  const map: Record<string, string> = { csgo: 'CS2', valorant: 'VAL', lol: 'LOL', dota2: 'DOTA', r6siege: 'R6' };
   return map[game] || game || '';
 }
 
-function gameClass(game: string): string {
-  const map: Record<string, string> = {
-    csgo: 'game-cs2', valorant: 'game-val', lol: 'game-lol', dota2: 'game-dota', r6siege: 'game-r6',
-  };
+function gameIcon(game: string): string {
+  const map: Record<string, string> = { csgo: '\u{1F3AE}', valorant: '\u{2694}', lol: '\u{1F451}', dota2: '\u{1F525}', r6siege: '\u{1F6E1}' };
   return map[game] || '';
 }
 
-function formatDatetime(d: string): string {
-  if (!d) return '';
-  const date = new Date(d);
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  let prefix = '';
-  if (date.toDateString() === today.toDateString()) prefix = 'Hoje';
-  else if (date.toDateString() === tomorrow.toDateString()) prefix = 'Amanha';
-  else prefix = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-
-  const time = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  return `${prefix} ${time}`;
-}
-
-function formatGroupDate(d: string): string {
-  if (!d) return 'Sem data';
-  const date = new Date(d);
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  if (date.toDateString() === today.toDateString()) return 'Hoje';
-  if (date.toDateString() === yesterday.toDateString()) return 'Ontem';
-  if (date.toDateString() === tomorrow.toDateString()) return 'Amanha';
-
-  return date.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+function getInitials(name: string): string {
+  if (!name) return '?';
+  return name.split(/\s+/).map(w => w[0]).join('').substring(0, 2).toUpperCase();
 }
 
 function formatTime(d: string): string {
@@ -317,245 +465,275 @@ function formatTime(d: string): string {
   return new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
+function formatGroupDate(d: string): string {
+  if (!d) return 'Sem data';
+  const date = new Date(d);
+  const today = new Date();
+  const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+  if (date.toDateString() === today.toDateString()) return 'Hoje';
+  if (date.toDateString() === yesterday.toDateString()) return 'Ontem';
+  if (date.toDateString() === tomorrow.toDateString()) return 'Amanha';
+  return date.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+}
+
 onServerPrefetch(() => loadAll());
 onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0) loadAll(); });
 </script>
 
 <style scoped>
-.matches-page { max-width: 900px; margin: 0 auto; padding: 0 1rem 3rem; }
+.matches-page { max-width: 1200px; margin: 0 auto; padding: 0 1rem 3rem; }
 
-.page-header { margin-bottom: 1.25rem; }
-.page-title { font-size: 1.5rem; font-weight: 800; color: #fff; margin: 0; }
-
-/* Game Filters - canvas style: gold active */
-.filter-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 1rem; }
-.filter-btn {
-  padding: 6px 16px; border-radius: 4px; border: none;
-  background: rgba(124,58,237,0.08); color: #87ceeb;
-  font-weight: 600; font-size: 12px; cursor: pointer; transition: all 0.2s;
-  font-family: inherit;
+/* Hero */
+.hero-header { margin-bottom: 1.5rem; }
+.hero-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 4px;
+  background: rgba(124,58,237,0.2); border: 1px solid rgba(124,58,237,0.3);
+  font-size: 0.625rem; font-weight: 700; color: #c4b5fd; letter-spacing: 0.08em;
+  margin-bottom: 0.5rem;
 }
-.filter-btn:hover { background: rgba(124,58,237,0.15); }
-.filter-btn.active { background: #ffcc00; color: #333; font-weight: 700; }
+.hero-title { font-size: 2rem; font-weight: 900; color: #fff; margin: 0 0 0.35rem; }
+.hero-subtitle { font-size: 0.8rem; color: #9ca3af; margin: 0; max-width: 600px; }
 
-/* Status Tabs - canvas style: underline tabs */
-.status-tabs {
-  display: flex; gap: 0; border-bottom: 2px solid rgba(124,58,237,0.25);
-  margin-bottom: 1.5rem;
+/* Controls */
+.controls-bar {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  margin-bottom: 1.25rem; padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(124,58,237,0.15);
 }
-.status-tab {
-  padding: 10px 20px; font-size: 13px; font-weight: 500;
-  color: #87ceeb; background: none; border: none; border-bottom: 2px solid transparent;
-  margin-bottom: -2px; cursor: pointer; font-family: inherit; transition: all 0.2s;
+.view-tabs { display: flex; gap: 2px; }
+.view-tab {
+  display: flex; align-items: center; gap: 5px; padding: 6px 14px; border-radius: 4px;
+  border: 1px solid rgba(124,58,237,0.2); background: rgba(124,58,237,0.08);
+  color: #87ceeb; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  font-family: inherit; transition: all 0.15s;
 }
-.status-tab:hover { color: #c4b5fd; }
-.status-tab.active { color: #87ceeb; border-bottom-color: #87ceeb; font-weight: 600; }
-.status-tab.tab-live.active { color: #FF4654; border-bottom-color: #FF4654; font-weight: 600; }
-.tab-count { font-weight: 700; }
-.tab-count-live { color: #FF4654; }
+.view-tab:hover { border-color: rgba(124,58,237,0.4); }
+.view-tab.active { background: #ffcc00; color: #333; border-color: #ffcc00; font-weight: 700; }
+.view-tab.active svg { stroke: #333; }
 
-/* Section title */
-.section-title { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #fff; }
-
-/* ========== LIVE MATCH CARDS (canvas style) ========== */
-.match-card-live {
-  border-radius: 8px; overflow: hidden; margin-bottom: 12px;
-  background: rgba(124,58,237,0.12); border: 1px solid #1E2D3D;
+.filters-group { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.filter-select {
+  padding: 6px 28px 6px 10px; border-radius: 4px; font-size: 0.75rem;
+  background: rgba(124,58,237,0.08); border: 1px solid rgba(124,58,237,0.2);
+  color: #fff; font-family: inherit; cursor: pointer;
+  appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center;
 }
-.live-header {
-  padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
-  background: linear-gradient(to right, #7c3aed, #6d28d9);
-  border-bottom: 1px solid rgba(124,58,237,0.2);
+.filter-select option { background: #1a1a2e; color: #fff; }
+.live-toggle {
+  display: flex; align-items: center; gap: 6px; font-size: 0.6875rem;
+  color: #9ca3af; cursor: pointer; user-select: none;
 }
-.live-header-left { display: flex; align-items: center; gap: 8px; }
-.live-dot-wrap { display: flex; align-items: center; }
-.live-dot {
-  width: 8px; height: 8px; border-radius: 50%; background: #FF4654;
-  animation: livePulse 1.5s infinite;
+.live-toggle input { display: none; }
+.toggle-dot {
+  width: 32px; height: 18px; border-radius: 9px; position: relative;
+  background: rgba(124,58,237,0.2); transition: background 0.2s;
 }
-@keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
-.live-label {
-  font-size: 11px; font-weight: 700; color: #FF4654;
-  text-transform: uppercase; letter-spacing: 0.5px;
+.toggle-dot::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%; background: #9ca3af;
+  transition: all 0.2s;
 }
-.live-tournament { font-size: 11px; color: #9ca3af; }
+.live-toggle input:checked + .toggle-dot { background: #22c55e; }
+.live-toggle input:checked + .toggle-dot::after { left: 16px; background: #fff; }
 
-.live-body {
-  padding: 20px 24px; display: flex; align-items: center;
-  justify-content: center; gap: 32px;
+.nav-controls { display: flex; align-items: center; gap: 0.5rem; }
+.today-btn {
+  padding: 5px 12px; border-radius: 4px; font-size: 0.6875rem; font-weight: 600;
+  background: none; border: 1px solid rgba(124,58,237,0.3); color: #87ceeb;
+  cursor: pointer; font-family: inherit;
 }
-.live-team { display: flex; align-items: center; gap: 16px; width: 240px; }
-.live-team-left { justify-content: flex-end; }
-.live-team-right { justify-content: flex-start; }
-.live-team-info-left { text-align: right; }
-.live-team-info-right { text-align: left; }
-.live-team-name { font-size: 18px; font-weight: 800; color: #fff; }
-
-.live-logo-wrap { flex-shrink: 0; }
-.live-logo {
-  width: 56px; height: 56px; object-fit: contain; border-radius: 6px;
-  background: rgba(255,255,255,0.08); padding: 4px;
+.today-btn:hover { border-color: #7c3aed; color: #fff; }
+.month-nav { display: flex; gap: 2px; }
+.nav-arrow {
+  width: 28px; height: 28px; border-radius: 4px; display: flex; align-items: center;
+  justify-content: center; background: rgba(124,58,237,0.08);
+  border: 1px solid rgba(124,58,237,0.2); color: #87ceeb; cursor: pointer;
 }
-.live-logo-placeholder {
-  width: 56px; height: 56px; border-radius: 6px;
-  background: rgba(255,255,255,0.06); display: flex; align-items: center;
-  justify-content: center; font-size: 14px; font-weight: 800; color: #64748b;
+.nav-arrow:hover { border-color: #7c3aed; color: #fff; }
+
+/* Main Layout */
+.main-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; }
+
+/* Calendar Month View */
+.calendar-view { background: rgba(124,58,237,0.06); border-radius: 8px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
+.calendar-header { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(124,58,237,0.15); }
+.month-label { font-size: 1rem; font-weight: 800; color: #fff; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-day-name {
+  padding: 8px 4px; text-align: center; font-size: 0.625rem; font-weight: 700;
+  color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;
+  border-bottom: 1px solid rgba(124,58,237,0.1);
 }
-
-.live-score { display: flex; align-items: center; gap: 12px; }
-.live-score-num { font-size: 36px; font-weight: 900; color: #87ceeb; }
-.live-score-num.score-lead { color: #ffcc00; }
-.live-score-sep { font-size: 20px; color: #9ca3af; }
-
-/* ========== UPCOMING ROWS (canvas style: horizontal compact) ========== */
-.upcoming-row {
-  background: rgba(124,58,237,0.12); border-radius: 6px;
-  padding: 14px 20px; display: flex; align-items: center;
-  justify-content: space-between; margin-bottom: 8px;
-  border-left: 3px solid rgba(124,58,237,0.4);
-  transition: border-color 0.2s;
+.cal-cell {
+  min-height: 80px; padding: 6px; border-right: 1px solid rgba(124,58,237,0.08);
+  border-bottom: 1px solid rgba(124,58,237,0.08); cursor: default;
+  transition: background 0.15s;
 }
-.upcoming-row:hover { border-left-color: #7c3aed; }
-
-.upcoming-team { display: flex; align-items: center; gap: 10px; width: 180px; }
-.upcoming-team-left { justify-content: flex-start; }
-.upcoming-team-right { justify-content: flex-end; }
-.upcoming-logo-wrap { flex-shrink: 0; }
-.upcoming-logo {
-  width: 20px; height: 20px; object-fit: contain; border-radius: 3px;
-  background: rgba(255,255,255,0.08); padding: 2px;
+.cal-cell:nth-child(7n) { border-right: none; }
+.cal-cell.other-month { opacity: 0.3; }
+.cal-cell.is-today { background: rgba(124,58,237,0.12); }
+.cal-cell.has-matches { cursor: pointer; }
+.cal-cell.has-matches:hover { background: rgba(124,58,237,0.1); }
+.cal-date { font-size: 0.75rem; font-weight: 700; color: #fff; display: block; margin-bottom: 4px; }
+.cal-cell.is-today .cal-date {
+  background: #7c3aed; color: #fff; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 0.6875rem;
 }
-.upcoming-logo-placeholder {
-  width: 20px; height: 20px; border-radius: 3px;
-  background: rgba(255,255,255,0.06);
+.cal-badges { display: flex; flex-direction: column; gap: 2px; }
+.cal-badge {
+  display: inline-flex; align-items: center; gap: 3px; font-size: 0.5625rem;
+  font-weight: 700; padding: 1px 4px; border-radius: 3px;
 }
-.upcoming-name { font-size: 13px; font-weight: 600; color: #fff; }
+.badge-icon { font-size: 0.5rem; }
+.badge-csgo { color: #87ceeb; background: rgba(135,206,235,0.1); }
+.badge-valorant { color: #FF4654; background: rgba(255,70,84,0.1); }
+.badge-lol { color: #C084FC; background: rgba(192,132,252,0.1); }
+.badge-dota2 { color: #ef4444; background: rgba(239,68,68,0.1); }
+.badge-r6siege { color: #34d399; background: rgba(52,211,153,0.1); }
+.badge-live {
+  color: #22c55e; background: rgba(34,197,94,0.1);
+  animation: livePulse 2s infinite;
+}
+.live-dot-sm {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: #22c55e; animation: livePulse 1.5s infinite;
+}
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-.upcoming-center { text-align: center; min-width: 100px; }
-.upcoming-time { font-size: 10px; color: #9ca3af; margin-bottom: 2px; }
-.upcoming-bo { font-size: 11px; font-weight: 600; color: #87ceeb; }
+/* Week View */
+.week-view { background: rgba(124,58,237,0.06); border-radius: 8px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
+.week-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.week-col { border-right: 1px solid rgba(124,58,237,0.08); min-height: 200px; }
+.week-col:last-child { border-right: none; }
+.week-col.is-today { background: rgba(124,58,237,0.08); }
+.week-col-header {
+  padding: 8px; text-align: center; border-bottom: 1px solid rgba(124,58,237,0.1);
+}
+.week-day-name { display: block; font-size: 0.625rem; font-weight: 600; color: #9ca3af; text-transform: uppercase; }
+.week-day-num { display: block; font-size: 1rem; font-weight: 800; color: #fff; }
+.week-col.is-today .week-day-num { color: #ffcc00; }
+.week-matches { padding: 4px; }
+.week-empty { text-align: center; color: #475569; font-size: 0.6875rem; padding: 8px; }
+.week-match-card {
+  background: rgba(124,58,237,0.1); border-radius: 4px; padding: 6px;
+  margin-bottom: 4px; border-left: 2px solid rgba(124,58,237,0.3);
+}
+.week-match-card.wm-live { border-left-color: #22c55e; }
+.wm-header { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.game-badge-mini {
+  font-size: 0.5rem; font-weight: 700; padding: 1px 4px; border-radius: 2px;
+  letter-spacing: 0.03em;
+}
+.wm-time { font-size: 0.5625rem; color: #9ca3af; margin-left: auto; display: flex; align-items: center; gap: 3px; }
+.wm-teams { display: flex; flex-direction: column; gap: 2px; }
+.wm-team { display: flex; align-items: center; gap: 4px; }
+.wm-logo { width: 14px; height: 14px; object-fit: contain; border-radius: 2px; }
+.wm-name { font-size: 0.5625rem; font-weight: 600; color: #fff; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-name.wm-winner { color: #ffcc00; }
+.wm-score { font-size: 0.625rem; font-weight: 800; color: #87ceeb; }
 
-.upcoming-meta { width: 140px; text-align: right; }
-.upcoming-tournament { font-size: 10px; color: #9ca3af; margin-bottom: 4px; }
-
-/* ========== RESULTS CARDS ========== */
-.matches-list { display: flex; flex-direction: column; }
-
+/* List View */
+.list-view { }
 .date-separator { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0 0.75rem; }
 .date-separator:first-child { margin-top: 0; }
 .date-line { flex: 1; height: 1px; background: rgba(148,163,184,0.08); }
-.date-label {
-  font-size: 0.72rem; font-weight: 700; color: #64748b;
-  text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+.date-label { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+.list-match {
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+  background: rgba(124,58,237,0.08); border-radius: 6px; margin-bottom: 6px;
+  border: 1px solid rgba(124,58,237,0.1); transition: border-color 0.15s;
 }
+.list-match:hover { border-color: rgba(124,58,237,0.3); }
+.list-match.lm-live { border-left: 3px solid #22c55e; }
+.lm-left { display: flex; align-items: center; gap: 6px; min-width: 120px; }
+.lm-bo { font-size: 0.625rem; font-weight: 600; color: #87ceeb; }
+.lm-time { font-size: 0.6875rem; color: #9ca3af; display: flex; align-items: center; gap: 4px; }
+.lm-teams { display: flex; align-items: center; gap: 10px; flex: 1; justify-content: center; }
+.lm-team { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lm-team-right { flex-direction: row-reverse; }
+.lm-logo { width: 20px; height: 20px; object-fit: contain; border-radius: 3px; flex-shrink: 0; }
+.lm-name { font-size: 0.8125rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-name.lm-winner { color: #ffcc00; }
+.lm-name.lm-loser { color: #475569; }
+.lm-score-wrap { display: flex; align-items: center; gap: 4px; }
+.lm-score { font-size: 1rem; font-weight: 900; color: #64748b; min-width: 16px; text-align: center; }
+.lm-score.sc-win { color: #ffcc00; }
+.lm-score-sep { color: #475569; font-size: 0.75rem; }
+.lm-tournament { font-size: 0.625rem; color: #9ca3af; min-width: 100px; text-align: right; }
 
-.match-card {
-  border-radius: 8px; overflow: hidden; margin-bottom: 8px;
-  background: rgba(124,58,237,0.12); border: 1px solid rgba(148,163,184,0.06);
-  transition: all 0.2s;
+/* Sidebar */
+.sidebar { display: flex; flex-direction: column; gap: 1rem; }
+.sidebar-section {
+  background: rgba(124,58,237,0.06); border-radius: 8px;
+  border: 1px solid rgba(124,58,237,0.15); overflow: hidden;
 }
-.match-card:hover { border-color: rgba(124,58,237,0.3); }
+.sidebar-header {
+  display: flex; align-items: center; gap: 6px; padding: 10px 12px;
+  border-bottom: 1px solid rgba(124,58,237,0.1);
+}
+.sidebar-title { font-size: 0.6875rem; font-weight: 800; color: #fff; letter-spacing: 0.04em; flex: 1; }
+.live-title { color: #22c55e; }
+.sidebar-link { font-size: 0.625rem; color: #87ceeb; text-decoration: none; font-weight: 600; }
+.sidebar-link:hover { color: #fff; }
+.sidebar-match { padding: 10px 12px; border-bottom: 1px solid rgba(124,58,237,0.08); }
+.sidebar-match:last-child { border-bottom: none; }
+.sidebar-match-live { background: rgba(34,197,94,0.04); }
+.sm-header { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.sm-bo { font-size: 0.5625rem; color: #87ceeb; font-weight: 600; }
+.sm-time { font-size: 0.625rem; color: #9ca3af; margin-left: auto; }
+.sm-live-timer { margin-left: auto; }
+.sm-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.sm-logo { width: 20px; height: 20px; object-fit: contain; border-radius: 3px; }
+.sm-name { font-size: 0.75rem; font-weight: 600; color: #fff; flex: 1; }
+.sm-score { font-size: 0.875rem; font-weight: 900; color: #fff; min-width: 16px; text-align: right; }
+.sm-score.sc-lead { color: #ffcc00; }
+.sm-score-dash { font-size: 0.75rem; color: #475569; min-width: 16px; text-align: right; }
+.sidebar-empty { padding: 16px 12px; text-align: center; color: #475569; font-size: 0.75rem; }
 
-.match-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 16px; border-bottom: 1px solid rgba(124,58,237,0.1);
+/* Game Legend */
+.game-legend {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  margin-top: 1.5rem; padding-top: 1rem;
+  border-top: 1px solid rgba(124,58,237,0.1);
 }
-.tournament-info { display: flex; align-items: center; gap: 8px; }
-.tournament-name { font-size: 11px; color: #9ca3af; font-weight: 600; }
-.match-time { font-size: 11px; color: #475569; font-weight: 600; }
+.legend-item { display: flex; align-items: center; gap: 4px; font-size: 0.6875rem; color: #9ca3af; font-weight: 600; }
+.legend-icon { font-size: 0.75rem; padding: 2px 6px; border-radius: 3px; }
+.legend-tz { margin-left: auto; font-size: 0.5625rem; color: #475569; }
 
-.match-body {
-  display: flex; align-items: center; justify-content: center;
-  padding: 16px 24px; gap: 16px;
-}
-
-.team-side { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
-.team-left { justify-content: flex-end; text-align: right; }
-.team-right { justify-content: flex-start; text-align: left; }
-
-.team-logo-wrap { flex-shrink: 0; }
-.team-logo {
-  width: 36px; height: 36px; object-fit: contain; border-radius: 6px;
-  background: rgba(255,255,255,0.08); padding: 3px;
-}
-.team-logo-placeholder {
-  width: 36px; height: 36px; border-radius: 6px;
-  background: rgba(255,255,255,0.06); display: flex; align-items: center;
-  justify-content: center; font-size: 10px; font-weight: 800; color: #64748b;
-}
-
-.team-name {
-  font-size: 15px; font-weight: 800; color: #fff;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.team-name.winner { color: #ffcc00; }
-.team-name.loser { color: #475569; }
-
-.score-center {
-  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-  min-width: 80px; justify-content: center;
-}
-.score-num {
-  font-size: 24px; font-weight: 900; color: #64748b;
-  min-width: 24px; text-align: center; line-height: 1;
-}
-.score-num.score-win { color: #ffcc00; }
-.score-sep { font-size: 16px; font-weight: 400; color: #334155; }
-
-.match-footer {
-  padding: 4px 16px 8px; display: flex; justify-content: center;
-}
-.bo-info { font-size: 10px; font-weight: 700; color: #475569; }
-
-/* ========== GAME BADGES ========== */
-.game-badge {
-  font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
-  padding: 3px 8px; border-radius: 3px;
-}
-.game-badge-sm { font-size: 9px; padding: 2px 6px; }
-.game-cs2 { color: #87ceeb; background: rgba(124,58,237,0.08); }
-.game-val { color: #FF4654; background: rgba(124,58,237,0.08); }
-.game-lol { color: #C084FC; background: rgba(124,58,237,0.08); }
-.game-dota { color: #ef4444; background: rgba(124,58,237,0.08); }
-.game-r6 { color: #818cf8; background: rgba(124,58,237,0.08); }
-
-/* ========== SKELETON ========== */
-.match-card.skeleton { pointer-events: none; }
-.skel-bar, .skel-logo, .skel-name, .skel-score {
-  background: rgba(148,163,184,0.06); border-radius: 6px;
-  animation: pulse 1.5s infinite;
-}
+/* Loading */
+.loading-state { display: flex; flex-direction: column; gap: 8px; }
+.skeleton-row { height: 60px; border-radius: 6px; background: rgba(124,58,237,0.06); animation: pulse 1.5s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
-.skel-top { height: 32px; margin: 0.6rem 1rem; }
-.skel-body { display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; }
-.skel-team { display: flex; align-items: center; gap: 0.75rem; flex: 1; }
-.skel-logo { width: 36px; height: 36px; border-radius: 6px; flex-shrink: 0; }
-.skel-name { height: 16px; width: 100px; }
-.skel-score { width: 60px; height: 28px; flex-shrink: 0; }
 
-/* ========== EMPTY STATE ========== */
-.empty-state { text-align: center; padding: 4rem 1rem; }
-.empty-state svg { margin: 0 auto 1rem; }
-.empty-state h3 { color: #e2e8f0; font-size: 1.1rem; font-weight: 700; margin: 0 0 0.5rem; }
-.empty-state p { color: #64748b; font-size: 0.875rem; margin: 0; }
+/* Empty */
+.empty-state { text-align: center; padding: 3rem 1rem; }
+.empty-state h3 { color: #fff; font-size: 1rem; margin: 0 0 0.25rem; }
+.empty-state p { color: #9ca3af; font-size: 0.8125rem; margin: 0; }
 
-/* ========== RESPONSIVE ========== */
+/* Responsive */
+@media (max-width: 900px) {
+  .main-layout { grid-template-columns: 1fr; }
+  .sidebar { order: -1; }
+  .week-grid { grid-template-columns: repeat(3, 1fr); }
+  .cal-cell { min-height: 60px; }
+}
 @media (max-width: 640px) {
-  .page-title { font-size: 1.25rem; }
-  .live-body { padding: 14px 12px; gap: 12px; flex-wrap: wrap; justify-content: center; }
-  .live-team { width: auto; gap: 8px; }
-  .live-team-name { font-size: 14px; }
-  .live-logo { width: 40px; height: 40px; }
-  .live-logo-placeholder { width: 40px; height: 40px; font-size: 11px; }
-  .live-score-num { font-size: 28px; }
-  .upcoming-row { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
-  .upcoming-team { width: auto; flex: 1; min-width: 0; }
-  .upcoming-meta { width: auto; text-align: left; }
-  .match-body { padding: 12px; gap: 8px; }
-  .team-logo { width: 28px; height: 28px; }
-  .team-logo-placeholder { width: 28px; height: 28px; font-size: 9px; }
-  .team-name { font-size: 12px; }
-  .score-num { font-size: 18px; }
-  .filter-btn { padding: 5px 10px; font-size: 11px; }
+  .hero-title { font-size: 1.5rem; }
+  .controls-bar { gap: 0.5rem; }
+  .view-tabs { width: 100%; }
+  .view-tab { flex: 1; justify-content: center; }
+  .filters-group { width: 100%; }
+  .filter-select { flex: 1; }
+  .nav-controls { width: 100%; justify-content: space-between; }
+  .cal-grid { font-size: 0.5rem; }
+  .cal-cell { min-height: 50px; padding: 3px; }
+  .cal-badge { font-size: 0.5rem; padding: 0 3px; }
+  .week-grid { grid-template-columns: 1fr; }
+  .week-col { min-height: auto; border-right: none; border-bottom: 1px solid rgba(124,58,237,0.08); }
+  .list-match { flex-wrap: wrap; }
+  .lm-left { min-width: auto; }
+  .lm-tournament { min-width: auto; text-align: left; width: 100%; }
 }
 </style>
