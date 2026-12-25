@@ -13,6 +13,9 @@ import { LiquipediaService } from './liquipedia.service';
 import { HltvService } from './hltv.service';
 import { PlayersService } from './players.service';
 import { StatsEnrichmentService } from './stats-enrichment.service';
+import { CitoStatsService } from './cito-stats.service';
+import { RiotLolStatsService } from './riot-lol-stats.service';
+import { OpenDotaStatsService } from './opendota-stats.service';
 
 // Manual sync/migration triggers hit third-party APIs (PandaScore quota, Liquipedia
 // rate limits) and write to the database — never callable anonymously.
@@ -38,6 +41,9 @@ export class ChampionshipsController {
     private readonly hltvService: HltvService,
     private readonly playersService: PlayersService,
     private readonly statsEnrichmentService: StatsEnrichmentService,
+    private readonly citoStatsService: CitoStatsService,
+    private readonly riotLolStatsService: RiotLolStatsService,
+    private readonly openDotaStatsService: OpenDotaStatsService,
   ) {}
 
   @Get('tournaments')
@@ -363,6 +369,27 @@ export class ChampionshipsController {
   async syncStatsNow(@Query('key') key: string) {
     if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
     const stats = await this.statsEnrichmentService.enrichAll();
+    return { success: true, ...stats };
+  }
+
+  @Get('players/stats/cito-sync')
+  async syncCitoStats(@Query('key') key: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.citoStatsService.enrichAll();
+    return { success: true, ...stats };
+  }
+
+  @Get('players/stats/riot-sync')
+  async syncRiotStats(@Query('key') key: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.riotLolStatsService.enrichAll();
+    return { success: true, ...stats };
+  }
+
+  @Get('players/stats/opendota-sync')
+  async syncOpenDotaStats(@Query('key') key: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.openDotaStatsService.enrichAll();
     return { success: true, ...stats };
   }
 

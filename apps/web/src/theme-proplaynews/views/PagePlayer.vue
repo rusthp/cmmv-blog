@@ -95,6 +95,33 @@
                 <span class="stat-num">{{ latestStats.headshotPct }}%</span>
                 <span class="stat-lbl">HS%</span>
               </div>
+              <div class="stat-box" v-if="latestStats.kda">
+                <span class="stat-num">{{ latestStats.kda }}</span>
+                <span class="stat-lbl">KDA</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.csPerMin">
+                <span class="stat-num">{{ latestStats.csPerMin }}</span>
+                <span class="stat-lbl">CS/min</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.goldPerMin">
+                <span class="stat-num">{{ latestStats.goldPerMin }}</span>
+                <span class="stat-lbl">GPM</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.dmgPerMin">
+                <span class="stat-num">{{ latestStats.dmgPerMin }}</span>
+                <span class="stat-lbl">DPM</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.visionScore">
+                <span class="stat-num">{{ latestStats.visionScore }}</span>
+                <span class="stat-lbl">Vision</span>
+              </div>
+              <div class="stat-box" v-if="latestStats.killParticipation">
+                <span class="stat-num">{{ Math.round(latestStats.killParticipation * 100) }}%</span>
+                <span class="stat-lbl">KP%</span>
+              </div>
+            </div>
+            <div v-if="latestStats.dataSource && latestStats.dataSource !== 'derived'" class="stats-source">
+              Fonte: {{ sourceLabel(latestStats.dataSource) }}
             </div>
           </div>
           <div v-else class="card card-empty">
@@ -186,7 +213,15 @@ const history = ref<any[]>([]);
 const stats = ref<any[]>([]);
 const loading = ref(true);
 
-const latestStats = computed(() => stats.value[0] || null);
+const latestStats = computed(() => {
+  if (!stats.value || stats.value.length === 0) return null;
+  const priority = ['cito', 'riot', 'opendota', 'derived'];
+  for (const source of priority) {
+    const found = stats.value.find((s: any) => s.dataSource === source && s.period === 'all_time');
+    if (found) return found;
+  }
+  return stats.value[0];
+});
 
 const winRateClass = computed(() => {
   const wr = latestStats.value?.winRate || 0;
@@ -284,6 +319,13 @@ function eventLabel(t: string): string {
 
 function formatAge(birthday: string): number {
   return Math.floor((Date.now() - new Date(birthday).getTime()) / (365.25 * 86400000));
+}
+
+function sourceLabel(source: string): string {
+  const m: Record<string, string> = {
+    cito: 'Cito', riot: 'Riot Games', opendota: 'OpenDota', steam: 'Steam', faceit: 'FACEIT',
+  };
+  return m[source] || source;
 }
 
 function formatDate(d: string): string {
@@ -386,6 +428,7 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 .wr-high { color: #4ade80; }
 .wr-mid { color: #fbbf24; }
 .wr-low { color: #f87171; }
+.stats-source { margin-top: 0.5rem; font-size: 0.6rem; color: #475569; text-align: right; }
 
 .timeline { display: flex; flex-direction: column; padding-left: 0.75rem; }
 .timeline-item {

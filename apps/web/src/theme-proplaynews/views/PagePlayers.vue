@@ -3,7 +3,7 @@
     <!-- Page Header -->
     <div class="page-header">
       <h1 class="page-title">Ranking de Jogadores</h1>
-      <p class="page-subtitle">Os melhores jogadores de e-Sports do mundo. Estatisticas atualizadas via PandaScore.</p>
+      <p class="page-subtitle">Os melhores jogadores profissionais de esports do mundo.</p>
     </div>
 
     <!-- Filters -->
