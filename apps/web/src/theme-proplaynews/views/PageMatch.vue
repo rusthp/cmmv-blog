@@ -147,9 +147,9 @@
         </div>
 
         <!-- Stream Card -->
-        <div class="info-card" v-if="match.streamUrl">
+        <div class="info-card" v-if="safeStreamUrl">
           <div class="card-title">TRANSMISSAO</div>
-          <a :href="match.streamUrl" target="_blank" rel="noopener noreferrer" class="stream-link">
+          <a :href="safeStreamUrl" target="_blank" rel="noopener noreferrer" class="stream-link">
             <span class="stream-icon">▶</span>
             Assistir ao vivo
           </a>
@@ -190,11 +190,20 @@ useHead(computed(() => {
   };
 }));
 
+const safeStreamUrl = computed(() => {
+  const url = match.value?.streamUrl;
+  if (!url) return '';
+  try { const u = new URL(url); return (u.protocol === 'https:' || u.protocol === 'http:') ? url : ''; }
+  catch { return ''; }
+});
+
 async function load() {
   loading.value = true;
   try {
+    const id = matchId.value;
+    if (!/^[a-f0-9-]{8,36}$/i.test(id)) { match.value = null; return; }
     const base = isSSR ? `${apiBase}/esports` : '/api/esports';
-    const res = await fetch(`${base}/matches/${matchId.value}`);
+    const res = await fetch(`${base}/matches/${encodeURIComponent(id)}`);
     if (!res.ok) { match.value = null; return; }
     const json = await res.json();
     match.value = json.result || json;
