@@ -16,6 +16,7 @@ import { StatsEnrichmentService } from './stats-enrichment.service';
 import { CitoStatsService } from './cito-stats.service';
 import { RiotLolStatsService } from './riot-lol-stats.service';
 import { OpenDotaStatsService } from './opendota-stats.service';
+import { VlrStatsService } from './vlr-stats.service';
 
 // Manual sync/migration triggers hit third-party APIs (PandaScore quota, Liquipedia
 // rate limits) and write to the database — never callable anonymously.
@@ -44,6 +45,7 @@ export class ChampionshipsController {
     private readonly citoStatsService: CitoStatsService,
     private readonly riotLolStatsService: RiotLolStatsService,
     private readonly openDotaStatsService: OpenDotaStatsService,
+    private readonly vlrStatsService: VlrStatsService,
   ) {}
 
   @Get('tournaments')
@@ -390,6 +392,13 @@ export class ChampionshipsController {
   async syncOpenDotaStats(@Query('key') key: string) {
     if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
     const stats = await this.openDotaStatsService.enrichAll();
+    return { success: true, ...stats };
+  }
+
+  @Get('players/stats/vlr-sync')
+  async syncVlrStats(@Query('key') key: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.vlrStatsService.enrichAll();
     return { success: true, ...stats };
   }
 

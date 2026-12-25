@@ -233,7 +233,7 @@ const loading = ref(true);
 
 const latestStats = computed(() => {
   if (!stats.value || stats.value.length === 0) return null;
-  const priority = ['cito', 'riot', 'opendota', 'derived'];
+  const priority = ['cito', 'riot', 'opendota', 'vlr', 'derived'];
   const periods = ['all_time', 'current_season'];
   for (const source of priority) {
     for (const period of periods) {
