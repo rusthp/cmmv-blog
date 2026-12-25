@@ -252,37 +252,54 @@ export class PlayersService {
     async getPlayers(filters: {
         game?: string; role?: string; status?: string;
         region?: string; search?: string; limit?: number; offset?: number;
-    } = {}): Promise<{ data: any[]; total: number }> {
+    } = {}): Promise<{ data: any[]; total: number; page: number; totalPages: number; limit: number }> {
         const entity = this.getEntity('EsportsPlayersEntity');
-        if (!entity) return { data: [], total: 0 };
+        if (!entity) return { data: [], total: 0, page: 1, totalPages: 0, limit: 30 };
 
-        const queries: any = {
-            limit: String(filters.limit || 50),
-            offset: String(filters.offset || 0),
-            sortBy: 'nickname',
-            sort: 'ASC',
-            active: true,
-        };
+        const limit = Math.min(Math.max(filters.limit || 30, 1), 100);
+        const offset = Math.max(filters.offset || 0, 0);
+        const page = Math.floor(offset / limit) + 1;
 
-        if (filters.game && filters.game !== 'all') queries.game = filters.game;
-        if (filters.role && filters.role !== 'all') queries.role = filters.role;
-        if (filters.status && filters.status !== 'all') queries.status = filters.status;
-        if (filters.region) queries.region = filters.region;
-
-        const results = await Repository.findAll(entity, queries);
-        let data = results?.data || [];
+        const where: any = { active: true };
+        if (filters.game && filters.game !== 'all') where.game = filters.game;
+        if (filters.role && filters.role !== 'all') where.role = filters.role;
+        if (filters.status && filters.status !== 'all') where.status = filters.status;
+        if (filters.region) where.region = filters.region;
 
         if (filters.search) {
+            const countQueries: any = { ...where, limit: '99999', offset: '0', sortBy: 'nickname', sort: 'ASC' };
+            const allResults = await Repository.findAll(entity, countQueries);
+            const allData = allResults?.data || [];
             const q = filters.search.toLowerCase();
-            data = data.filter((p: any) =>
+            const filtered = allData.filter((p: any) =>
                 (p.nickname || '').toLowerCase().includes(q) ||
                 (p.firstName || '').toLowerCase().includes(q) ||
                 (p.lastName || '').toLowerCase().includes(q) ||
                 (p.currentTeamName || '').toLowerCase().includes(q)
             );
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / limit));
+            const data = filtered.slice(offset, offset + limit);
+            return { data, total, page, totalPages, limit };
         }
 
-        return { data, total: data.length };
+        const countQueries: any = { ...where, limit: '99999', offset: '0' };
+        const countResults = await Repository.findAll(entity, countQueries);
+        const total = countResults?.data?.length || 0;
+
+        const queries: any = {
+            ...where,
+            limit: String(limit),
+            offset: String(offset),
+            sortBy: 'nickname',
+            sort: 'ASC',
+        };
+
+        const results = await Repository.findAll(entity, queries);
+        const data = results?.data || [];
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+
+        return { data, total, page, totalPages, limit };
     }
 
     async getPlayerBySlug(slug: string): Promise<any | null> {

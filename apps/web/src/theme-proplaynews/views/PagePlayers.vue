@@ -86,7 +86,7 @@
             <tr v-for="(p, idx) in players" :key="p.id" class="player-row"
               @click="goToPlayer(p.slug)">
               <td class="col-rank">
-                <span class="rank-num" :class="{ 'rank-gold': idx === 0, 'rank-sky': idx > 0 }">{{ idx + 1 }}</span>
+                <span class="rank-num" :class="{ 'rank-gold': rankOffset + idx === 0, 'rank-sky': rankOffset + idx > 0 }">{{ rankOffset + idx + 1 }}</span>
               </td>
               <td class="col-avatar">
                 <div class="avatar-wrap">
@@ -124,37 +124,23 @@
       </div>
 
       <!-- Pagination -->
-      <div class="pagination">
-        <button v-for="pg in totalPages" :key="pg" class="page-btn"
-          :class="{ active: currentPage === pg }" @click="currentPage = pg; loadPlayers()">
-          {{ pg }}
+      <div v-if="totalPages > 1" class="pagination">
+        <button class="page-btn page-nav" :disabled="currentPage <= 1" @click="goToPage(currentPage - 1)">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <template v-for="pg in paginationRange" :key="pg">
+          <span v-if="pg === '...'" class="page-ellipsis">...</span>
+          <button v-else class="page-btn" :class="{ active: currentPage === pg }" @click="goToPage(pg)">
+            {{ pg }}
+          </button>
+        </template>
+        <button class="page-btn page-nav" :disabled="currentPage >= totalPages" @click="goToPage(currentPage + 1)">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-    </div>
-
-    <!-- Top por Funcao -->
-    <div v-if="!loading && topByRole.length > 0" class="top-roles-section">
-      <h2 class="section-title">Top por Funcao</h2>
-      <div class="roles-grid">
-        <div v-for="role in topByRole" :key="role.name" class="role-card">
-          <div class="role-header">
-            <span class="role-name">{{ role.label }}</span>
-          </div>
-          <div class="role-players">
-            <a v-for="(rp, ri) in role.players" :key="rp.id" :href="'/jogador/' + rp.slug" class="role-player-row">
-              <span class="rp-rank" :class="{ gold: ri === 0 }">{{ ri + 1 }}</span>
-              <div class="rp-avatar">
-                <img v-if="rp.imageUrl" :src="rp.imageUrl" :alt="rp.nickname" loading="lazy" @error="rp.imageUrl = ''" />
-                <span v-else class="rp-initials">{{ getInitials(rp.nickname) }}</span>
-              </div>
-              <div class="rp-info">
-                <span class="rp-nick">{{ rp.nickname }}</span>
-                <span class="rp-team">{{ rp.currentTeamName || 'Free Agent' }}</span>
-              </div>
-              <span class="rp-stat">--</span>
-            </a>
-          </div>
-        </div>
+      <div class="results-info">
+        <span>{{ totalResults }} jogadores encontrados</span>
+        <span v-if="totalPages > 1"> — pagina {{ currentPage }} de {{ totalPages }}</span>
       </div>
     </div>
 
@@ -167,6 +153,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onServerPrefetch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useHead } from '@unhead/vue';
 
 const isSSR = import.meta.env.SSR;
@@ -201,48 +188,18 @@ const regionOptions = [
   { label: 'Oceania', value: 'oceania' },
 ];
 
-const ROLE_MAP: Record<string, { name: string; label: string }[]> = {
-  csgo: [
-    { name: 'awper', label: 'AWPer' },
-    { name: 'rifler', label: 'Rifler' },
-    { name: 'entry', label: 'Entry' },
-    { name: 'igl', label: 'IGL' },
-  ],
-  valorant: [
-    { name: 'duelist', label: 'Duelist' },
-    { name: 'controller', label: 'Controller' },
-    { name: 'sentinel', label: 'Sentinel' },
-    { name: 'initiator', label: 'Initiator' },
-  ],
-  lol: [
-    { name: 'top', label: 'Top' },
-    { name: 'jungle', label: 'Jungle' },
-    { name: 'mid', label: 'Mid' },
-    { name: 'adc', label: 'ADC' },
-  ],
-  dota2: [
-    { name: 'carry', label: 'Carry' },
-    { name: 'mid', label: 'Mid' },
-    { name: 'offlane', label: 'Offlane' },
-    { name: 'hard_support', label: 'Hard Support' },
-  ],
-  r6siege: [
-    { name: 'entry', label: 'Entry' },
-    { name: 'support', label: 'Support' },
-    { name: 'flex', label: 'Flex' },
-    { name: 'igl', label: 'IGL' },
-  ],
-};
+const route = useRoute();
 
-const activeGame = ref('csgo');
-const activeRole = ref('all');
-const activeRegion = ref('');
-const searchQuery = ref('');
+const activeGame = ref((route.query.game as string) || 'csgo');
+const activeRole = ref((route.query.role as string) || 'all');
+const activeRegion = ref((route.query.region as string) || '');
+const searchQuery = ref((route.query.search as string) || '');
 const players = ref<any[]>([]);
-const allPlayers = ref<any[]>([]);
 const loading = ref(true);
-const currentPage = ref(1);
-const perPage = 25;
+const currentPage = ref(parseInt(route.query.page as string) || 1);
+const perPage = 30;
+const totalResults = ref(0);
+const totalPages = ref(1);
 const showRoleMenu = ref(false);
 const showRegionMenu = ref(false);
 
@@ -257,20 +214,43 @@ const roleTabs = computed(() => {
   return roles[activeGame.value] || ['all'];
 });
 
-const totalPages = computed(() => Math.max(1, Math.ceil(players.value.length / perPage)));
+const rankOffset = computed(() => (currentPage.value - 1) * perPage);
 
-const topByRole = computed(() => {
-  const roles = ROLE_MAP[activeGame.value] || [];
-  return roles.map(r => {
-    const filtered = allPlayers.value.filter(p => p.role === r.name).slice(0, 3);
-    return { ...r, players: filtered };
-  }).filter(r => r.players.length > 0);
+const paginationRange = computed(() => {
+  const total = totalPages.value;
+  const current = currentPage.value;
+  const pages: (number | string)[] = [];
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    if (current > 3) pages.push('...');
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (current < total - 2) pages.push('...');
+    pages.push(total);
+  }
+  return pages;
 });
 
 let debounceTimer: any = null;
 function debouncedSearch() {
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => { currentPage.value = 1; loadPlayers(); }, 300);
+}
+
+function updateUrl() {
+  if (isSSR) return;
+  const params = new URLSearchParams();
+  if (activeGame.value !== 'csgo') params.set('game', activeGame.value);
+  if (activeRole.value !== 'all') params.set('role', activeRole.value);
+  if (activeRegion.value) params.set('region', activeRegion.value);
+  if (searchQuery.value) params.set('search', searchQuery.value);
+  if (currentPage.value > 1) params.set('page', String(currentPage.value));
+  const qs = params.toString();
+  const newUrl = '/jogadores' + (qs ? '?' + qs : '');
+  window.history.replaceState({}, '', newUrl);
 }
 
 async function loadPlayers() {
@@ -281,8 +261,8 @@ async function loadPlayers() {
     if (activeRole.value !== 'all') params.set('role', activeRole.value);
     if (activeRegion.value) params.set('region', activeRegion.value);
     if (searchQuery.value) params.set('search', searchQuery.value);
-    params.set('limit', '200');
-    params.set('offset', '0');
+    params.set('limit', String(perPage));
+    params.set('page', String(currentPage.value));
 
     const url = isSSR
       ? `${apiBase}/esports/players?${params}`
@@ -290,14 +270,24 @@ async function loadPlayers() {
     const res = await fetch(url);
     const json = await res.json();
     const result = json.result || json;
-    allPlayers.value = result.data || [];
-    players.value = allPlayers.value;
+    players.value = result.data || [];
+    totalResults.value = result.total || 0;
+    totalPages.value = result.totalPages || 1;
+    updateUrl();
   } catch {
     players.value = [];
-    allPlayers.value = [];
+    totalResults.value = 0;
+    totalPages.value = 1;
   } finally {
     loading.value = false;
   }
+}
+
+function goToPage(pg: number | string) {
+  if (typeof pg !== 'number') return;
+  currentPage.value = pg;
+  loadPlayers();
+  if (!isSSR) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function goToPlayer(slug: string) {
@@ -433,47 +423,18 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); });
 .stat-rating { font-weight: 700; color: #ffcc00; }
 
 /* Pagination */
-.pagination { display: flex; gap: 0.25rem; justify-content: center; padding: 1.25rem 0; }
+.pagination { display: flex; gap: 0.25rem; justify-content: center; padding: 1.25rem 0 0.5rem; align-items: center; }
 .page-btn {
   width: 32px; height: 32px; border-radius: 4px; border: 1px solid rgba(124,58,237,0.2);
   background: rgba(124,58,237,0.08); color: #87ceeb; font-size: 0.75rem; font-weight: 600;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
 }
-.page-btn:hover { border-color: rgba(124,58,237,0.4); color: #fff; }
+.page-btn:hover:not(:disabled) { border-color: rgba(124,58,237,0.4); color: #fff; }
+.page-btn:disabled { opacity: 0.3; cursor: default; }
 .page-btn.active { background: #ffcc00; color: #333; border-color: #ffcc00; font-weight: 700; }
-
-/* Top por Funcao */
-.top-roles-section { margin-top: 2rem; }
-.section-title { font-size: 0.875rem; font-weight: 700; color: #fff; margin: 0 0 0.75rem; }
-.roles-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
-.role-card {
-  background: rgba(124,58,237,0.12); border-radius: 6px; overflow: hidden;
-  border: 1px solid rgba(124,58,237,0.2);
-}
-.role-header {
-  padding: 0.625rem 0.875rem; border-bottom: 1px solid rgba(124,58,237,0.2);
-  background: rgba(124,58,237,0.06);
-}
-.role-name { font-size: 0.75rem; font-weight: 700; color: #ffcc00; text-transform: capitalize; }
-.role-players { padding: 0.375rem 0; }
-.role-player-row {
-  display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.875rem;
-  text-decoration: none; transition: background 0.15s;
-}
-.role-player-row:hover { background: rgba(124,58,237,0.08); }
-.rp-rank { font-size: 0.6875rem; font-weight: 700; color: #87ceeb; width: 16px; text-align: center; }
-.rp-rank.gold { color: #ffcc00; }
-.rp-avatar {
-  width: 28px; height: 28px; border-radius: 50%; overflow: hidden;
-  background: rgba(124,58,237,0.08); display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-.rp-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.rp-initials { font-size: 0.5625rem; font-weight: 800; color: #9ca3af; }
-.rp-info { flex: 1; min-width: 0; }
-.rp-nick { display: block; font-size: 0.6875rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp-team { display: block; font-size: 0.5625rem; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp-stat { font-size: 0.6875rem; font-weight: 700; color: #9ca3af; flex-shrink: 0; }
+.page-nav { width: 36px; }
+.page-ellipsis { color: #9ca3af; font-size: 0.75rem; padding: 0 0.25rem; }
+.results-info { text-align: center; padding: 0.25rem 0 0.75rem; font-size: 0.6875rem; color: #9ca3af; }
 
 /* Ad slot */
 .ad-slot { display: flex; align-items: center; justify-content: center; padding: 1.25rem 0; margin-top: 1.5rem; }
@@ -498,13 +459,11 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); });
 .empty-state p { color: #9ca3af; font-size: 0.8125rem; }
 
 @media (max-width: 900px) {
-  .roles-grid { grid-template-columns: repeat(2, 1fr); }
   .col-stat:not(.col-rating) { display: none; }
   .rankings-table th.col-stat:not(.col-rating) { display: none; }
 }
 @media (max-width: 640px) {
   .page-title { font-size: 1.25rem; }
-  .roles-grid { grid-template-columns: 1fr; }
   .filters-bar { gap: 0.4rem; }
   .search-box { margin-left: 0; width: 100%; }
   .search-input { width: 100%; }

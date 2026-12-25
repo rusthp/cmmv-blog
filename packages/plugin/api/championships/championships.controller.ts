@@ -328,11 +328,18 @@ export class ChampionshipsController {
     @Query('search') search?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
+    @Query('page') page?: string,
   ) {
+    const parsedLimit = Math.min(Math.max(parseInt(limit || '30'), 1), 100);
+    let parsedOffset = parseInt(offset || '0');
+    if (page) {
+      const p = Math.max(parseInt(page) || 1, 1);
+      parsedOffset = (p - 1) * parsedLimit;
+    }
     return await this.playersService.getPlayers({
       game, role, status, region, search,
-      limit: parseInt(limit || '50'),
-      offset: parseInt(offset || '0'),
+      limit: parsedLimit,
+      offset: parsedOffset,
     });
   }
 
