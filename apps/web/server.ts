@@ -396,9 +396,23 @@ async function bootstrap() {
         }
 
         if (url.startsWith('/api/')) {
-            const apiUrl = env.VITE_API_URL || 'http://localhost:5000';
             const backendPath = url.replace(/^\/api/, '');
+            const ALLOWED_PREFIXES = [
+                '/esports/', '/blog/', '/settings', '/whitelabel/',
+                '/post/', '/posts', '/categories', '/tags',
+                '/pages', '/authors', '/search',
+            ];
+            const decoded = decodeURIComponent(backendPath).split('?')[0];
+            if (!ALLOWED_PREFIXES.some(p => decoded === p.replace(/\/$/, '') || decoded.startsWith(p))) {
+                res.statusCode = 404;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Not found' }));
+                return;
+            }
+
+            const apiUrl = env.VITE_API_URL || 'http://localhost:5000';
             const proxyUrl = `${apiUrl}${backendPath}`;
+            const MAX_BODY = 64 * 1024;
 
             try {
                 const controller = new AbortController();
@@ -417,10 +431,16 @@ async function bootstrap() {
 
                 let body: string | undefined;
                 if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
-                    body = await new Promise<string>((resolve) => {
+                    body = await new Promise<string>((resolve, reject) => {
                         let data = '';
-                        req.on('data', (chunk: Buffer) => { data += chunk.toString(); });
+                        let bytes = 0;
+                        req.on('data', (chunk: Buffer) => {
+                            bytes += chunk.length;
+                            if (bytes > MAX_BODY) { req.destroy(); reject(new Error('Body too large')); return; }
+                            data += chunk.toString();
+                        });
                         req.on('end', () => resolve(data));
+                        req.on('error', reject);
                     });
                 }
 
@@ -429,11 +449,21 @@ async function bootstrap() {
                     headers,
                     body,
                     signal: controller.signal,
+                    redirect: 'manual',
                 });
                 clearTimeout(timer);
 
+                if (apiResponse.status >= 300 && apiResponse.status < 400) {
+                    res.statusCode = apiResponse.status;
+                    const loc = apiResponse.headers.get('location');
+                    if (loc) res.setHeader('Location', loc);
+                    res.end();
+                    return;
+                }
+
                 const contentType = apiResponse.headers.get('content-type') || 'application/json';
                 res.setHeader('Content-Type', contentType);
+                res.setHeader('X-Content-Type-Options', 'nosniff');
                 res.setHeader('Cache-Control', apiResponse.headers.get('cache-control') || 'no-cache');
                 res.statusCode = apiResponse.status;
                 res.end(await apiResponse.text());
