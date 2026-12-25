@@ -584,6 +584,8 @@ async function bootstrap() {
             const viteHandled = ['.ts', '.tsx', '.vue', '.mts', '.js', '.mjs'];
             if (!isDev || !viteHandled.includes(urlExt)) {
                 const srcPath = path.resolve(process.cwd(), '.' + cleanUrl);
+                const srcRoot = path.resolve(process.cwd(), 'src') + path.sep;
+                if (!srcPath.startsWith(srcRoot)) { res.statusCode = 404; res.end(); return; }
                 const hasVersionQuery = /[?&]v=/.test(url);
                 const served = await serveStaticFile(req, res, srcPath, hasVersionQuery);
                 if (served) return;
@@ -665,8 +667,11 @@ async function bootstrap() {
                 if (url.startsWith('/post/')) {
                     const ogImgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/);
                     if (ogImgMatch?.[1]) {
-                        const preloadTag = `<link rel="preload" as="image" href="${ogImgMatch[1]}" fetchpriority="high">`;
-                        html = html.replace('</head>', `${preloadTag}\n</head>`);
+                        const safeHref = ogImgMatch[1].replace(/[<>"]/g, '');
+                        if (/^https?:\/\//.test(safeHref)) {
+                            const preloadTag = `<link rel="preload" as="image" href="${safeHref}" fetchpriority="high">`;
+                            html = html.replace('</head>', () => `${preloadTag}\n</head>`);
+                        }
                     }
                 }
 
