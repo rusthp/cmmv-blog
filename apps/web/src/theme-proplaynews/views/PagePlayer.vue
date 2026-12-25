@@ -129,6 +129,22 @@
             <p class="empty-msg">Estatisticas ainda nao disponiveis para este jogador.</p>
           </div>
 
+          <!-- Top Heroes / Agents -->
+          <div v-if="topHeroes.length > 0" class="card">
+            <h2 class="card-title">{{ player.game === 'dota2' ? 'Herois Mais Jogados' : player.game === 'valorant' ? 'Agentes Favoritos' : 'Campeoes Favoritos' }}</h2>
+            <div class="heroes-list">
+              <div v-for="h in topHeroes" :key="h.heroId" class="hero-row">
+                <img :src="heroIconUrl(h.heroId)" :alt="heroName(h.heroId)" class="hero-icon" @error="($event.target as HTMLImageElement).style.display='none'" />
+                <span class="hero-name">{{ heroName(h.heroId) }}</span>
+                <span class="hero-games">{{ h.games }} jogos</span>
+                <div class="hero-wr-bar">
+                  <div class="hero-wr-fill" :style="{ width: h.winRate + '%' }" :class="h.winRate >= 50 ? 'wr-pos' : 'wr-neg'"></div>
+                </div>
+                <span class="hero-wr-pct" :class="h.winRate >= 50 ? 'wr-pos-txt' : 'wr-neg-txt'">{{ h.winRate }}%</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Team History -->
           <div v-if="history.length > 0" class="card">
             <h2 class="card-title">Historico de Times</h2>
@@ -222,6 +238,46 @@ const latestStats = computed(() => {
   }
   return stats.value[0];
 });
+
+const topHeroes = computed(() => {
+  if (!latestStats.value?.agentStatsJson) return [];
+  try {
+    const parsed = typeof latestStats.value.agentStatsJson === 'string'
+      ? JSON.parse(latestStats.value.agentStatsJson) : latestStats.value.agentStatsJson;
+    return Array.isArray(parsed) ? parsed.filter((h: any) => h.games > 0) : [];
+  } catch { return []; }
+});
+
+const DOTA2_HEROES: Record<number, string> = {
+  1:'Anti-Mage',2:'Axe',3:'Bane',4:'Bloodseeker',5:'Crystal Maiden',6:'Drow Ranger',7:'Earthshaker',
+  8:'Juggernaut',9:'Mirana',10:'Morphling',11:'Shadow Fiend',12:'Phantom Lancer',13:'Puck',14:'Pudge',
+  15:'Razor',16:'Sand King',17:'Storm Spirit',18:'Sven',19:'Tiny',20:'Vengeful Spirit',21:'Windranger',
+  22:'Zeus',23:'Kunkka',25:'Lina',26:'Lion',27:'Shadow Shaman',28:'Slardar',29:'Tidehunter',
+  30:'Witch Doctor',31:'Lich',32:'Riki',33:'Enigma',34:'Tinker',35:'Sniper',36:'Necrophos',
+  37:'Warlock',38:'Beastmaster',39:'Queen of Pain',40:'Venomancer',41:'Faceless Void',
+  42:'Wraith King',43:'Death Prophet',44:'Phantom Assassin',45:'Pugna',46:'Templar Assassin',
+  47:'Viper',48:'Luna',49:'Dragon Knight',50:'Dazzle',51:'Clockwerk',52:'Leshrac',
+  53:"Nature's Prophet",54:'Lifestealer',55:'Dark Seer',56:'Clinkz',57:'Omniknight',58:'Enchantress',
+  59:'Huskar',60:'Night Stalker',61:'Broodmother',62:'Bounty Hunter',63:'Weaver',64:'Jakiro',
+  65:'Batrider',66:'Chen',67:'Spectre',68:'Ancient Apparition',69:'Doom',70:'Ursa',
+  71:'Spirit Breaker',72:'Gyrocopter',73:'Alchemist',74:'Invoker',75:'Silencer',
+  76:'Outworld Destroyer',77:'Lycan',78:'Brewmaster',79:'Shadow Demon',80:'Lone Druid',
+  81:'Chaos Knight',82:'Meepo',84:'Ogre Magi',85:'Undying',86:'Rubick',87:'Disruptor',
+  88:'Nyx Assassin',89:'Naga Siren',90:'Keeper of the Light',91:'Io',92:'Visage',
+  93:'Slark',94:'Medusa',95:'Troll Warlord',96:'Centaur Warrunner',97:'Magnus',
+  98:'Timbersaw',99:'Bristleback',100:'Tusk',101:'Skywrath Mage',102:'Abaddon',
+  103:'Elder Titan',104:'Legion Commander',105:'Techies',106:'Ember Spirit',
+  107:'Earth Spirit',108:'Underlord',109:'Terrorblade',110:'Phoenix',111:'Oracle',
+  112:'Winter Wyvern',113:'Arc Warden',114:'Monkey King',119:'Dark Willow',120:'Pangolier',
+  121:'Grimstroke',123:'Hoodwink',126:'Void Spirit',128:'Snapfire',129:'Mars',
+  131:'Ringmaster',135:'Dawnbreaker',136:'Marci',137:'Primal Beast',138:'Muerta',
+};
+
+function heroName(id: number): string { return DOTA2_HEROES[id] || `Hero #${id}`; }
+function heroIconUrl(id: number): string {
+  const name = (DOTA2_HEROES[id] || '').toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
+  return name ? `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${name}.png` : '';
+}
 
 const winRateClass = computed(() => {
   const wr = latestStats.value?.winRate || 0;
@@ -429,6 +485,22 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 .wr-mid { color: #fbbf24; }
 .wr-low { color: #f87171; }
 .stats-source { margin-top: 0.5rem; font-size: 0.6rem; color: #475569; text-align: right; }
+
+.heroes-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.hero-row {
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem;
+  border-radius: 6px; background: rgba(255,255,255,0.02);
+}
+.hero-icon { width: 32px; height: 18px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
+.hero-name { font-size: 0.8rem; font-weight: 600; color: #e2e8f0; min-width: 120px; }
+.hero-games { font-size: 0.7rem; color: #64748b; min-width: 60px; text-align: right; }
+.hero-wr-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.05); overflow: hidden; min-width: 60px; }
+.hero-wr-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.wr-pos { background: #4ade80; }
+.wr-neg { background: #f87171; }
+.hero-wr-pct { font-size: 0.7rem; font-weight: 700; min-width: 36px; text-align: right; }
+.wr-pos-txt { color: #4ade80; }
+.wr-neg-txt { color: #f87171; }
 
 .timeline { display: flex; flex-direction: column; padding-left: 0.75rem; }
 .timeline-item {

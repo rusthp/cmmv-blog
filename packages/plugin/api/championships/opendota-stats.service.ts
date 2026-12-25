@@ -129,6 +129,7 @@ export class OpenDotaStatsService {
             const assists = findTotal('assists');
             const gpm = findTotal('gold_per_min');
             const heroDmg = findTotal('hero_damage');
+            const duration = findTotal('duration');
 
             if (kills && deaths && assists) {
                 data.totalKills = kills.sum;
@@ -142,8 +143,9 @@ export class OpenDotaStatsService {
                 data.goldPerMin = Math.round((gpm.sum / gpm.n) * 10) / 10;
             }
 
-            if (heroDmg && heroDmg.n > 0) {
-                data.dmgPerMin = Math.round((heroDmg.sum / heroDmg.n) * 10) / 10;
+            if (heroDmg && duration && duration.sum > 0) {
+                const totalMinutes = duration.sum / 60;
+                data.dmgPerMin = Math.round((heroDmg.sum / totalMinutes) * 10) / 10;
             }
         }
 
