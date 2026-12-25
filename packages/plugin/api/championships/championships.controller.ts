@@ -120,13 +120,8 @@ export class ChampionshipsController {
     const team = await this.service.getTeamBySlug(slug);
     if (!team) return { error: 'Not found' };
 
-    const roster = await this.playersService.getPlayers({
-      game: (team as any).game,
-      limit: 50,
-    });
-    const teamPlayers = (roster.data || []).filter((p: any) =>
-      p.currentTeamExternalId === (team as any).externalId ||
-      (p.currentTeamName || '').toLowerCase() === ((team as any).name || '').toLowerCase()
+    const teamPlayers = await this.service.getTeamRoster(
+      (team as any).externalId, (team as any).name, (team as any).game,
     );
 
     const matches = await this.service.getTeamMatches((team as any).externalId, (team as any).name, 20);

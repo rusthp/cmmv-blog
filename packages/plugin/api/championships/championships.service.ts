@@ -475,6 +475,20 @@ export class ChampionshipsService {
     return await Repository.findOne(EsportsTeamEntity, { slug });
   }
 
+  async getTeamRoster(teamExternalId: string, teamName: string, game: string): Promise<any[]> {
+    const { EsportsPlayersEntity } = this.getEntities();
+    if (!EsportsPlayersEntity) return [];
+
+    const byId = await Repository.findAll(EsportsPlayersEntity, {
+      currentTeamExternalId: teamExternalId,
+      limit: '100',
+      sortBy: 'nickname',
+      sort: 'ASC',
+    });
+
+    return byId?.data || [];
+  }
+
   async getTeamMatches(teamExternalId: string, teamName: string, limit = 20): Promise<any[]> {
     const { EsportsMatchEntity } = this.getEntities();
     if (!EsportsMatchEntity) return [];
