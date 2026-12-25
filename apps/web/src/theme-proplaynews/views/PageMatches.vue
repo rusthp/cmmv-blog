@@ -70,7 +70,7 @@
               <div class="cal-badges" v-if="cell.matches.length > 0">
                 <template v-for="(count, game) in cell.gameCounts" :key="game">
                   <span class="cal-badge" :class="'badge-' + game">
-                    <span class="badge-icon">{{ gameIcon(game as string) }}</span>
+                    <span class="gi" v-html="gameIconSvg(game as string)"></span>
                     {{ count }}
                   </span>
                 </template>
@@ -220,10 +220,49 @@
       </aside>
     </div>
 
+    <!-- Day Detail Panel -->
+    <div v-if="selectedDay && selectedDayMatches.length > 0" class="day-detail-panel">
+      <div class="day-detail-header">
+        <span class="day-detail-title">{{ formatSelectedDay }}</span>
+        <span class="day-detail-count">{{ selectedDayMatches.length }} partida{{ selectedDayMatches.length > 1 ? 's' : '' }}</span>
+        <button class="day-detail-close" @click="selectedDay = null">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="day-detail-list">
+        <div v-for="m in selectedDayMatches" :key="m.id" class="day-match" :class="{ 'dm-live': m.status === 'running' }">
+          <div class="dm-meta">
+            <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
+            <span class="dm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
+            <span class="dm-tournament" v-if="m.tournamentName || m.serieName">{{ m.tournamentName || m.serieName }}</span>
+            <span class="dm-time" v-if="m.status === 'running'">
+              <span class="live-dot-sm"></span> AO VIVO
+            </span>
+            <span class="dm-time" v-else>{{ formatTime(m.scheduledAt || m.startedAt) }}</span>
+          </div>
+          <div class="dm-teams">
+            <div class="dm-team">
+              <img v-if="m.team1Logo" :src="m.team1Logo" class="dm-logo" loading="lazy" @error="m.team1Logo = ''" />
+              <span class="dm-name" :class="{ 'dm-winner': isWinner(m, 1), 'dm-loser': isLoser(m, 1) }">{{ m.team1Name || 'TBD' }}</span>
+            </div>
+            <div class="dm-score-wrap">
+              <span class="dm-score" :class="{ 'sc-win': m.team1Score > m.team2Score }">{{ m.team1Score ?? '-' }}</span>
+              <span class="dm-score-sep">:</span>
+              <span class="dm-score" :class="{ 'sc-win': m.team2Score > m.team1Score }">{{ m.team2Score ?? '-' }}</span>
+            </div>
+            <div class="dm-team dm-team-right">
+              <span class="dm-name" :class="{ 'dm-winner': isWinner(m, 2), 'dm-loser': isLoser(m, 2) }">{{ m.team2Name || 'TBD' }}</span>
+              <img v-if="m.team2Logo" :src="m.team2Logo" class="dm-logo" loading="lazy" @error="m.team2Logo = ''" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Game Legend -->
     <div class="game-legend">
       <span v-for="g in gameTabs.filter(x => x.value !== 'all')" :key="g.value" class="legend-item">
-        <span class="legend-icon" :class="'badge-' + g.value">{{ gameIcon(g.value) }}</span>
+        <span class="legend-dot" :class="'badge-' + g.value" v-html="gameIconSvg(g.value)"></span>
         {{ g.label }}
       </span>
       <span class="legend-tz">Horarios exibidos no fuso de Brasilia (BRT)</span>
@@ -450,15 +489,29 @@ function gameLabel(game: string): string {
   return map[game] || game || '';
 }
 
-function gameIcon(game: string): string {
-  const map: Record<string, string> = { csgo: '\u{1F3AE}', valorant: '\u{2694}', lol: '\u{1F451}', dota2: '\u{1F525}', r6siege: '\u{1F6E1}' };
-  return map[game] || '';
+function gameIconSvg(game: string): string {
+  const s = 12;
+  const icons: Record<string, string> = {
+    csgo: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>`,
+    valorant: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M2 17L10 5v7h4L6 24v-7H2z" fill="currentColor"/><path d="M14 5l8 12h-4v7l-8-12h4V5z" fill="currentColor" opacity="0.5"/></svg>`,
+    lol: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z" fill="currentColor"/></svg>`,
+    dota2: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 8v8l8 6 8-6V8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6l-5 4v5l5 3.5 5-3.5v-5z" fill="currentColor" opacity="0.4"/></svg>`,
+    r6siege: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="10" font-weight="bold">6</text></svg>`,
+  };
+  return icons[game] || '';
 }
 
-function getInitials(name: string): string {
-  if (!name) return '?';
-  return name.split(/\s+/).map(w => w[0]).join('').substring(0, 2).toUpperCase();
-}
+const selectedDayMatches = computed(() => {
+  if (!selectedDay.value) return [];
+  return matchesByDate.value[selectedDay.value] || [];
+});
+
+const formatSelectedDay = computed(() => {
+  if (!selectedDay.value) return '';
+  const [y, m, d] = selectedDay.value.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+});
 
 function formatTime(d: string): string {
   if (!d) return '';
@@ -482,7 +535,7 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 </script>
 
 <style scoped>
-.matches-page { max-width: 1200px; margin: 0 auto; padding: 0 1rem 3rem; }
+.matches-page { max-width: 1400px; margin: 0 auto; padding: 0 1.5rem 3rem; }
 
 /* Hero */
 .hero-header { margin-bottom: 1.5rem; }
@@ -554,20 +607,20 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .nav-arrow:hover { border-color: #7c3aed; color: #fff; }
 
 /* Main Layout */
-.main-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; }
+.main-layout { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; }
 
 /* Calendar Month View */
 .calendar-view { background: rgba(124,58,237,0.06); border-radius: 8px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
 .calendar-header { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(124,58,237,0.15); }
-.month-label { font-size: 1rem; font-weight: 800; color: #fff; }
+.month-label { font-size: 1.2rem; font-weight: 800; color: #fff; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
 .cal-day-name {
-  padding: 8px 4px; text-align: center; font-size: 0.625rem; font-weight: 700;
+  padding: 10px 6px; text-align: center; font-size: 0.7rem; font-weight: 700;
   color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;
   border-bottom: 1px solid rgba(124,58,237,0.1);
 }
 .cal-cell {
-  min-height: 80px; padding: 6px; border-right: 1px solid rgba(124,58,237,0.08);
+  min-height: 110px; padding: 8px; border-right: 1px solid rgba(124,58,237,0.08);
   border-bottom: 1px solid rgba(124,58,237,0.08); cursor: default;
   transition: background 0.15s;
 }
@@ -576,17 +629,17 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .cal-cell.is-today { background: rgba(124,58,237,0.12); }
 .cal-cell.has-matches { cursor: pointer; }
 .cal-cell.has-matches:hover { background: rgba(124,58,237,0.1); }
-.cal-date { font-size: 0.75rem; font-weight: 700; color: #fff; display: block; margin-bottom: 4px; }
+.cal-date { font-size: 0.875rem; font-weight: 700; color: #fff; display: block; margin-bottom: 6px; }
 .cal-cell.is-today .cal-date {
-  background: #7c3aed; color: #fff; width: 22px; height: 22px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; font-size: 0.6875rem;
+  background: #7c3aed; color: #fff; width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
 }
-.cal-badges { display: flex; flex-direction: column; gap: 2px; }
+.cal-badges { display: flex; flex-direction: column; gap: 3px; }
 .cal-badge {
-  display: inline-flex; align-items: center; gap: 3px; font-size: 0.5625rem;
-  font-weight: 700; padding: 1px 4px; border-radius: 3px;
+  display: inline-flex; align-items: center; gap: 4px; font-size: 0.6875rem;
+  font-weight: 700; padding: 2px 6px; border-radius: 3px;
 }
-.badge-icon { font-size: 0.5rem; }
+.gi { display: inline-flex; align-items: center; line-height: 0; }
 .badge-csgo { color: #87ceeb; background: rgba(135,206,235,0.1); }
 .badge-valorant { color: #FF4654; background: rgba(255,70,84,0.1); }
 .badge-lol { color: #C084FC; background: rgba(192,132,252,0.1); }
@@ -692,14 +745,54 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .sm-score-dash { font-size: 0.75rem; color: #475569; min-width: 16px; text-align: right; }
 .sidebar-empty { padding: 16px 12px; text-align: center; color: #475569; font-size: 0.75rem; }
 
+/* Day Detail Panel */
+.day-detail-panel {
+  margin-top: 1.5rem; background: rgba(124,58,237,0.06); border-radius: 8px;
+  border: 1px solid rgba(124,58,237,0.2); overflow: hidden;
+}
+.day-detail-header {
+  display: flex; align-items: center; gap: 0.75rem; padding: 12px 16px;
+  border-bottom: 1px solid rgba(124,58,237,0.15);
+}
+.day-detail-title { font-size: 0.9rem; font-weight: 800; color: #fff; text-transform: capitalize; }
+.day-detail-count { font-size: 0.75rem; color: #9ca3af; font-weight: 600; }
+.day-detail-close {
+  margin-left: auto; background: none; border: none; color: #9ca3af;
+  cursor: pointer; padding: 4px; border-radius: 4px; display: flex;
+}
+.day-detail-close:hover { color: #fff; background: rgba(124,58,237,0.2); }
+.day-detail-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.day-match {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+  background: rgba(124,58,237,0.08); border-radius: 6px;
+  border: 1px solid rgba(124,58,237,0.1); transition: border-color 0.15s;
+}
+.day-match:hover { border-color: rgba(124,58,237,0.3); }
+.day-match.dm-live { border-left: 3px solid #22c55e; }
+.dm-meta { display: flex; align-items: center; gap: 6px; min-width: 160px; }
+.dm-bo { font-size: 0.625rem; font-weight: 600; color: #87ceeb; }
+.dm-tournament { font-size: 0.625rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+.dm-time { font-size: 0.6875rem; color: #9ca3af; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.dm-teams { display: flex; align-items: center; gap: 10px; flex: 1; justify-content: center; }
+.dm-team { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dm-team-right { flex-direction: row-reverse; }
+.dm-logo { width: 22px; height: 22px; object-fit: contain; border-radius: 3px; flex-shrink: 0; }
+.dm-name { font-size: 0.8125rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-name.dm-winner { color: #ffcc00; }
+.dm-name.dm-loser { color: #475569; }
+.dm-score-wrap { display: flex; align-items: center; gap: 4px; }
+.dm-score { font-size: 1.1rem; font-weight: 900; color: #64748b; min-width: 18px; text-align: center; }
+.dm-score.sc-win { color: #ffcc00; }
+.dm-score-sep { color: #475569; font-size: 0.75rem; }
+
 /* Game Legend */
 .game-legend {
   display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
   margin-top: 1.5rem; padding-top: 1rem;
   border-top: 1px solid rgba(124,58,237,0.1);
 }
-.legend-item { display: flex; align-items: center; gap: 4px; font-size: 0.6875rem; color: #9ca3af; font-weight: 600; }
-.legend-icon { font-size: 0.75rem; padding: 2px 6px; border-radius: 3px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #9ca3af; font-weight: 600; }
+.legend-dot { display: inline-flex; align-items: center; padding: 3px 6px; border-radius: 3px; }
 .legend-tz { margin-left: auto; font-size: 0.5625rem; color: #475569; }
 
 /* Loading */
