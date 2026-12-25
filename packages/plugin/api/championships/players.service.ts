@@ -264,12 +264,22 @@ export class PlayersService {
         if (filters.game && filters.game !== 'all') where.game = filters.game;
         if (filters.role && filters.role !== 'all') where.role = filters.role;
         if (filters.status && filters.status !== 'all') where.status = filters.status;
-        if (filters.region) where.region = filters.region;
+        const REGION_COUNTRIES: Record<string, string[]> = {
+            americas: ['US','CA','BR','AR','CL','CO','MX','PE','VE','UY','BO','EC','PY','PA','CR','DO','GT','HN','SV','NI','CU','HT','JM','TT','PR','BS','BB','GY','SR','BZ'],
+            europe: ['RU','UA','DK','SE','NO','FI','DE','FR','GB','ES','PT','IT','NL','BE','PL','CZ','SK','AT','CH','HU','RO','BG','RS','HR','BA','SI','ME','MK','AL','GR','TR','LT','LV','EE','BY','MD','GE','AM','AZ','CY','MT','IS','IE','LU','XK'],
+            asia: ['CN','KR','JP','IN','PH','ID','MY','SG','TH','VN','TW','HK','MN','KZ','UZ','PK','BD','LK','NP','MM','KH','LA','MO'],
+            oceania: ['AU','NZ','FJ','PG'],
+        };
+        const regionCountries = filters.region ? REGION_COUNTRIES[filters.region] : null;
+        if (filters.region && !regionCountries) where.region = filters.region;
+
+        const applyRegionFilter = (rows: any[]) =>
+            regionCountries ? rows.filter((p: any) => regionCountries.includes(p.region || p.nationality)) : rows;
 
         if (filters.search) {
             const countQueries: any = { ...where, limit: '99999', offset: '0', sortBy: 'nickname', sort: 'ASC' };
             const allResults = await Repository.findAll(entity, countQueries);
-            const allData = allResults?.data || [];
+            const allData = applyRegionFilter(allResults?.data || []);
             const q = filters.search.toLowerCase();
             const filtered = allData.filter((p: any) =>
                 (p.nickname || '').toLowerCase().includes(q) ||
@@ -285,7 +295,16 @@ export class PlayersService {
 
         const countQueries: any = { ...where, limit: '99999', offset: '0' };
         const countResults = await Repository.findAll(entity, countQueries);
-        const total = countResults?.data?.length || 0;
+        const total = applyRegionFilter(countResults?.data || []).length;
+
+        if (regionCountries) {
+            const allQueries: any = { ...where, limit: '99999', offset: '0', sortBy: 'nickname', sort: 'ASC' };
+            const allResults = await Repository.findAll(entity, allQueries);
+            const filtered = applyRegionFilter(allResults?.data || []);
+            const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
+            const data = filtered.slice(offset, offset + limit);
+            return { data, total: filtered.length, page, totalPages, limit };
+        }
 
         const queries: any = {
             ...where,
