@@ -451,7 +451,7 @@ onUnmounted(() => {
 .news-list { display: flex; flex-direction: column; gap: 8px; }
 .news-row { display: flex; gap: 16px; padding: 16px; background: rgba(124,58,237,0.12); border-radius: 6px; text-decoration: none; transition: background 0.2s; }
 .news-row:hover { background: rgba(124,58,237,0.18); }
-.news-row-img-wrap { width: 180px; height: 110px; border-radius: 4px; overflow: hidden; flex-shrink: 0; }
+.news-row-img-wrap { width: 180px; height: 110px; aspect-ratio: 180/110; border-radius: 4px; overflow: hidden; flex-shrink: 0; }
 .news-row-img { width: 100%; height: 100%; object-fit: cover; }
 .news-row-img-ph { width: 100%; height: 100%; background: rgba(124,58,237,0.08); }
 .news-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }

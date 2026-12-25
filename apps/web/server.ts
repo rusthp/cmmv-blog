@@ -579,15 +579,13 @@ async function bootstrap() {
         }
 
         if (url.startsWith('/src/theme-') && /\.\w+(\?.*)?$/.test(url)) {
-            // Strip the query (e.g. the ?v= cache-bust on theme CSS) before resolving
-            // the file — otherwise the path includes "?v=..." and never matches.
             const cleanUrl = url.split('?')[0];
-            // In dev mode, skip .ts/.vue/.tsx files — let Vite middleware handle them
             const urlExt = path.extname(cleanUrl).toLowerCase();
             const viteHandled = ['.ts', '.tsx', '.vue', '.mts', '.js', '.mjs'];
             if (!isDev || !viteHandled.includes(urlExt)) {
                 const srcPath = path.resolve(process.cwd(), '.' + cleanUrl);
-                const served = await serveStaticFile(req, res, srcPath);
+                const hasVersionQuery = /[?&]v=/.test(url);
+                const served = await serveStaticFile(req, res, srcPath, hasVersionQuery);
                 if (served) return;
             }
         }
@@ -662,6 +660,15 @@ async function bootstrap() {
                 const dataScript = `<script>window.__CMMV_DATA__ = ${serializedData};</script>${piniaScript}`;
 
                 html = await transformHtmlTemplate(head, html.replace(`<div id="app"></div>`, `<div id="app">${appHtml}</div>${dataScript}`));
+
+                // Inject LCP preload hint for feature images on post pages
+                if (url.startsWith('/post/')) {
+                    const ogImgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/);
+                    if (ogImgMatch?.[1]) {
+                        const preloadTag = `<link rel="preload" as="image" href="${ogImgMatch[1]}" fetchpriority="high">`;
+                        html = html.replace('</head>', `${preloadTag}\n</head>`);
+                    }
+                }
 
                 html = html.replace("<analytics />", settings["blog.analyticsCode"] || "").replace("<analytics>", settings["blog.analyticsCode"] || "");
                 html = html.replace("<custom-js />", settings["blog.customJs"] || "").replace("<custom-js>", settings["blog.customJs"] || "");

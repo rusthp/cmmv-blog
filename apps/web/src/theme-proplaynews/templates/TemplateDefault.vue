@@ -458,6 +458,7 @@ const scripts = computed(() => {
 });
 
 useHead({
+    htmlAttrs: { lang: 'pt-BR' },
     meta: computed(() => settingsStore.allMetaTags),
 
     link: [
@@ -477,10 +478,8 @@ useHead({
         { rel: 'preconnect', href: 'https://www.googletagmanager.com/' },
         { rel: 'preconnect', href: 'https://securepubads.g.doubleclick.net/' },
         { rel: 'preconnect', href: 'https://static.proplaynews.com.br/' },
-        { rel: 'dns-prefetch', href: 'https://www.google-analytics.com/' },
         { rel: 'dns-prefetch', href: 'https://connect.facebook.net/' },
         { rel: 'dns-prefetch', href: 'https://tpc.googlesyndication.com/' },
-        { rel: 'dns-prefetch', href: 'https://www.googletag.com/' },
         { rel: 'alternate', href: `${settings.value['blog.url']}/feed`, type: 'application/rss+xml', title: settings.value['blog.title'] }
     ],
 

@@ -58,14 +58,14 @@
                                             </a>
                                         </div>
 
-                                        <div class="w-full rounded-2xl overflow-hidden" style="height: 360px;">
+                                        <div class="w-full rounded-2xl overflow-hidden" style="height: 360px; aspect-ratio: 890/320;">
                                             <OptimizedImage
                                                 :src="post.featureImage"
                                                 :alt="post.featureImageAlt || post.title"
                                                 class="w-full h-full object-cover imgix-lazy"
                                                 width="890"
                                                 height="320"
-                                                loading="lazy"
+                                                loading="eager"
                                                 priority="high"
                                                 icon-size="lg"
                                                 :title="post.featureImageAlt || 'Imagem de destaque'"
