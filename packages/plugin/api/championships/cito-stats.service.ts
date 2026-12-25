@@ -82,7 +82,7 @@ export class CitoStatsService {
                         }
 
                         enriched++;
-                        await this.sleep(500);
+                        await this.sleep(250);
                     } catch (e: any) {
                         errors++;
                         CitoStatsService.logger.log(
