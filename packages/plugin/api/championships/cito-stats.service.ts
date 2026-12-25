@@ -1,13 +1,13 @@
 import { Service, Logger, Config, Cron } from '@cmmv/core';
 import { Repository } from '@cmmv/repository';
 
-const CITO_BASE = 'https://citoapi.com/api';
+const CITO_BASE = 'https://api.citoapi.com/api/v1';
 
 const GAME_ENDPOINTS: Record<string, { search: string; stats: string }> = {
-    csgo:      { search: 'cs2/search',        stats: 'cs2/player-stats' },
-    valorant:  { search: 'valorant/players',   stats: 'valorant/player-matches' },
-    lol:       { search: 'lol/search',         stats: 'lol/player-stats' },
-    dota2:     { search: 'dota2/search',       stats: 'dota2/player-stats' },
+    csgo:      { search: 'cs2/search',        stats: 'cs2/players/{slug}/stats' },
+    valorant:  { search: 'valorant/players',   stats: 'valorant/players/{slug}/matches' },
+    lol:       { search: 'lol/search',         stats: 'lol/players/{slug}/stats' },
+    dota2:     { search: 'dota2/search',       stats: 'dota2/players/{slug}/stats' },
 };
 
 @Service('blog_cito_stats')
@@ -117,7 +117,8 @@ export class CitoStatsService {
         const citoSlug = this.extractCitoSlug(searchResult, nickname, slug, game);
         if (!citoSlug) return null;
 
-        const stats = await this.citoGet(endpoints.stats, { player: citoSlug });
+        const statsPath = endpoints.stats.replace('{slug}', encodeURIComponent(citoSlug));
+        const stats = await this.citoGet(statsPath, {});
         return stats ? { ...stats, _game: game, _citoSlug: citoSlug } : null;
     }
 
@@ -170,27 +171,48 @@ export class CitoStatsService {
     }
 
     private mapCs2(stats: any, base: Record<string, any>): Record<string, any> {
-        const maps: any[] = stats.maps || [];
-        if (maps.length === 0) return base;
+        const totals = stats.totals || {};
+        const rows: any[] = stats.rows || [];
+        const mapsPlayed = stats.maps || rows.length || 0;
 
-        const len = maps.length;
-        const sum = (key: string) => maps.reduce((s: number, m: any) => s + (m[key] || 0), 0);
-        const avg = (key: string) => sum(key) / len;
+        if (mapsPlayed === 0 && !totals.kills) return base;
 
-        const totalKills = sum('kills');
-        const totalDeaths = sum('deaths');
+        const totalKills = totals.kills || 0;
+        const totalDeaths = totals.deaths || 0;
+
+        const avgFromRows = (key: string) => {
+            const vals = rows.filter((r: any) => r[key] != null);
+            if (vals.length === 0) return undefined;
+            return vals.reduce((s: number, r: any) => s + r[key], 0) / vals.length;
+        };
+
+        const rating = avgFromRows('rating');
+        const adr = avgFromRows('adr');
+        const kast = avgFromRows('kast');
+        const clutches = stats.clutches || {};
 
         return {
             ...base,
-            rating: Math.round(avg('rating') * 100) / 100,
-            mapsPlayed: len,
+            rating: rating != null ? Math.round(rating * 100) / 100 : undefined,
+            mapsPlayed,
+            matchesPlayed: totals.matches || 0,
             kd: totalDeaths > 0 ? Math.round((totalKills / totalDeaths) * 100) / 100 : 0,
-            adr: Math.round(avg('adr') * 10) / 10,
-            kast: Math.round(avg('kast') * 1000) / 10,
-            headshotPct: Math.round(avg('headshotPercent') * 1000) / 10,
+            adr: adr != null ? Math.round(adr * 10) / 10 : undefined,
+            kast: kast != null ? Math.round(kast * 1000) / 10 : undefined,
+            headshotPct: totals.headshotPercentMapAverage != null
+                ? Math.round(totals.headshotPercentMapAverage * 1000) / 10
+                : totals.headshotPercent != null
+                    ? Math.round(totals.headshotPercent * 1000) / 10
+                    : undefined,
             totalKills,
             totalDeaths,
-            totalAssists: sum('assists'),
+            totalAssists: totals.assists || 0,
+            openingKillPct: totals.openingKills != null && mapsPlayed > 0
+                ? Math.round((totals.openingKills / mapsPlayed) * 100) / 100
+                : undefined,
+            clutchPct: clutches.winPercent != null
+                ? Math.round(clutches.winPercent * 10) / 10
+                : undefined,
         };
     }
 
@@ -246,7 +268,7 @@ export class CitoStatsService {
         try {
             const resp = await fetch(url.toString(), {
                 headers: { 'x-api-key': this.apiKey, Accept: 'application/json' },
-                signal: AbortSignal.timeout(10_000),
+                signal: AbortSignal.timeout(15_000),
             });
 
             if (!resp.ok) {
@@ -254,7 +276,8 @@ export class CitoStatsService {
                 return null;
             }
 
-            return await resp.json();
+            const json = await resp.json();
+            return json?.data ?? json;
         } catch (e: any) {
             CitoStatsService.logger.log(`[cito] fetch error ${capability}: ${e.message}`);
             return null;
