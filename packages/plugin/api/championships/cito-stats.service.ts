@@ -114,44 +114,45 @@ export class CitoStatsService {
         const searchResult = await this.citoGet(endpoints.search, { q: nickname });
         if (!searchResult) return null;
 
-        const citoSlug = this.extractCitoSlug(searchResult, nickname, slug, game);
+        const { citoSlug, searchHit } = this.extractCitoHit(searchResult, nickname, slug, game);
         if (!citoSlug) return null;
 
         const statsPath = endpoints.stats.replace('{slug}', encodeURIComponent(citoSlug));
         const stats = await this.citoGet(statsPath, {});
-        return stats ? { ...stats, _game: game, _citoSlug: citoSlug } : null;
+        const searchFallback = searchHit?.careerStats || {};
+        return stats
+            ? { ...stats, _game: game, _citoSlug: citoSlug, _searchFallback: searchFallback }
+            : null;
     }
 
-    private extractCitoSlug(
+    private extractCitoHit(
         result: any, nickname: string, slug: string, game: string,
-    ): string | null {
+    ): { citoSlug: string | null; searchHit: any } {
         const nick = nickname.toLowerCase();
         const sl = slug.toLowerCase();
+        let hit: any = null;
 
         if (game === 'csgo') {
             const players: any[] = result.players || [];
-            const hit = players.find((p: any) =>
+            hit = players.find((p: any) =>
                 (p.nickname || '').toLowerCase() === nick ||
                 (p.slug || '').toLowerCase() === sl
             );
-            return hit?.slug || hit?.id || null;
-        }
-
-        if (game === 'valorant') {
+        } else if (game === 'valorant') {
             const players: any[] = result.players || [];
-            const hit = players.find((p: any) =>
+            hit = players.find((p: any) =>
                 (p.handle || '').toLowerCase() === nick
             );
-            return hit?.slug || hit?.player_id || null;
+        } else {
+            const players: any[] = result.players || [];
+            hit = players.find((p: any) =>
+                (p.nickname || p.name || '').toLowerCase() === nick ||
+                (p.slug || '').toLowerCase() === sl
+            );
         }
 
-        // lol, dota2
-        const players: any[] = result.players || [];
-        const hit = players.find((p: any) =>
-            (p.nickname || p.name || '').toLowerCase() === nick ||
-            (p.slug || '').toLowerCase() === sl
-        );
-        return hit?.slug || hit?.id || null;
+        const citoSlug = hit?.slug || hit?.id || hit?.player_id || null;
+        return { citoSlug, searchHit: hit };
     }
 
     private mapToEntity(stats: any, player: any, today: string): Record<string, any> {
@@ -186,7 +187,8 @@ export class CitoStatsService {
             return vals.reduce((s: number, r: any) => s + r[key], 0) / vals.length;
         };
 
-        const rating = avgFromRows('rating');
+        const fallback = stats._searchFallback || {};
+        const rating = avgFromRows('rating') ?? fallback.rating ?? fallback.lastKnownRating;
         const adr = avgFromRows('adr');
         const kast = avgFromRows('kast');
         const clutches = stats.clutches || {};
