@@ -23,22 +23,22 @@
       <div class="filter-group">
         <button v-for="g in gameTabs" :key="g.value" class="game-tab"
           :class="{ active: activeGame === g.value }"
-          @click="activeGame = g.value; currentPage = 1; loadPlayers()">
+          @click="activeGame = g.value; activeRole = 'all'; currentPage = 1; loadPlayers()">
           {{ g.label }}
         </button>
       </div>
 
       <div class="filter-divider"></div>
 
-      <!-- Role dropdown -->
-      <div class="filter-dropdown" @click="showRoleMenu = !showRoleMenu">
+      <!-- Role dropdown (only games with role data) -->
+      <div v-if="hasRoles" class="filter-dropdown" @click="showRoleMenu = !showRoleMenu">
         <span class="filter-label">Funcao:</span>
-        <span class="filter-value">{{ activeRole === 'all' ? 'Todas' : activeRole }}</span>
+        <span class="filter-value">{{ activeRole === 'all' ? 'Todas' : roleLabel(activeRole) }}</span>
         <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div v-if="showRoleMenu" class="dropdown-menu">
           <button v-for="r in roleTabs" :key="r" class="dropdown-item"
             :class="{ active: activeRole === r }" @click.stop="activeRole = r; showRoleMenu = false; currentPage = 1; loadPlayers()">
-            {{ r === 'all' ? 'Todas' : r }}
+            {{ r === 'all' ? 'Todas' : roleLabel(r) }}
           </button>
         </div>
       </div>
@@ -204,6 +204,7 @@ const gameTabs = [
   { label: 'CS2', value: 'csgo' },
   { label: 'VAL', value: 'valorant' },
   { label: 'LoL', value: 'lol' },
+  { label: 'Dota 2', value: 'dota2' },
   { label: 'R6', value: 'r6siege' },
 ];
 
@@ -225,13 +226,12 @@ const perPage = 25;
 const showRoleMenu = ref(false);
 const showRegionMenu = ref(false);
 
+const hasRoles = computed(() => ['lol', 'dota2'].includes(activeGame.value));
+
 const roleTabs = computed(() => {
   const roles: Record<string, string[]> = {
-    csgo: ['all', 'awper', 'rifler', 'entry', 'igl', 'support', 'lurker'],
-    valorant: ['all', 'duelist', 'controller', 'sentinel', 'initiator', 'flex', 'igl'],
     lol: ['all', 'top', 'jungle', 'mid', 'adc', 'support'],
     dota2: ['all', 'carry', 'mid', 'offlane', 'soft_support', 'hard_support'],
-    r6siege: ['all', 'entry', 'support', 'flex', 'igl', 'anchor'],
   };
   return roles[activeGame.value] || ['all'];
 });
@@ -313,6 +313,15 @@ function gameLabel(game: string): string {
     csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
   };
   return map[game] || game;
+}
+
+function roleLabel(role: string): string {
+  const map: Record<string, string> = {
+    soft_support: 'Soft Sup', hard_support: 'Hard Sup',
+    offlane: 'Offlane', carry: 'Carry', jungle: 'Jungle',
+    support: 'Support', adc: 'ADC', top: 'Top', mid: 'Mid',
+  };
+  return map[role] || role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function statusLabel(status: string): string {

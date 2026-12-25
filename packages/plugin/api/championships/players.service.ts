@@ -260,9 +260,17 @@ export class PlayersService {
         const offset = Math.max(filters.offset || 0, 0);
         const page = Math.floor(offset / limit) + 1;
 
+        const ROLE_ALIASES: Record<string, Record<string, string>> = {
+            lol: { support: 'sup', jungle: 'jun' },
+            dota2: { carry: '1', mid: '2', offlane: '3', soft_support: '4', hard_support: '5' },
+        };
+
         const where: any = { active: true };
         if (filters.game && filters.game !== 'all') where.game = filters.game;
-        if (filters.role && filters.role !== 'all') where.role = filters.role;
+        if (filters.role && filters.role !== 'all') {
+            const gameAliases = filters.game ? ROLE_ALIASES[filters.game] : null;
+            where.role = gameAliases?.[filters.role] ?? filters.role;
+        }
         if (filters.status && filters.status !== 'all') where.status = filters.status;
         const REGION_COUNTRIES: Record<string, string[]> = {
             americas: ['US','CA','BR','AR','CL','CO','MX','PE','VE','UY','BO','EC','PY','PA','CR','DO','GT','HN','SV','NI','CU','HT','JM','TT','PR','BS','BB','GY','SR','BZ'],
