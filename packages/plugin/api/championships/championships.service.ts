@@ -379,12 +379,11 @@ export class ChampionshipsService {
     if (!match) return null;
 
     let tournament = null;
-    if (EsportsTournamentEntity && (match as any).tournamentExternalId) {
-      const tResults = await Repository.findAll(EsportsTournamentEntity, {
-        externalId: (match as any).tournamentExternalId,
-        limit: '1',
-      });
-      tournament = (tResults?.data as any[])?.[0] || null;
+    if (EsportsTournamentEntity && (match as any).tournamentSlug) {
+      tournament = await Repository.findOne(EsportsTournamentEntity, {
+        slug: (match as any).tournamentSlug,
+      }) as any;
+      if (tournament) tournament = { ...tournament, teams: this.parseJson(tournament.teamsJson) };
     }
 
     return { ...(match as any), tournament };
