@@ -248,7 +248,16 @@ export class LolRankingsService {
             if (entries.length > 0) break;
         }
 
-        return entries;
+        const seen = new Map<string, any>();
+        for (const entry of entries) {
+            const key = entry.teamName.toLowerCase();
+            if (!seen.has(key) || entry.standing < seen.get(key).standing) {
+                seen.set(key, entry);
+            }
+        }
+        const deduped = [...seen.values()].sort((a, b) => a.standing - b.standing);
+        deduped.forEach((e, i) => e.standing = i + 1);
+        return deduped;
     }
 
     private async getLatestSnapshot(league: string): Promise<string | null> {

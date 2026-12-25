@@ -5,11 +5,18 @@ const VLR_BASE = 'https://www.vlr.gg';
 const INITIAL_SYNC_DELAY_MS = 20_000;
 
 const VCT_REGIONS = [
-    { slug: 'north-america', key: 'americas',  label: 'Americas' },
-    { slug: 'emea',          key: 'emea',      label: 'EMEA' },
-    { slug: 'pacific',       key: 'pacific',   label: 'Pacific' },
-    { slug: 'china',         key: 'china',     label: 'China' },
+    { slug: 'north-america', key: 'americas',  label: 'Americas', format: 'cards' as const },
+    { slug: 'emea',          key: 'emea',      label: 'EMEA',     format: 'table' as const },
+    { slug: 'pacific',       key: 'pacific',   label: 'Pacific',  format: 'table' as const },
+    { slug: 'china',         key: 'china',     label: 'China',    format: 'table' as const },
 ] as const;
+
+const REGION_COUNTRIES: Record<string, string[]> = {
+    americas: ['United States', 'Brazil', 'Argentina', 'Chile', 'Mexico', 'Canada', 'Venezuela', 'Colombia', 'Peru', 'Uruguay', 'Ecuador'],
+    emea: ['Europe', 'Türkiye', 'Germany', 'France', 'Spain', 'United Kingdom', 'Russia', 'Saudi Arabia', 'Egypt', 'Algeria', 'Tunisia', 'Morocco', 'Israel', 'Poland', 'Sweden', 'Denmark', 'Finland', 'Norway', 'Netherlands', 'Belgium', 'Portugal', 'Italy', 'Czech Republic', 'Austria', 'Switzerland', 'Romania', 'Bulgaria', 'Serbia', 'Croatia', 'Hungary', 'Greece', 'Ukraine', 'Latvia', 'Lithuania', 'Estonia', 'Iceland', 'Ireland', 'Slovakia', 'Slovenia', 'Bosnia and Herzegovina', 'North Macedonia', 'Montenegro', 'Albania', 'Kosovo', 'Moldova', 'Belarus', 'Georgia', 'Armenia', 'Azerbaijan', 'Kazakhstan', 'Uzbekistan'],
+    pacific: ['South Korea', 'Japan', 'Australia', 'Thailand', 'Philippines', 'Indonesia', 'Vietnam', 'Singapore', 'India', 'New Zealand', 'Mongolia', 'Taiwan', 'Hong Kong', 'Malaysia', 'Myanmar', 'Cambodia', 'Laos', 'Nepal', 'Bangladesh', 'Sri Lanka', 'Pakistan'],
+    china: ['China'],
+};
 
 type VctRegion = typeof VCT_REGIONS[number]['key'];
 
@@ -148,10 +155,12 @@ export class ValorantRankingsService {
         for (let i = 1; i < blocks.length; i++) {
             const parsed = this.parseRankRow(blocks[i], i, region);
             if (parsed) entries.push(parsed);
+            if (entries.length >= 50) break;
         }
 
         if (entries.length === 0) {
-            return this.parseRankingsTable(html, region);
+            const tableEntries = this.parseRankingsTable(html, region);
+            return tableEntries.slice(0, 50);
         }
 
         return entries;
@@ -187,9 +196,7 @@ export class ValorantRankingsService {
     }
 
     private parseRankingsTable(html: string, region: string): any[] {
-        // Table-based format used by non-Americas regions (EMEA, Pacific, China)
-        // Each row contains <td class="rank-item-team"> and <td class="rank-item-rating mod-world">
-        // with data-sort-value attributes carrying the actual values
+        const allowedCountries = new Set((REGION_COUNTRIES[region] || []).map(c => c.toLowerCase()));
         const entries: any[] = [];
         const rowRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/g;
         let match: RegExpExecArray | null;
@@ -200,16 +207,23 @@ export class ValorantRankingsService {
             if (row.includes('<th')) continue;
             if (!row.includes('rank-item-team')) continue;
 
-            // Team name from data-sort-value on rank-item-team td (attribute order varies)
+            const countryMatch = row.match(/rank-item-team-country[^>]*>([^<]+)/);
+            const country = countryMatch ? countryMatch[1].trim().toLowerCase() : '';
+            const isInternational = country === 'international';
+
+            if (!isInternational && allowedCountries.size > 0 && !allowedCountries.has(country)) continue;
+
             const teamTdMatch = row.match(/data-sort-value="([^"]+)"[^>]*class="[^"]*rank-item-team[^"]*"|class="[^"]*rank-item-team[^"]*"[^>]*data-sort-value="([^"]+)"/);
             const teamName = (teamTdMatch?.[1] || teamTdMatch?.[2] || '').trim();
             if (!teamName) continue;
 
-            // Rating from data-sort-value on rank-item-rating td
-            const ratingTdMatch = row.match(/data-sort-value="(\d+)"[^>]*class="[^"]*rank-item-rating[^"]*"|class="[^"]*rank-item-rating[^"]*"[^>]*data-sort-value="(\d+)"/);
-            const points = ratingTdMatch ? parseInt(ratingTdMatch[1] || ratingTdMatch[2] || '0', 10) : 0;
+            // Use regional rating (displayed text) instead of world rating (data-sort-value)
+            const ratingTextMatch = row.match(/rank-item-rating[^>]*>[\s\S]*?<a[^>]*>\s*(\d+)\s*<\/a>/);
+            const ratingDsvMatch = row.match(/data-sort-value="(\d+)"[^>]*class="[^"]*rank-item-rating[^"]*"|class="[^"]*rank-item-rating[^"]*"[^>]*data-sort-value="(\d+)"/);
+            const points = ratingTextMatch
+                ? parseInt(ratingTextMatch[1], 10)
+                : (ratingDsvMatch ? parseInt(ratingDsvMatch[1] || ratingDsvMatch[2] || '0', 10) : 0);
 
-            // Logo from img src
             const logoMatch = row.match(/<img[^>]*src="([^"]+)"/);
             const rawSrc = logoMatch?.[1] || '';
             const logoUrl = rawSrc
@@ -249,12 +263,24 @@ export class ValorantRankingsService {
     }
 
     private async httpGet(url: string): Promise<string | null> {
+        const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
         try {
+            // vlr.gg sets an abok=1 cookie via 302 as anti-bot
+            const initRes = await fetch(url, {
+                headers: { 'User-Agent': UA },
+                redirect: 'manual',
+                signal: AbortSignal.timeout(10000),
+            });
+            let cookie = '';
+            const setCookie = initRes.headers.get('set-cookie') || '';
+            const match = setCookie.match(/abok=\d+/);
+            if (match) cookie = match[0];
+
             const res = await fetch(url, {
                 headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                    'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8',
+                    'User-Agent': UA,
+                    Accept: 'text/html',
+                    ...(cookie ? { Cookie: cookie } : {}),
                 },
                 signal: AbortSignal.timeout(25000),
             });
