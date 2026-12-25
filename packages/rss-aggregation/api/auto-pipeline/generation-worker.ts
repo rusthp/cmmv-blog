@@ -273,6 +273,13 @@ export class GenerationWorker {
               use your own memory — rosters change constantly and your knowledge may be outdated. If the source doesn't say, don't say it.
             - Do not describe specific plays, clutches, quotes or performances that the source doesn't describe.
             - If the source content is ambiguous or incomplete about a specific stat, omit that detail rather than inventing one.
+            - ENTITY DISAMBIGUATION (critical): Player nicknames / in-game names (IGNs) often match organization names
+              (e.g. a player named "Sharks" is NOT the org Sharks Esports; "Cloud9" the player is NOT Cloud9 the team).
+              When the source mentions a name that could be a player nickname OR an organization, READ THE FULL CONTEXT
+              to determine which one it is. A "signing", "joining", "added to roster" refers to a PLAYER, not a merger
+              between organizations. NEVER turn a player transfer into an organizational merger, partnership, or acquisition.
+              If the source says "Team X signs Sharks" — that means Team X signed a player nicknamed Sharks, NOT that
+              Team X merged with Sharks Esports. When in doubt, keep the source's exact framing.
             - Analysis, context, and opinion may be added, but never disguised as a new fact (result, ranking, score) not present
               in the source.
             - Length follows the source: a short source makes a short article. Never pad with filler or repeated points.

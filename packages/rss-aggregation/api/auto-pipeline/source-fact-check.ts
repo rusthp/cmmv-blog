@@ -86,6 +86,13 @@ assert no concrete fact — e.g. "Sinceramente?", "Mas calma lá.", "Resta saber
 "A pressão nos playoffs é outra.", "Confesso que fiquei surpreso." Only list sentences that
 state something concrete about the real world that the SOURCE does not back up.
 
+ENTITY DISAMBIGUATION (critical): Player nicknames/IGNs often match organization names.
+If the SOURCE talks about a player named "Sharks" joining a team, but the ARTICLE says
+the organization Sharks Esports merged/partnered with another org — that is a fabrication.
+A player transfer is NOT an organizational merger. Flag any sentence that confuses a player
+nickname with an organization name, or that invents organizational relationships (mergers,
+partnerships, acquisitions) not stated in the SOURCE.
+
 Copy each listed sentence EXACTLY as it appears in the ARTICLE (verbatim, same punctuation).
 Return ONLY JSON: {"unsupported": ["sentence 1", "sentence 2"]}. Empty list if everything is supported.
 
@@ -122,6 +129,10 @@ scores, placements, dates, prizes, quotes, specific plays/events) are STATED or 
 IMPLIED by the SOURCE. A translation or paraphrase of the SOURCE counts as supported. A
 sentence of pure opinion, analysis or a rhetorical question (asserting no concrete fact) also
 counts as supported. Judge each sentence on its own against the SOURCE.
+
+ENTITY DISAMBIGUATION: Player nicknames often match org names (e.g. "Sharks" the player vs
+Sharks Esports the org). If a sentence confuses a player for an organization (turning a player
+signing into a corporate merger), mark it as UNSUPPORTED.
 
 Return ONLY JSON: {"unsupported": [<the numbers of the sentences the SOURCE does NOT support>]}.
 Empty list if the SOURCE supports all of them.
