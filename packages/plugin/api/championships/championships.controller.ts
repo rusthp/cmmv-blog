@@ -397,6 +397,13 @@ export class ChampionshipsController {
     return { success: true, ...stats };
   }
 
+  @Get('players/history/enrich-liquipedia')
+  async enrichHistoryLiquipedia(@Query('key') key: string, @Query('game') game?: string, @Query('limit') limit?: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const result = await this.playersService.enrichHistoryFromLiquipedia(game, limit ? parseInt(limit, 10) : 50);
+    return { success: true, ...result };
+  }
+
   @Get('players/:slug')
   async getPlayer(@Param('slug') slug: string) {
     const player = await this.playersService.getPlayerBySlug(slug);

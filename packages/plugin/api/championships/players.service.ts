@@ -134,7 +134,8 @@ export class PlayersService {
         }
 
         if (team) {
-            await this.upsertPlayerHistory(externalId, team, game, role);
+            const modifiedAt = p.modified_at || team.modified_at || '';
+            await this.upsertPlayerHistory(externalId, team, game, role, modifiedAt);
         }
     }
 
@@ -142,7 +143,8 @@ export class PlayersService {
         playerExternalId: string,
         team: any,
         game: string,
-        role: string
+        role: string,
+        modifiedAt: string = '',
     ): Promise<void> {
         const entity = this.getEntity('EsportsPlayerHistoryEntity');
         if (!entity) return;
@@ -162,15 +164,25 @@ export class PlayersService {
             leaveDate: '',
         });
 
+        const today = new Date().toISOString().split('T')[0];
+
         if (openStints?.data) {
             for (const stint of openStints.data as any[]) {
                 if (stint.teamExternalId !== teamExternalId) {
                     await Repository.update(entity, { id: stint.id }, {
-                        leaveDate: new Date().toISOString().split('T')[0],
+                        leaveDate: today,
                         eventType: 'left',
                     });
                 }
             }
+        }
+
+        // Use modified_at from PandaScore as approximate join date (better than sync date)
+        let joinDate = today;
+        if (modifiedAt) {
+            try {
+                joinDate = new Date(modifiedAt).toISOString().split('T')[0];
+            } catch {}
         }
 
         await Repository.insert(entity, {
@@ -179,7 +191,7 @@ export class PlayersService {
             teamName: team.name || '',
             teamLogo: team.image_url || '',
             game,
-            joinDate: new Date().toISOString().split('T')[0],
+            joinDate,
             leaveDate: '',
             role,
             eventType: 'joined',
@@ -368,6 +380,156 @@ export class PlayersService {
 
         const results = await Repository.findAll(entity, queries);
         return results?.data || [];
+    }
+
+    // ─── Liquipedia History Enrichment ────────────────────────────
+
+    private static readonly GAME_WIKI: Record<string, string> = {
+        csgo: 'counterstrike',
+        dota2: 'dota2',
+        lol: 'leagueoflegends',
+        valorant: 'valorant',
+        r6siege: 'rainbowsix',
+    };
+
+    async enrichHistoryFromLiquipedia(game?: string, limit = 50): Promise<{ enriched: number; errors: string[] }> {
+        const entity = this.getEntity('EsportsPlayersEntity');
+        const histEntity = this.getEntity('EsportsPlayerHistoryEntity');
+        if (!entity || !histEntity) return { enriched: 0, errors: ['entities not found'] };
+
+        const queries: any = { active: true, limit: String(limit), sortBy: 'nickname', sort: 'ASC' };
+        if (game && game !== 'all') queries.game = game;
+        const result = await Repository.findAll(entity, queries);
+        const players: any[] = result?.data || [];
+
+        let enriched = 0;
+        const errors: string[] = [];
+
+        for (const player of players) {
+            try {
+                const wiki = PlayersService.GAME_WIKI[player.game];
+                if (!wiki) continue;
+
+                // Liquipedia pages use the player nickname, not the slug
+                const pageName = player.nickname || player.slug;
+                if (!pageName) continue;
+
+                const history = await this.fetchLiquipediaHistory(wiki, pageName);
+                if (history.length === 0) continue;
+
+                // Delete existing pandascore-sourced history (unreliable dates)
+                const existing = await Repository.findAll(histEntity, {
+                    playerExternalId: player.externalId,
+                    limit: '100',
+                });
+                if (existing?.data) {
+                    for (const h of existing.data as any[]) {
+                        if (h.dataSource === 'pandascore') {
+                            await Repository.delete(histEntity, { id: h.id });
+                        }
+                    }
+                }
+
+                // Insert Liquipedia history
+                for (const h of history) {
+                    await Repository.insert(histEntity, {
+                        playerExternalId: player.externalId,
+                        teamExternalId: h.teamSlug,
+                        teamName: h.teamName,
+                        teamLogo: '',
+                        game: player.game,
+                        joinDate: h.joinDate,
+                        leaveDate: h.leaveDate,
+                        role: '',
+                        eventType: h.leaveDate ? 'left' : 'joined',
+                        dataSource: 'liquipedia',
+                    });
+                }
+
+                enriched++;
+                // Respect Liquipedia rate limit: 1 req/s
+                await new Promise(r => setTimeout(r, 1200));
+            } catch (e: any) {
+                errors.push(`${player.slug}: ${e.message}`);
+            }
+        }
+
+        return { enriched, errors };
+    }
+
+    private async fetchLiquipediaHistory(
+        wiki: string,
+        playerSlug: string,
+    ): Promise<Array<{ teamName: string; teamSlug: string; joinDate: string; leaveDate: string }>> {
+        // Liquipedia page names use capital first letter and spaces as underscores
+        const pageName = playerSlug.charAt(0).toUpperCase() + playerSlug.slice(1);
+        const url = `https://liquipedia.net/${wiki}/api.php?action=parse&page=${encodeURIComponent(pageName)}&prop=wikitext&format=json`;
+
+        const res = await fetch(url, {
+            headers: {
+                'User-Agent': 'cmmv-blog/1.0 (esports stats)',
+                'Accept-Encoding': 'gzip',
+                'Accept': 'application/json',
+            },
+            signal: AbortSignal.timeout(10000),
+        });
+
+        if (!res.ok) return [];
+
+        const data: any = await res.json();
+        if (data.error) return [];
+
+        const wikitext = data.parse?.wikitext?.['*'] || '';
+        return this.parseLiquipediaTeamHistory(wikitext);
+    }
+
+    private parseLiquipediaTeamHistory(
+        wikitext: string,
+    ): Array<{ teamName: string; teamSlug: string; joinDate: string; leaveDate: string }> {
+        const results: Array<{ teamName: string; teamSlug: string; joinDate: string; leaveDate: string }> = [];
+        const thRegex = /\{\{TH\|([^|]+)\|([^|}]+)(?:\|([^}]+))?\}\}/g;
+        let m: RegExpExecArray | null;
+
+        while ((m = thRegex.exec(wikitext)) !== null) {
+            const dateRange = m[1].trim();
+            const teamName = m[2].trim();
+            const note = (m[3] || '').trim().toLowerCase();
+
+            if (note === 'org') continue;
+
+            // Split on em-dash (—) with optional spaces
+            const parts = dateRange.split(/\s*—\s*/);
+            if (parts.length < 2) continue;
+
+            const joinRaw = parts[0].trim();
+            const leaveRaw = parts[1].trim();
+
+            const joinDate = this.normalizeLiquipediaDate(joinRaw);
+            if (!joinDate) continue;
+
+            const leaveDate = leaveRaw.includes('Present') ? '' : this.normalizeLiquipediaDate(leaveRaw);
+
+            const teamSlug = teamName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+            results.push({ teamName, teamSlug, joinDate, leaveDate: leaveDate || '' });
+        }
+
+        return results;
+    }
+
+    private normalizeLiquipediaDate(raw: string): string {
+        const cleaned = raw.replace(/'''/g, '').trim();
+        if (cleaned.includes('Present')) return '';
+        if (/^\d{4}$/.test(cleaned)) return `${cleaned}-01-01`;
+        // Replace unknown month/day segments: "??"->"01", "0?"->"01"
+        const parts = cleaned.split('-');
+        if (parts.length !== 3) return '';
+        const year = parts[0].replace(/\?/g, '0');
+        const month = parts[1].includes('?') ? '01' : parts[1];
+        const day = parts[2].includes('?') ? '01' : parts[2];
+        const normalized = `${year}-${month}-${day}`;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) return '';
+        return normalized;
     }
 
     private getEntity(name: string): any {
