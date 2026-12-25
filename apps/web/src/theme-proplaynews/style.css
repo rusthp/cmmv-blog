@@ -1,20 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-    --bg-color: linear-gradient(135deg, #7c3aed 0%, #000000 20%, #000000 50%, #000000 80%, #7c3aed 100%);
-    --text-color: #ffffff;
-    --border-color: rgba(124, 58, 237, 0.3);
-    --muted-color: #cbd5e1;
-    --accent-purple: #7c3aed;
-    --accent-gold: #ffcc00;
+    --bg-color: #0B0E13;
+    --text-color: #F2F5F8;
+    --border-color: #293241;
+    --muted-color: #A2ADBA;
+    --accent-purple: #B9F34A;
+    --accent-gold: #B9F34A;
     --accent-sky: #87ceeb;
+    --surface-color: #131923;
+    --elevated-color: #192230;
 }
 
 .dark {
-    --bg-color: linear-gradient(135deg, #6b21a8 0%, #000000 20%, #000000 50%, #000000 80%, #6b21a8 100%);
-    --text-color: #ffffff;
-    --border-color: rgba(124, 58, 237, 0.4);
-    --muted-color: #cbd5e1;
+    --bg-color: #0B0E13;
+    --text-color: #F2F5F8;
+    --border-color: #293241;
+    --muted-color: #A2ADBA;
 }
 
 /* Aplicar gradiente de fundo */
@@ -51,10 +53,10 @@ main > .bg-neutral-100,
 .post-card,
 article.bg-white,
 .sidebar .bg-white {
-    background: rgba(124, 58, 237, 0.12) !important;
+    background: #131923 !important;
     border-radius: 12px;
-    border: 1px solid rgba(124, 58, 237, 0.3) !important;
-    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.15) !important;
+    border: 1px solid #293241 !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     overflow: hidden;
     padding: 16px;
@@ -68,9 +70,9 @@ article.bg-white,
 .post-card:hover,
 article.bg-white:hover,
 .sidebar .bg-white:hover {
-    background: rgba(124, 58, 237, 0.2) !important;
-    border-color: rgba(124, 58, 237, 0.5) !important;
-    box-shadow: 0 6px 20px rgba(124, 58, 237, 0.25) !important;
+    background: #192230 !important;
+    border-color: #B9F34A40 !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
     transform: translateY(-3px) translateZ(0);
 }
 
@@ -83,7 +85,7 @@ article.bg-white h3 {
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
     padding-bottom: 8px;
     margin-bottom: 12px;
-    border-bottom: 1px solid rgba(124, 58, 237, 0.3);
+    border-bottom: 1px solid #293241;
     position: relative;
     line-height: 1.4;
     display: block;
@@ -112,7 +114,7 @@ article.bg-white h3 {
     left: 0;
     right: 0;
     height: 0.5em;
-    background: linear-gradient(transparent, rgba(124, 58, 237, 0.12));
+    background: linear-gradient(transparent, #131923);
     pointer-events: none;
 }
 
@@ -127,7 +129,7 @@ article.bg-white h3::after {
     left: 0;
     width: 0;
     height: 2px;
-    background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    background: linear-gradient(90deg, #B9F34A, #d4ff7a);
     transition: width 0.3s ease;
 }
 
@@ -267,41 +269,40 @@ article.bg-white .text-xs,
 .bg-purple-600,
 .bg-green-600,
 [class*="bg-green"] {
-    background: linear-gradient(135deg, #ffcc00, #ffa500) !important;
-    box-shadow: 0 2px 8px rgba(255, 204, 0, 0.3) !important;
-    color: #333333 !important;
+    background: #B9F34A !important;
+    box-shadow: 0 2px 8px rgba(185, 243, 74, 0.2) !important;
+    color: #0B0E13 !important;
 }
 
 .bg-purple-600:hover,
 .bg-green-600:hover,
 [class*="bg-green"]:hover {
-    background: linear-gradient(135deg, #ffa500, #ff8c00) !important;
-    box-shadow: 0 4px 12px rgba(255, 165, 0, 0.4) !important;
+    background: #d4ff7a !important;
+    box-shadow: 0 4px 12px rgba(185, 243, 74, 0.3) !important;
     transform: translateY(-1px);
-    color: #333333 !important;
+    color: #0B0E13 !important;
 }
 
-/* Estilo adicional para garantir que o botão fique destacado */
 button[class*="bg-green"],
 a[class*="bg-green"],
 span[class*="bg-green"],
 .btn-primary {
-    background: linear-gradient(135deg, #ffcc00, #ffa500) !important;
-    box-shadow: 0 4px 16px rgba(255, 204, 0, 0.3) !important;
-    border: 2px solid rgba(255, 204, 0, 0.3);
+    background: #B9F34A !important;
+    box-shadow: 0 4px 16px rgba(185, 243, 74, 0.2) !important;
+    border: 2px solid rgba(185, 243, 74, 0.3);
     transition: all 0.3s ease !important;
-    color: #333333 !important;
+    color: #0B0E13 !important;
 }
 
 button[class*="bg-green"]:hover,
 a[class*="bg-green"]:hover,
 span[class*="bg-green"]:hover,
 .btn-primary:hover {
-    background: linear-gradient(135deg, #ffa500, #ff8c00) !important;
-    box-shadow: 0 6px 20px rgba(255, 165, 0, 0.4) !important;
-    border-color: rgba(255, 204, 0, 0.5);
+    background: #d4ff7a !important;
+    box-shadow: 0 6px 20px rgba(185, 243, 74, 0.3) !important;
+    border-color: rgba(185, 243, 74, 0.5);
     transform: translateY(-1px);
-    color: #333333 !important;
+    color: #0B0E13 !important;
 }
 
 .article-container {
@@ -331,8 +332,8 @@ span[class*="bg-green"]:hover,
     display: inline-block;
     padding: 2px 8px;
     border-radius: 4px;
-    background-color: #ffcc00;
-    color: #333;
+    background-color: #B9F34A;
+    color: #0B0E13;
     font-size: 0.8rem;
     font-weight: 600;
 }
@@ -391,7 +392,7 @@ span[class*="bg-green"]:hover,
 }
 
 .post-content blockquote {
-    border-left: 4px solid #7c3aed;
+    border-left: 4px solid #B9F34A;
     padding-left: 16px;
     margin-left: 0;
     color: #cbd5e1;
@@ -507,8 +508,8 @@ span[class*="bg-green"]:hover,
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #7c3aed;
-    color: white;
+    background-color: #192230;
+    color: #B9F34A;
     font-weight: bold;
     font-size: 18px;
 }
@@ -761,9 +762,9 @@ article.bg-white h1, article.bg-white h2, article.bg-white h3 {
 .post-content b,
 .prose strong,
 .prose b {
-    color: #ffcc00 !important;
+    color: #B9F34A !important;
     font-weight: 700 !important;
-    text-shadow: 0 0 8px rgba(255, 204, 0, 0.2) !important;
+    text-shadow: 0 0 8px rgba(185, 243, 74, 0.15) !important;
 }
 
 /* Itálico — branco suave levemente diferenciado */
@@ -795,8 +796,8 @@ article.bg-white h1, article.bg-white h2, article.bg-white h3 {
 /* Blockquote — destaque lateral roxo */
 .post-content blockquote,
 .prose blockquote {
-    border-left: 4px solid #7c3aed !important;
-    background: rgba(124, 58, 237, 0.1) !important;
+    border-left: 4px solid #B9F34A !important;
+    background: rgba(185, 243, 74, 0.05) !important;
     padding: 0.8rem 1.2rem !important;
     margin: 1.5rem 0 !important;
     border-radius: 0 8px 8px 0 !important;
