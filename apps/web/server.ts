@@ -396,22 +396,36 @@ async function bootstrap() {
         }
 
         if (url.startsWith('/api/')) {
+            const apiUrl = env.VITE_API_URL || 'http://localhost:5000';
             const backendPath = url.replace(/^\/api/, '');
             const ALLOWED_PREFIXES = [
                 '/esports/', '/blog/', '/settings', '/whitelabel/',
                 '/post/', '/posts', '/categories', '/tags',
                 '/pages', '/authors', '/search',
             ];
-            const decoded = decodeURIComponent(backendPath).split('?')[0];
-            if (!ALLOWED_PREFIXES.some(p => decoded === p.replace(/\/$/, '') || decoded.startsWith(p))) {
+
+            let target: URL;
+            try {
+                target = new URL(apiUrl + backendPath);
+            } catch {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Bad request' }));
+                return;
+            }
+
+            const expectedOrigin = new URL(apiUrl).origin;
+            const pathname = target.pathname;
+            if (target.origin !== expectedOrigin
+                || /(?:%2f|%5c|\.\.)/i.test(backendPath)
+                || !ALLOWED_PREFIXES.some(p => pathname === p.replace(/\/$/, '') || pathname.startsWith(p))) {
                 res.statusCode = 404;
                 res.setHeader('Content-Type', 'application/json');
                 res.end(JSON.stringify({ error: 'Not found' }));
                 return;
             }
 
-            const apiUrl = env.VITE_API_URL || 'http://localhost:5000';
-            const proxyUrl = `${apiUrl}${backendPath}`;
+            const proxyUrl = target.href;
             const MAX_BODY = 64 * 1024;
 
             try {
