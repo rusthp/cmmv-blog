@@ -35,6 +35,13 @@ export class PlayersService {
         await this.syncPlayers();
     }
 
+    @Cron('15 */1 * * *')
+    async cronEnrichHistory() {
+        PlayersService.logger.log('[liquipedia-history] Starting cron enrichment batch');
+        const result = await this.enrichHistoryFromLiquipedia(undefined, 10);
+        PlayersService.logger.log(`[liquipedia-history] Cron done: ${result.enriched} enriched, ${result.errors.length} errors`);
+    }
+
     async syncPlayers(): Promise<{ synced: number; errors: number }> {
         if (PlayersService.isRunning) {
             PlayersService.logger.log('[players] sync already running, skipping');
@@ -397,10 +404,29 @@ export class PlayersService {
         const histEntity = this.getEntity('EsportsPlayerHistoryEntity');
         if (!entity || !histEntity) return { enriched: 0, errors: ['entities not found'] };
 
-        const queries: any = { active: true, limit: String(limit), sortBy: 'nickname', sort: 'ASC' };
-        if (game && game !== 'all') queries.game = game;
-        const result = await Repository.findAll(entity, queries);
-        const players: any[] = result?.data || [];
+        // Find players that still have pandascore-sourced history (unreliable dates)
+        const pandaHistory = await Repository.findAll(histEntity, {
+            dataSource: 'pandascore',
+            limit: String(limit * 2),
+            sortBy: 'createdAt',
+            sort: 'ASC',
+        });
+        const pandaPlayerIds = new Set<string>();
+        for (const h of (pandaHistory?.data || []) as any[]) {
+            pandaPlayerIds.add(h.playerExternalId);
+            if (pandaPlayerIds.size >= limit) break;
+        }
+
+        if (pandaPlayerIds.size === 0) return { enriched: 0, errors: [] };
+
+        // Fetch player details for those with pandascore history
+        const players: any[] = [];
+        for (const externalId of pandaPlayerIds) {
+            const p = await Repository.findOne(entity, { externalId });
+            if (p && (!game || game === 'all' || (p as any).game === game)) {
+                players.push(p);
+            }
+        }
 
         let enriched = 0;
         const errors: string[] = [];
@@ -418,7 +444,18 @@ export class PlayersService {
                 if (i > 0) await new Promise(r => setTimeout(r, 2000));
 
                 const history = await this.fetchLiquipediaHistory(wiki, pageName);
-                if (history.length === 0) continue;
+                if (history.length === 0) {
+                    // Mark as checked so cron doesn't retry
+                    const pHist = await Repository.findAll(histEntity, {
+                        playerExternalId: player.externalId,
+                        dataSource: 'pandascore',
+                        limit: '100',
+                    });
+                    for (const h of (pHist?.data || []) as any[]) {
+                        await Repository.update(histEntity, { id: h.id }, { dataSource: 'pandascore_checked' });
+                    }
+                    continue;
+                }
 
                 // Delete existing pandascore-sourced history (unreliable dates)
                 const existing = await Repository.findAll(histEntity, {
