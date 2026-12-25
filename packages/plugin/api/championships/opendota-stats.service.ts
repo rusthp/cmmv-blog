@@ -169,8 +169,9 @@ export class OpenDotaStatsService {
             await Repository.insert(statsEntity, data);
         }
 
-        // Store OpenDota account ID in externalIds
+        // Store OpenDota account ID in externalIds + Steam profile
         await this.storeAccountId(player, accountId, playerEntity);
+        await this.storeSteamProfile(player, accountId, playerEntity);
 
         return true;
     }
@@ -213,6 +214,32 @@ export class OpenDotaStatsService {
         await Repository.update(playerEntity, { id: player.id }, {
             externalIds: JSON.stringify(ids),
         });
+    }
+
+    private async storeSteamProfile(player: any, accountId: number, playerEntity: any): Promise<void> {
+        try {
+            await this.sleep(1200);
+            const profile = await this.odGet(`/players/${accountId}`);
+            if (!profile?.profile) return;
+
+            let social: Record<string, string> = {};
+            if (player.socialJson) {
+                try { social = JSON.parse(player.socialJson); } catch {}
+            }
+
+            const p = profile.profile;
+            let changed = false;
+            if (p.profileurl && !social.steam) { social.steam = p.profileurl; changed = true; }
+            if (p.avatarfull && !player.imageUrl) {
+                await Repository.update(playerEntity, { id: player.id }, { imageUrl: p.avatarfull });
+            }
+
+            if (changed) {
+                await Repository.update(playerEntity, { id: player.id }, {
+                    socialJson: JSON.stringify(social),
+                });
+            }
+        } catch {}
     }
 
     private async getProPlayersMap(): Promise<Map<string, number>> {

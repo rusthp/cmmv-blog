@@ -44,4 +44,7 @@ export class EsportsTeamContract extends AbstractContract {
 
     @ContractField({ protoType: 'int32', nullable: true, defaultValue: 0, index: true })
     ranking!: number;
+
+    @ContractField({ protoType: 'string', nullable: true })
+    socialJson!: string;
 }

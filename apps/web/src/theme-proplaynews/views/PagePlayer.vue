@@ -205,6 +205,21 @@
             </dl>
           </div>
 
+          <!-- Social Links -->
+          <div v-if="socialLinks.length > 0" class="card">
+            <h3 class="card-title-sm">Redes Sociais</h3>
+            <div class="social-links">
+              <a v-for="link in socialLinks" :key="link.platform" :href="link.url" target="_blank" rel="noopener noreferrer" class="social-link" :class="'social-' + link.platform">
+                <svg v-if="link.platform === 'twitter'" viewBox="0 0 24 24" class="social-icon"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                <svg v-else-if="link.platform === 'instagram'" viewBox="0 0 24 24" class="social-icon"><path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                <svg v-else-if="link.platform === 'twitch'" viewBox="0 0 24 24" class="social-icon"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg>
+                <svg v-else-if="link.platform === 'steam'" viewBox="0 0 24 24" class="social-icon"><path fill="currentColor" d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 12.001-5.373 12.001-12S18.606 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012zm11.415-9.303a3.015 3.015 0 00-3.016-3.016 3.015 3.015 0 00-3.016 3.016 3.015 3.015 0 003.016 3.016 3.015 3.015 0 003.016-3.016zm-5.273-.005c0-1.248 1.013-2.26 2.26-2.26 1.246 0 2.26 1.013 2.26 2.26 0 1.244-1.014 2.26-2.26 2.26-1.248 0-2.26-1.017-2.26-2.26z"/></svg>
+                <svg v-else viewBox="0 0 24 24" class="social-icon"><path fill="currentColor" d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm-1 17.5H8.5v-7H11v7zm-1.25-8.5c-.69 0-1.25-.56-1.25-1.25S9.06 6.5 9.75 6.5 11 7.06 11 7.75 10.44 8.5 9.75 9zm6.75 8H14v-3.5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5V17H8.5v-7H11v1c.47-.81 1.26-1.25 2.25-1.25 1.52 0 2.75 1.23 2.75 2.75V17z"/></svg>
+                <span>{{ link.label }}</span>
+              </a>
+            </div>
+          </div>
+
           <!-- Ad Slot -->
           <div class="ad-slot">
             <span>Espaco Publicitario</span>
@@ -237,6 +252,25 @@ const latestStats = computed(() => {
     if (found) return found;
   }
   return stats.value[0];
+});
+
+const socialLinks = computed(() => {
+  if (!player.value?.socialJson) return [];
+  try {
+    const parsed = typeof player.value.socialJson === 'string'
+      ? JSON.parse(player.value.socialJson) : player.value.socialJson;
+    const PLATFORMS: Record<string, string> = {
+      twitter: 'Twitter / X', instagram: 'Instagram', twitch: 'Twitch',
+      steam: 'Steam', youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok',
+    };
+    return Object.entries(parsed)
+      .filter(([, url]) => typeof url === 'string' && (url as string).length > 0)
+      .map(([platform, url]) => ({
+        platform,
+        url: url as string,
+        label: PLATFORMS[platform] || platform,
+      }));
+  } catch { return []; }
 });
 
 const topHeroes = computed(() => {
@@ -540,6 +574,20 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 .info-row:last-child { border-bottom: none; }
 .info-row dt { font-size: 0.75rem; color: #64748b; font-weight: 600; }
 .info-row dd { font-size: 0.8rem; color: #e2e8f0; font-weight: 600; margin: 0; }
+
+.social-links { display: flex; flex-direction: column; gap: 0.35rem; }
+.social-link {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem;
+  border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+  text-decoration: none; color: #94a3b8; font-size: 0.8rem; font-weight: 600;
+  transition: all 0.2s;
+}
+.social-link:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
+.social-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.social-twitter:hover { color: #e2e8f0; }
+.social-instagram:hover { color: #e1306c; }
+.social-twitch:hover { color: #9146ff; }
+.social-steam:hover { color: #66c0f4; }
 
 .ad-slot {
   height: 250px; border-radius: 10px; background: rgba(255,255,255,0.02);
