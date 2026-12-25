@@ -29,14 +29,15 @@
                 <h1>{{ player.nickname }}</h1>
                 <span class="status-badge" :class="'status-' + player.status">{{ statusLabel(player.status) }}</span>
               </div>
-              <p class="real-name" v-if="player.firstName || player.lastName">
-                {{ player.firstName }} {{ player.lastName }}
-              </p>
+              <div class="real-name-row" v-if="player.firstName || player.lastName || player.birthday">
+                <span class="real-name" v-if="player.firstName || player.lastName">{{ player.firstName }} {{ player.lastName }}</span>
+                <span v-if="(player.firstName || player.lastName) && player.birthday" class="age-sep">|</span>
+                <span v-if="player.birthday" class="player-age">{{ formatAge(player.birthday) }} anos</span>
+              </div>
               <div class="meta-tags">
                 <span v-if="player.nationality" class="tag">{{ player.nationality.toUpperCase() }}</span>
                 <span v-if="player.role" class="tag">{{ player.role }}</span>
                 <span v-if="player.game" class="tag tag-game">{{ gameLabel(player.game) }}</span>
-                <span v-if="player.birthday" class="tag">{{ formatAge(player.birthday) }} anos</span>
               </div>
             </div>
           </div>
@@ -507,7 +508,10 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 .flag-icon-sm { width: 20px; height: 15px; border-radius: 2px; object-fit: cover; vertical-align: middle; margin-right: 0.25rem; }
 .nationality-cell { display: flex; align-items: center; gap: 0.25rem; }
 .name-row h1 { font-size: 2rem; font-weight: 900; color: #f1f5f9; margin: 0; white-space: nowrap; }
-.real-name { color: #94a3b8; font-size: 0.9rem; margin: 0.2rem 0 0.5rem; }
+.real-name-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.2rem 0 0.5rem; }
+.real-name { color: #94a3b8; font-size: 0.9rem; }
+.age-sep { color: #475569; font-size: 0.85rem; }
+.player-age { color: #c4b5fd; font-size: 0.9rem; font-weight: 600; }
 .meta-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .tag {
   font-size: 0.72rem; color: #94a3b8; padding: 0.15rem 0.5rem; border-radius: 4px;
