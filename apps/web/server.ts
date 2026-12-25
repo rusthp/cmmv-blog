@@ -159,7 +159,7 @@ const compressFile = (buffer: Buffer, acceptEncoding: string = '', contentType: 
     };
 };
 
-const serveStaticFile = async (req: http.IncomingMessage, res: http.ServerResponse, filePath: string): Promise<boolean> => {
+const serveStaticFile = async (req: http.IncomingMessage, res: http.ServerResponse, filePath: string, immutable = false): Promise<boolean> => {
     const url = req.url || '/';
     const acceptEncoding = req.headers['accept-encoding'] || '';
     const ifNoneMatch = req.headers['if-none-match'] || '';
@@ -208,7 +208,7 @@ const serveStaticFile = async (req: http.IncomingMessage, res: http.ServerRespon
 
         res.setHeader('Content-Type', contentType);
         res.setHeader('ETag', etag);
-        res.setHeader('Cache-Control', `public, max-age=900`);
+        res.setHeader('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=900');
 
         const compressibleTypes = ['text/', 'application/javascript', 'application/json', 'image/svg+xml', 'application/xml'];
         const isCompressible = compressibleTypes.some(type => contentType.includes(type));
@@ -275,6 +275,15 @@ async function bootstrap() {
                 console.error(`Error loading theme from ${themeJsonPath}:`, error);
             }
         }
+    }
+
+    let prodTemplate = '';
+    let prodRender: ((url: string) => Promise<any>) | null = null;
+
+    if (!isDev) {
+        prodTemplate = fs.readFileSync(path.resolve('dist/index.html'), 'utf-8');
+        const mod = await (new Function('return import("./entry-server.js")')());
+        prodRender = mod.render;
     }
 
     const server = http.createServer(async (req, res) => {
@@ -565,7 +574,7 @@ async function bootstrap() {
 
         if (url.startsWith('/assets/')) {
             const assetPath = path.resolve('dist', '.' + url);
-            const served = await serveStaticFile(req, res, assetPath);
+            const served = await serveStaticFile(req, res, assetPath, true);
             if (served) return;
         }
 
@@ -590,15 +599,14 @@ async function bootstrap() {
             if (served) return;
         }
 
-        let template = '';
+        let templateBase = '';
         let render: (url: string) => Promise<any>;
 
         if (process.env.NODE_ENV === 'production') {
-            template = fs.readFileSync(path.resolve('dist/index.html'), 'utf-8');
-            const mod = await (new Function('return import("./entry-server.js")')());
-            render = mod.render;
+            templateBase = prodTemplate;
+            render = prodRender!;
         } else if (vite) {
-            template = fs.readFileSync(path.resolve('index.html'), 'utf-8');
+            templateBase = fs.readFileSync(path.resolve('index.html'), 'utf-8');
             const { render: devRender } = await vite.ssrLoadModule('/src/entry-server.ts');
             render = devRender;
         }
@@ -610,8 +618,10 @@ async function bootstrap() {
                     return res.end(`Not found: ${url}`);
                 }
 
+                let html = templateBase;
+
                 if (vite) {
-                    template = await vite.transformIndexHtml(url, template);
+                    html = await vite.transformIndexHtml(url, html);
                 }
 
                 let renderResult: any;
@@ -651,21 +661,21 @@ async function bootstrap() {
                 const serializedData = JSON.stringify(ssrData).replace(/</g, '\\u003c');
                 const dataScript = `<script>window.__CMMV_DATA__ = ${serializedData};</script>${piniaScript}`;
 
-                template = await transformHtmlTemplate(head, template.replace(`<div id="app"></div>`, `<div id="app">${appHtml}</div>${dataScript}`));
+                html = await transformHtmlTemplate(head, html.replace(`<div id="app"></div>`, `<div id="app">${appHtml}</div>${dataScript}`));
 
-                template = template.replace("<analytics />", settings["blog.analyticsCode"] || "").replace("<analytics>", settings["blog.analyticsCode"] || "");
-                template = template.replace("<custom-js />", settings["blog.customJs"] || "").replace("<custom-js>", settings["blog.customJs"] || "");
-                template = template.replace("<custom-css />", settings["blog.customCss"] || "").replace("<custom-css>", settings["blog.customCss"] || "");
+                html = html.replace("<analytics />", settings["blog.analyticsCode"] || "").replace("<analytics>", settings["blog.analyticsCode"] || "");
+                html = html.replace("<custom-js />", settings["blog.customJs"] || "").replace("<custom-js>", settings["blog.customJs"] || "");
+                html = html.replace("<custom-css />", settings["blog.customCss"] || "").replace("<custom-css>", settings["blog.customCss"] || "");
 
                 if (process.env.NODE_ENV === 'production') {
-                    template = template.replace(/<script[^>]*src="\/@vite\/client"[^>]*><\/script>/g, '');
-                    template = template.replace(/<script[^>]*type="[^"]*"[^>]*src="\/@vite\/client"[^>]*><\/script>/g, '');
+                    html = html.replace(/<script[^>]*src="\/@vite\/client"[^>]*><\/script>/g, '');
+                    html = html.replace(/<script[^>]*type="[^"]*"[^>]*src="\/@vite\/client"[^>]*><\/script>/g, '');
                 }
 
                 for (const key in metadata)
-                    template = template.replace(`{${key}}`, metadata[key]);
+                    html = html.replace(`{${key}}`, metadata[key]);
 
-                const etag = crypto.createHash('md5').update(template).digest('hex');
+                const etag = crypto.createHash('md5').update(html).digest('hex');
 
                 // HTML pages use no-cache + ETag so CDN/browser always revalidates
                 // This prevents serving stale HTML after deploys
@@ -679,7 +689,7 @@ async function bootstrap() {
                     res.setHeader(key, value);
                 });
 
-                const compressed = compressHtml(template, acceptEncoding as string);
+                const compressed = compressHtml(html, acceptEncoding as string);
 
                 if (compressed.encoding)
                     res.setHeader('Content-Encoding', compressed.encoding);
