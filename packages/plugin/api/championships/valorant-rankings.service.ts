@@ -163,6 +163,7 @@ export class ValorantRankingsService {
             return tableEntries.slice(0, 50);
         }
 
+        entries.sort((a, b) => a.standing - b.standing || b.points - a.points);
         return entries;
     }
 
@@ -181,9 +182,12 @@ export class ValorantRankingsService {
         const teamName = geTextMatch[1].trim();
         if (!teamName || teamName === '#' || teamName === 'Team') return null;
 
-        // Circuit points: data-sort-value on <div class="rank-item-rating">
-        const pointsMatch = block.match(/<div[^>]*data-sort-value="(\d+)"[^>]*class="rank-item-rating"/);
-        const points = pointsMatch ? parseInt(pointsMatch[1], 10) : 0;
+        // Circuit points: text inside <div class="rank-item-rating"> or data-sort-value
+        const ratingTextMatch = block.match(/class="rank-item-rating"[^>]*>\s*(\d+)\s*</);
+        const ratingDsvMatch = block.match(/<div[^>]*data-sort-value="(\d+)"[^>]*class="rank-item-rating"/);
+        const points = ratingTextMatch
+            ? parseInt(ratingTextMatch[1], 10)
+            : (ratingDsvMatch ? parseInt(ratingDsvMatch[1], 10) : 0);
 
         // Logo: first <img src> inside the team link block
         const logoMatch = block.match(/<img\s+src="([^"]+)"/);
@@ -234,6 +238,8 @@ export class ValorantRankingsService {
             standing++;
         }
 
+        entries.sort((a, b) => b.points - a.points);
+        entries.forEach((e, i) => e.standing = i + 1);
         return entries;
     }
 
