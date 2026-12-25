@@ -48,7 +48,7 @@
                         </div>
                         <div class="top-players-grid">
                             <a v-for="(p, idx) in topPlayers" :key="p.slug || idx"
-                               :href="`/jogadores/${p.slug}`"
+                               :href="`/jogador/${p.slug}`"
                                class="player-card">
                                 <div :class="['player-rank', idx === 0 ? 'rank-gold' : 'rank-blue']">#{{ idx + 1 }}</div>
                                 <div class="player-avatar-wrap">
@@ -99,7 +99,7 @@
                         </div>
                         <div class="free-agents-list">
                             <a v-for="fa in freeAgentsSpotlight" :key="fa.slug || fa.nickname"
-                               :href="`/jogadores/${fa.slug}`"
+                               :href="`/jogador/${fa.slug}`"
                                :class="['fa-row', fa.status === 'benched' ? 'fa-benched' : 'fa-free']">
                                 <div class="fa-avatar-wrap">
                                     <img v-if="fa.imageUrl" :src="fa.imageUrl" :alt="fa.nickname" class="fa-avatar" loading="lazy" @error="fa.imageUrl = ''">
