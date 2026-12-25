@@ -18,15 +18,15 @@
 
       <div class="filter-divider"></div>
 
-      <!-- Role Filter -->
-      <div class="filter-dropdown" @click="showRoleMenu = !showRoleMenu" ref="roleDropdownRef">
+      <!-- Role Filter (only for games with role data) -->
+      <div v-if="hasRoles" class="filter-dropdown" @click="showRoleMenu = !showRoleMenu" ref="roleDropdownRef">
         <span class="filter-label">Funcao:</span>
-        <span class="filter-value">{{ activeRole === 'all' ? 'Todas' : activeRole }}</span>
+        <span class="filter-value">{{ activeRole === 'all' ? 'Todas' : roleLabel(activeRole) }}</span>
         <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div v-if="showRoleMenu" class="dropdown-menu">
           <button v-for="r in roleTabs" :key="r" class="dropdown-item"
             :class="{ active: activeRole === r }" @click.stop="activeRole = r; showRoleMenu = false; loadPlayers()">
-            {{ r === 'all' ? 'Todas' : r }}
+            {{ r === 'all' ? 'Todas' : roleLabel(r) }}
           </button>
         </div>
       </div>
@@ -200,16 +200,24 @@ const totalPages = ref(1);
 const showRoleMenu = ref(false);
 const showRegionMenu = ref(false);
 
+const hasRoles = computed(() => ['lol', 'dota2'].includes(activeGame.value));
+
 const roleTabs = computed(() => {
   const roles: Record<string, string[]> = {
-    csgo: ['all', 'awper', 'rifler', 'entry', 'igl', 'support', 'lurker'],
-    valorant: ['all', 'duelist', 'controller', 'sentinel', 'initiator', 'flex', 'igl'],
     lol: ['all', 'top', 'jungle', 'mid', 'adc', 'support'],
     dota2: ['all', 'carry', 'mid', 'offlane', 'soft_support', 'hard_support'],
-    r6siege: ['all', 'entry', 'support', 'flex', 'igl', 'anchor'],
   };
   return roles[activeGame.value] || ['all'];
 });
+
+function roleLabel(role: string): string {
+  const map: Record<string, string> = {
+    soft_support: 'Soft Sup', hard_support: 'Hard Sup',
+    offlane: 'Offlane', carry: 'Carry', jungle: 'Jungle',
+    support: 'Support', adc: 'ADC', top: 'Top', mid: 'Mid',
+  };
+  return map[role] || role.charAt(0).toUpperCase() + role.slice(1);
+}
 
 const rankOffset = computed(() => (currentPage.value - 1) * perPage);
 
