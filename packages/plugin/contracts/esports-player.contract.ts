@@ -45,6 +45,12 @@ export class EsportsPlayerContract extends AbstractContract {
     @ContractField({ protoType: 'string', nullable: true, index: true })
     role!: string; // awper | rifler | entry | igl | support | duelist | controller | sentinel | initiator | top | jungle | mid | adc | support_lol | flex
 
+    @ContractField({ protoType: 'string', nullable: true })
+    secondaryRole!: string;
+
+    @ContractField({ protoType: 'string', nullable: true, defaultValue: 'api' })
+    roleSource!: string; // api | editorial | liquipedia | vlr | derived
+
     @ContractField({ protoType: 'string', nullable: false, index: true, defaultValue: 'active' })
     status!: string; // active | benched | free_agent | retired | inactive
 

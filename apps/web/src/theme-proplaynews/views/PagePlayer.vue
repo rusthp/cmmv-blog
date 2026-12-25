@@ -453,11 +453,14 @@ function gameLabel(g: string): string {
 
 function displayRole(game: string, role: string): string {
   if (!role) return '';
-  const dota2Pos: Record<string, string> = { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Support', '5': 'Hard Support' };
-  const lolRoles: Record<string, string> = { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' };
-  if (game === 'dota2' && dota2Pos[role]) return dota2Pos[role];
-  if (game === 'lol' && lolRoles[role]) return lolRoles[role];
-  return role.charAt(0).toUpperCase() + role.slice(1);
+  const roleMap: Record<string, Record<string, string>> = {
+    dota2: { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Support', '5': 'Hard Support' },
+    lol: { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' },
+    csgo: { awper: 'AWPer', rifler: 'Rifler', entry: 'Entry Fragger', igl: 'IGL', support: 'Suporte', lurker: 'Lurker' },
+    valorant: { duelist: 'Duelista', controller: 'Controlador', sentinel: 'Sentinela', initiator: 'Iniciador' },
+    r6siege: { entry: 'Entry', support: 'Suporte', flex: 'Flex', igl: 'IGL', anchor: 'Anchor' },
+  };
+  return roleMap[game]?.[role] || role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function eventLabel(t: string): string {

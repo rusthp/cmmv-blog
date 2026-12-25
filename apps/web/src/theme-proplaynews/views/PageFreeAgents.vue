@@ -226,12 +226,15 @@ const perPage = 25;
 const showRoleMenu = ref(false);
 const showRegionMenu = ref(false);
 
-const hasRoles = computed(() => ['lol', 'dota2'].includes(activeGame.value));
+const hasRoles = computed(() => ['lol', 'dota2', 'csgo', 'valorant', 'r6siege'].includes(activeGame.value));
 
 const roleTabs = computed(() => {
   const roles: Record<string, string[]> = {
     lol: ['all', 'top', 'jungle', 'mid', 'adc', 'support'],
     dota2: ['all', 'carry', 'mid', 'offlane', 'soft_support', 'hard_support'],
+    csgo: ['all', 'awper', 'rifler', 'entry', 'igl', 'support', 'lurker'],
+    valorant: ['all', 'duelist', 'controller', 'sentinel', 'initiator'],
+    r6siege: ['all', 'entry', 'support', 'flex', 'igl', 'anchor'],
   };
   return roles[activeGame.value] || ['all'];
 });
@@ -317,18 +320,26 @@ function gameLabel(game: string): string {
 
 function displayRole(game: string, role: string): string {
   if (!role) return '--';
-  const dota2Pos: Record<string, string> = { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Sup', '5': 'Hard Sup' };
-  const lolRoles: Record<string, string> = { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' };
-  if (game === 'dota2' && dota2Pos[role]) return dota2Pos[role];
-  if (game === 'lol' && lolRoles[role]) return lolRoles[role];
-  return role.charAt(0).toUpperCase() + role.slice(1);
+  const roleMap: Record<string, Record<string, string>> = {
+    dota2: { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Sup', '5': 'Hard Sup' },
+    lol: { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' },
+    csgo: { awper: 'AWPer', rifler: 'Rifler', entry: 'Entry', igl: 'IGL', support: 'Suporte', lurker: 'Lurker' },
+    valorant: { duelist: 'Duelista', controller: 'Controlador', sentinel: 'Sentinela', initiator: 'Iniciador' },
+    r6siege: { entry: 'Entry', support: 'Suporte', flex: 'Flex', igl: 'IGL', anchor: 'Anchor' },
+  };
+  return roleMap[game]?.[role] || role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function roleLabel(role: string): string {
   const map: Record<string, string> = {
     soft_support: 'Soft Sup', hard_support: 'Hard Sup',
     offlane: 'Offlane', carry: 'Carry', jungle: 'Jungle',
-    support: 'Support', adc: 'ADC', top: 'Top', mid: 'Mid',
+    support: 'Suporte', adc: 'ADC', top: 'Top', mid: 'Mid',
+    awper: 'AWPer', rifler: 'Rifler', entry: 'Entry Fragger',
+    igl: 'IGL', lurker: 'Lurker',
+    duelist: 'Duelista', controller: 'Controlador',
+    sentinel: 'Sentinela', initiator: 'Iniciador',
+    flex: 'Flex', anchor: 'Anchor',
   };
   return map[role] || role.charAt(0).toUpperCase() + role.slice(1);
 }
