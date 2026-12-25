@@ -481,7 +481,9 @@ function sourceLabel(source: string): string {
 
 function formatDate(d: string): string {
   if (!d) return '';
-  return new Date(d).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+  // Append T12:00 to avoid timezone shift (UTC midnight → previous day in BRT)
+  const safe = d.length === 10 ? d + 'T12:00:00' : d;
+  return new Date(safe).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
 }
 
 onServerPrefetch(() => loadPlayer());
