@@ -43,7 +43,7 @@
                                         </li>
                                         <li class="flex items-center gap-1">
                                             <span aria-hidden="true">›</span>
-                                            <span class="text-neutral-700 font-medium truncate max-w-[200px] md:max-w-xs">{{ post.title }}</span>
+                                            <span class="text-neutral-400 font-medium truncate max-w-[200px] md:max-w-xs">{{ post.title }}</span>
                                         </li>
                                     </ol>
                                 </nav>
@@ -120,14 +120,14 @@
 
                                     <!-- Mais Conteúdo Section -->
                                     <div class="mt-10">
-                                        <h2 class="text-xl font-bold mb-6 pb-2 text-purple-700 border-b-2 border-purple-400">
+                                        <h2 class="text-xl font-bold mb-6 pb-2 text-purple-300 border-b-2 border-purple-500/30">
                                             Mais Conteúdo
                                         </h2>
 
                                         <div ref="relatedPostsObserver" class="min-h-[200px]">
                                             <div v-if="!relatedPostsLoaded" class="flex justify-center items-center py-6">
                                                 <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-purple-600"></div>
-                                                <span class="ml-3 text-gray-600">Carregando posts relacionados...</span>
+                                                <span class="ml-3 text-gray-400">Carregando posts relacionados...</span>
                                             </div>
 
                                             <div v-else-if="relatedPosts.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -148,8 +148,8 @@
                                                 :hover="true"
                                                 icon-size="md"
                                             />
-                                                            <div v-else class="w-full h-full bg-gray-200 flex items-center justify-center">
-                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <div v-else class="w-full h-full bg-[#0d0d1a] flex items-center justify-center">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                                 </svg>
                                                             </div>
@@ -185,7 +185,7 @@
 
                                     <!-- Author Box -->
                                     <div v-if="author"
-                                        class="mb-10 p-6 bg-neutral-50 rounded-lg border border-neutral-200 mt-8">
+                                        class="mb-10 p-6 bg-[#0d0d1a] rounded-lg border border-purple-500/20 mt-8">
                                         <div class="flex items-center mb-4">
                                             <!-- Author Avatar -->
                                             <div
@@ -200,13 +200,13 @@
 
                                             <!-- Author Info -->
                                             <div class="flex-1 min-w-0">
-                                                <span class="text-md font-semibold text-neutral-800 mb-1 break-words">
+                                                <span class="text-md font-semibold text-white mb-1 break-words">
                                                     <a :href="`/author/${author.slug}`" class="hover:underline">
                                                         {{ author.name }}
                                                     </a>
                                                 </span>
                                                 <p v-if="author.location"
-                                                    class="text-xs text-neutral-600 flex items-center">
+                                                    class="text-xs text-gray-400 flex items-center">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5 flex-shrink-0" fill="none"
                                                         viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -220,14 +220,14 @@
                                         </div>
 
                                         <!-- Author Bio -->
-                                        <div v-if="author.bio" class="text-sm leading-relaxed text-neutral-700 mb-4">
+                                        <div v-if="author.bio" class="text-sm leading-relaxed text-gray-300 mb-4">
                                             {{ author.bio }}
                                         </div>
 
                                         <!-- Social Links -->
                                         <div class="flex flex-wrap gap-3">
                                             <a v-if="author.website" :href="author.website" target="_blank" rel="noopener noreferrer"
-                                                class="inline-flex items-center px-3 py-1.5 bg-neutral-200 hover:bg-neutral-300 rounded-full text-sm text-neutral-700 transition-colors">
+                                                class="inline-flex items-center px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 rounded-full text-sm text-gray-300 transition-colors border border-purple-500/20">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24"
                                                     stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -237,7 +237,7 @@
                                             </a>
                                             <a v-if="author.twitter" :href="`https://twitter.com/${author.twitter}`" target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="inline-flex items-center px-3 py-1.5 bg-neutral-200 hover:bg-neutral-300 rounded-full text-sm text-neutral-700 transition-colors">
+                                                class="inline-flex items-center px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 rounded-full text-sm text-gray-300 transition-colors border border-purple-500/20">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" viewBox="0 0 24 24"
                                                     fill="currentColor">
                                                     <path
@@ -247,7 +247,7 @@
                                             </a>
                                             <a v-if="author.facebook" :href="`https://facebook.com/${author.facebook}`" target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="inline-flex items-center px-3 py-1.5 bg-neutral-200 hover:bg-neutral-300 rounded-full text-sm text-neutral-700 transition-colors">
+                                                class="inline-flex items-center px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 rounded-full text-sm text-gray-300 transition-colors border border-purple-500/20">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" viewBox="0 0 24 24"
                                                     fill="currentColor">
                                                     <path
@@ -257,7 +257,7 @@
                                             </a>
                                             <a v-if="author.instagram" :href="`https://instagram.com/${author.instagram}`" target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="inline-flex items-center px-3 py-1.5 bg-neutral-200 hover:bg-neutral-300 rounded-full text-sm text-neutral-700 transition-colors">
+                                                class="inline-flex items-center px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 rounded-full text-sm text-gray-300 transition-colors border border-purple-500/20">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" viewBox="0 0 24 24"
                                                     fill="currentColor">
                                                     <path
@@ -267,7 +267,7 @@
                                             </a>
                                             <a v-if="author.linkedin" :href="`https://linkedin.com/in/${author.linkedin}`" target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="inline-flex items-center px-3 py-1.5 bg-neutral-200 hover:bg-neutral-300 rounded-full text-sm text-neutral-700 transition-colors">
+                                                class="inline-flex items-center px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 rounded-full text-sm text-gray-300 transition-colors border border-purple-500/20">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" viewBox="0 0 24 24"
                                                     fill="currentColor">
                                                     <path
@@ -277,7 +277,7 @@
                                             </a>
                                             <a v-if="author.github" :href="`https://github.com/${author.github}`" target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="inline-flex items-center px-3 py-1.5 bg-neutral-200 hover:bg-neutral-300 rounded-full text-sm text-neutral-700 transition-colors">
+                                                class="inline-flex items-center px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 rounded-full text-sm text-gray-300 transition-colors border border-purple-500/20">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" viewBox="0 0 24 24"
                                                     fill="currentColor">
                                                     <path
@@ -425,8 +425,8 @@
                                         height="64"
                                         icon-size="sm"
                                     />
-                                                    <div v-else class="w-full h-full bg-gray-200 flex items-center justify-center">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <div v-else class="w-full h-full bg-[#0d0d1a] flex items-center justify-center">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                         </svg>
                                                     </div>
@@ -1212,7 +1212,7 @@ const loadComments = () => {
             loadFacebookComments();
         } else {
             const commentsTitle = document.createElement('h3');
-            commentsTitle.className = 'text-xl font-bold mb-4 text-neutral-800';
+            commentsTitle.className = 'text-xl font-bold mb-4 text-white';
             commentsTitle.textContent = 'Comentários';
             commentsContainer.appendChild(commentsTitle);
 
@@ -1247,7 +1247,7 @@ const loadFacebookComments = () => {
         commentsContainer.innerHTML = '';
 
         const commentsTitle = document.createElement('h3');
-        commentsTitle.className = 'text-xl font-bold mb-4 text-neutral-800';
+        commentsTitle.className = 'text-xl font-bold mb-4 text-white';
         commentsTitle.textContent = 'Comentários';
         commentsContainer.appendChild(commentsTitle);
 
@@ -1308,7 +1308,7 @@ const loadDisqusComments = () => {
         }
 
         const commentsTitle = document.createElement('h3');
-        commentsTitle.className = 'text-xl font-bold mb-4 text-neutral-800';
+        commentsTitle.className = 'text-xl font-bold mb-4 text-white';
         commentsTitle.textContent = 'Comentários';
         if (!document.body.contains(commentsContainer)) return;
         commentsContainer.appendChild(commentsTitle);

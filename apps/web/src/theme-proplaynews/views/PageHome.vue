@@ -39,7 +39,7 @@
                     <!-- TOP RATED PLAYERS -->
                     <section class="section-block">
                         <div class="section-header">
-                            <h2 class="section-title">Top Rated Players -- CS2</h2>
+                            <h2 class="section-title">Jogadores em Destaque — CS2</h2>
                             <div class="sponsor-tag">
                                 <span class="sponsor-label">apresentado por</span>
                                 <span class="sponsor-name">[PATROCINADOR]</span>
@@ -55,9 +55,9 @@
                                     <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" class="player-avatar" loading="lazy" @error="p.imageUrl = ''">
                                     <div v-else class="player-avatar-initials"></div>
                                 </div>
-                                <div class="player-nick">{{ p.nickname }}</div>
+                                <div class="player-nick"><img v-if="p.nationality" :src="`https://flagcdn.com/16x12/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="player-flag" /> {{ p.nickname }}</div>
                                 <div class="player-team-name">{{ p.currentTeamName || 'Free Agent' }}</div>
-                                <div class="player-rating">Rating <span class="rating-val">--</span></div>
+                                <div class="player-rating">{{ p.role || gameLabel(p.game) }}</div>
                             </a>
                         </div>
                     </section>
@@ -106,11 +106,10 @@
                                     <div v-else class="fa-avatar-silhouette"></div>
                                 </div>
                                 <div class="fa-info">
-                                    <div class="fa-nick">{{ fa.nickname }}</div>
+                                    <div class="fa-nick"><img v-if="fa.nationality" :src="`https://flagcdn.com/16x12/${fa.nationality.toLowerCase()}.png`" :alt="fa.nationality" class="player-flag" /> {{ fa.nickname }}</div>
                                     <div class="fa-role">{{ fa.role || 'Player' }} -- {{ gameLabel(fa.game) }}</div>
                                 </div>
                                 <div class="fa-right">
-                                    <div class="fa-rating">Rating <span class="fa-rating-val">--</span></div>
                                     <div :class="['fa-status-badge', fa.status === 'benched' ? 'badge-benched' : 'badge-free']">
                                         {{ fa.status === 'benched' ? 'Benched' : 'Free Agent' }}
                                     </div>
@@ -200,7 +199,7 @@
                                 <img v-if="t.logoUrl && !t.logoUrl.startsWith('/assets')" :src="t.logoUrl" :alt="t.teamName" class="team-rank-logo" loading="lazy" @error="t.logoUrl = ''">
                                 <span v-else class="team-rank-logo-ph">{{ (t.teamName || '??').substring(0,2).toUpperCase() }}</span>
                                 <span class="team-rank-name">{{ t.teamName }}</span>
-                                <span class="team-rank-pts">{{ t.points || '--' }} pts</span>
+                                <span class="team-rank-pts">#{{ t.standing || idx + 1 }}</span>
                             </a>
                             <div v-if="sidebarTeamRankings.length === 0" class="empty-state-sm">Sem dados de ranking</div>
                         </div>
@@ -641,7 +640,8 @@ onMounted(async () => {
 .player-avatar-wrap { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 8px; overflow: hidden; background: rgba(124,58,237,0.08); }
 .player-avatar { width: 100%; height: 100%; object-fit: cover; }
 .player-avatar-placeholder, .player-avatar-initials { width: 100%; height: 100%; background: #1a1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='28' r='14' fill='%23252545'/%3E%3Cellipse cx='40' cy='68' rx='22' ry='18' fill='%23252545'/%3E%3C/svg%3E") center/cover no-repeat; }
-.player-nick { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-nick { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+.player-flag { width: 16px; height: 12px; border-radius: 1px; object-fit: cover; flex-shrink: 0; }
 .player-team-name { font-size: 11px; color: #9ca3af; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-rating { font-size: 11px; color: #87ceeb; }
 .rating-val { color: #ffcc00; font-weight: 700; }
@@ -684,7 +684,7 @@ onMounted(async () => {
 .fa-avatar-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 11px; font-weight: 800; color: #64748b; }
 .fa-avatar-silhouette { width: 100%; height: 100%; background: #1a1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='28' r='14' fill='%23252545'/%3E%3Cellipse cx='40' cy='68' rx='22' ry='18' fill='%23252545'/%3E%3C/svg%3E") center/cover no-repeat; }
 .fa-info { flex: 1; min-width: 0; }
-.fa-nick { font-size: 13px; font-weight: 600; color: #fff; }
+.fa-nick { font-size: 13px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 4px; }
 .fa-role { font-size: 11px; color: #9ca3af; }
 .fa-right { text-align: right; flex-shrink: 0; }
 .fa-rating { font-size: 12px; color: #87ceeb; }

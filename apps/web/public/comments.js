@@ -14,9 +14,9 @@ class CMMVComments {
             theme: options.theme || 'light',
             placeholders: {
                 commentInput: options.placeholders?.commentInput || 'Write your comment here...',
-                emptyComments: options.placeholders?.emptyComments || 'Be the first to comment!',
-                signInPrompt: options.placeholders?.signInPrompt || 'You need to be logged in to leave a comment.',
-                signInButton: options.placeholders?.signInButton || 'Sign in to comment',
+                emptyComments: options.placeholders?.emptyComments || 'Seja o primeiro a comentar!',
+                signInPrompt: options.placeholders?.signInPrompt || 'Voce precisa estar logado para comentar.',
+                signInButton: options.placeholders?.signInButton || 'Entrar para comentar',
                 postButton: options.placeholders?.postButton || 'Post Comment',
                 replyButton: options.placeholders?.replyButton || 'Reply',
                 editButton: options.placeholders?.editButton || 'Edit',
@@ -775,21 +775,21 @@ class CMMVComments {
         section.className = 'mb-8';
 
         const title = document.createElement('h3');
-        title.className = 'text-xl font-bold text-neutral-800 dark:text-white mb-4';
-        title.textContent = 'Leave a comment';
+        title.className = 'text-xl font-bold text-white mb-4';
+        title.textContent = 'Deixe um comentario';
         section.appendChild(title);
 
         if (!this.state.isLoggedIn) {
             const loginMessage = document.createElement('div');
-            loginMessage.className = 'bg-neutral-50 dark:bg-neutral-800 p-6 rounded-lg text-center mb-6 border border-neutral-200 dark:border-neutral-700';
+            loginMessage.className = 'bg-[#1a1a2e]/60 p-6 rounded-lg text-center mb-6 border border-purple-500/20';
 
             const messageText = document.createElement('p');
-            messageText.className = 'text-neutral-600 dark:text-neutral-400 mb-4';
+            messageText.className = 'text-gray-400 mb-4';
             messageText.textContent = this.options.placeholders.signInPrompt;
             loginMessage.appendChild(messageText);
 
             const signInButton = document.createElement('a');
-            signInButton.className = 'inline-block px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition-colors';
+            signInButton.className = 'inline-block px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-md text-sm font-medium transition-colors';
             signInButton.textContent = this.options.placeholders.signInButton;
             signInButton.href = '#';
             signInButton.addEventListener('click', (e) => {
@@ -979,7 +979,7 @@ class CMMVComments {
         const section = document.createElement('div');
 
         const title = document.createElement('h3');
-        title.className = 'text-xl font-bold text-neutral-800 dark:text-white mb-4';
+        title.className = 'text-xl font-bold text-white mb-4';
         title.textContent = `${this.state.totalComments || this.state.comments.length} Comments`;
         section.appendChild(title);
 
@@ -1399,13 +1399,13 @@ class CMMVComments {
         if (this.state.isLoading) {
             section.className = 'text-center py-8';
             section.innerHTML = `
-                <div class="inline-block animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full"></div>
-                <p class="mt-2 text-neutral-600 dark:text-neutral-400">Loading comments...</p>
+                <div class="inline-block animate-spin h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full"></div>
+                <p class="mt-2 text-gray-400">Carregando comentarios...</p>
             `;
         } else {
-            section.className = 'bg-neutral-50 dark:bg-neutral-800 p-6 rounded-lg text-center';
+            section.className = 'bg-[#1a1a2e]/60 p-6 rounded-lg text-center border border-purple-500/20';
             const message = document.createElement('p');
-            message.className = 'text-neutral-600 dark:text-neutral-400';
+            message.className = 'text-gray-400';
             message.textContent = this.options.placeholders.emptyComments;
             section.appendChild(message);
         }

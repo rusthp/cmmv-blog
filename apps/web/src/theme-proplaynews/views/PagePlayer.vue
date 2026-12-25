@@ -25,6 +25,7 @@
             </div>
             <div class="player-info">
               <div class="name-row">
+                <img v-if="player.nationality" :src="`https://flagcdn.com/24x18/${player.nationality.toLowerCase()}.png`" :alt="player.nationality" class="flag-icon" />
                 <h1>{{ player.nickname }}</h1>
                 <span class="status-badge" :class="'status-' + player.status">{{ statusLabel(player.status) }}</span>
               </div>
@@ -140,7 +141,7 @@
               </div>
               <div v-if="player.nationality" class="info-row">
                 <dt>Nacionalidade</dt>
-                <dd>{{ player.nationality.toUpperCase() }}</dd>
+                <dd class="nationality-cell"><img :src="`https://flagcdn.com/20x15/${player.nationality.toLowerCase()}.png`" :alt="player.nationality" class="flag-icon-sm" /> {{ player.nationality.toUpperCase() }}</dd>
               </div>
               <div v-if="player.birthday" class="info-row">
                 <dt>Idade</dt>
@@ -322,6 +323,9 @@ onMounted(() => { if (!player.value) loadPlayer(); });
 
 .player-info { min-width: 0; }
 .name-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.flag-icon { width: 24px; height: 18px; border-radius: 2px; object-fit: cover; flex-shrink: 0; }
+.flag-icon-sm { width: 20px; height: 15px; border-radius: 2px; object-fit: cover; vertical-align: middle; margin-right: 0.25rem; }
+.nationality-cell { display: flex; align-items: center; gap: 0.25rem; }
 .name-row h1 { font-size: 2rem; font-weight: 900; color: #f1f5f9; margin: 0; white-space: nowrap; }
 .real-name { color: #94a3b8; font-size: 0.9rem; margin: 0.2rem 0 0.5rem; }
 .meta-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }

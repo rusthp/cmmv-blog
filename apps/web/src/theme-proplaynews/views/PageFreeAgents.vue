@@ -84,27 +84,15 @@
                   <span v-else class="fc-initials">{{ getInitials(p.nickname) }}</span>
                 </div>
                 <div class="fc-info">
-                  <span class="fc-nick">{{ p.nickname }}</span>
-                  <span class="fc-realname" v-if="p.firstName">{{ p.firstName }} {{ p.lastName }} -- {{ p.nationality || '' }}</span>
+                  <span class="fc-nick"><img v-if="p.nationality" :src="`https://flagcdn.com/20x15/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="flag-icon" /> {{ p.nickname }}</span>
+                  <span class="fc-realname" v-if="p.firstName">{{ p.firstName }} {{ p.lastName }}</span>
                   <span class="status-badge" :class="'badge-' + p.status">{{ statusLabel(p.status) }}</span>
                 </div>
               </div>
-              <div class="fc-stats">
-                <div class="fc-stat">
-                  <span class="fc-stat-label">Rating</span>
-                  <span class="fc-stat-val gold">--</span>
-                </div>
-                <div class="fc-stat">
-                  <span class="fc-stat-label">K/D</span>
-                  <span class="fc-stat-val">--</span>
-                </div>
-                <div class="fc-stat">
-                  <span class="fc-stat-label">Mapas</span>
-                  <span class="fc-stat-val">--</span>
-                </div>
-              </div>
               <div class="fc-footer">
-                <span class="fc-role">{{ p.role || '' }} -- Ultimo time: {{ p.currentTeamName || 'N/A' }} -- {{ gameLabel(p.game) }}</span>
+                <span class="fc-detail" v-if="p.role">{{ p.role }}</span>
+                <span class="fc-detail">{{ gameLabel(p.game) }}</span>
+                <span class="fc-detail" v-if="p.currentTeamName">Ex-{{ p.currentTeamName }}</span>
               </div>
             </a>
           </div>
@@ -121,9 +109,6 @@
                   <th class="col-player">Jogador</th>
                   <th class="col-game">Jogo</th>
                   <th class="col-role">Funcao</th>
-                  <th class="col-stat">Rating</th>
-                  <th class="col-stat">K/D</th>
-                  <th class="col-stat">Mapas</th>
                   <th class="col-team">Ultimo Time</th>
                   <th class="col-status">Status</th>
                 </tr>
@@ -138,8 +123,7 @@
                   </td>
                   <td class="col-player">
                     <div class="row-player-info">
-                      <span class="row-nick">{{ p.nickname }}</span>
-                      <span class="row-country">{{ p.nationality || '' }}</span>
+                      <span class="row-nick"><img v-if="p.nationality" :src="`https://flagcdn.com/20x15/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="flag-icon" /> {{ p.nickname }}</span>
                     </div>
                   </td>
                   <td class="col-game">
@@ -148,9 +132,6 @@
                   <td class="col-role">
                     <span class="role-text">{{ p.role || '--' }}</span>
                   </td>
-                  <td class="col-stat"><span class="stat-val rating-col">--</span></td>
-                  <td class="col-stat"><span class="stat-val">--</span></td>
-                  <td class="col-stat"><span class="stat-val map-col">--</span></td>
                   <td class="col-team">
                     <span class="team-text">{{ p.currentTeamName || '--' }}</span>
                   </td>
@@ -172,8 +153,10 @@
               <div class="timeline-content">
                 <span class="timeline-date">{{ mv.date }}</span>
                 <span class="timeline-text">
-                  <template v-if="mv.action === 'left'"><strong>{{ mv.nickname }}</strong> saiu da <strong>{{ mv.team }}</strong> -- agora Free Agent</template>
-                  <template v-else-if="mv.action === 'benched'"><strong>{{ mv.nickname }}</strong> foi movido para o banco da <strong>{{ mv.team }}</strong></template>
+                  <template v-if="mv.action === 'left' && mv.team"><strong>{{ mv.nickname }}</strong> saiu da <strong>{{ mv.team }}</strong> — agora Free Agent</template>
+                  <template v-else-if="mv.action === 'left'"><strong>{{ mv.nickname }}</strong> disponivel como Free Agent</template>
+                  <template v-else-if="mv.action === 'benched' && mv.team"><strong>{{ mv.nickname }}</strong> foi movido para o banco da <strong>{{ mv.team }}</strong></template>
+                  <template v-else-if="mv.action === 'benched'"><strong>{{ mv.nickname }}</strong> foi movido para o banco</template>
                   <template v-else><strong>{{ mv.nickname }}</strong> se aposentou</template>
                 </span>
               </div>
@@ -266,9 +249,9 @@ const recentMoves = computed(() => {
     const isBenched = p.status === 'benched';
     return {
       type: isFree ? 'free' : isBenched ? 'benched' : 'signed',
-      date: '--',
+      date: p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
       nickname: p.nickname || '',
-      team: p.currentTeamName || 'time anterior',
+      team: p.currentTeamName || '',
       action: isFree ? 'left' as const : isBenched ? 'benched' as const : 'retired' as const,
     };
   });
@@ -429,7 +412,8 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); });
 .fc-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .fc-initials { font-size: 1rem; font-weight: 800; color: #9ca3af; }
 .fc-info { display: flex; flex-direction: column; gap: 0.125rem; }
-.fc-nick { font-size: 1.125rem; font-weight: 800; color: #fff; }
+.fc-nick { font-size: 1.125rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 0.375rem; }
+.flag-icon { width: 20px; height: 15px; border-radius: 2px; object-fit: cover; flex-shrink: 0; }
 .fc-realname { font-size: 0.75rem; color: #9ca3af; }
 
 .status-badge {
@@ -440,17 +424,11 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); });
 .badge-benched { background: rgba(245,158,11,0.15); color: #F59E0B; }
 .badge-retired { background: rgba(148,163,184,0.15); color: #9ca3af; }
 
-.fc-stats { display: flex; gap: 2px; margin-bottom: 0.625rem; }
-.fc-stat {
-  flex: 1; background: rgba(124,58,237,0.08); padding: 0.5rem; text-align: center;
+.fc-footer { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.fc-detail {
+  font-size: 0.6875rem; color: #9ca3af; text-transform: capitalize;
+  padding: 0.125rem 0.5rem; background: rgba(124,58,237,0.08); border-radius: 3px;
 }
-.fc-stat:first-child { border-radius: 3px 0 0 3px; }
-.fc-stat:last-child { border-radius: 0 3px 3px 0; }
-.fc-stat-label { display: block; font-size: 0.5625rem; color: #9ca3af; text-transform: uppercase; }
-.fc-stat-val { display: block; font-size: 0.9375rem; font-weight: 800; color: #fff; }
-.fc-stat-val.gold { color: #ffcc00; }
-
-.fc-footer { font-size: 0.6875rem; color: #9ca3af; text-transform: capitalize; }
 
 /* Table */
 .list-section { margin-bottom: 1.5rem; }
@@ -461,7 +439,6 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); });
   padding: 0.625rem 1rem; text-align: left; font-size: 0.625rem;
   font-weight: 700; text-transform: uppercase; color: #9ca3af;
 }
-.fa-table th.col-stat { text-align: center; }
 .fa-table th.col-status { text-align: center; }
 
 .fa-row {
@@ -481,8 +458,7 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); });
 .row-initials { font-size: 0.6875rem; font-weight: 800; color: #9ca3af; }
 
 .row-player-info { display: flex; flex-direction: column; }
-.row-nick { font-size: 0.8125rem; font-weight: 700; color: #fff; }
-.row-country { font-size: 0.625rem; color: #9ca3af; text-transform: uppercase; }
+.row-nick { font-size: 0.8125rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.375rem; }
 
 .game-badge { font-size: 0.6875rem; color: #87ceeb; }
 .game-csgo { color: #87ceeb; }
@@ -492,10 +468,6 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); });
 .game-dota2 { color: #87ceeb; }
 
 .role-text { font-size: 0.6875rem; color: #87ceeb; text-transform: capitalize; }
-.col-stat { text-align: center; }
-.stat-val { font-size: 0.75rem; color: #fff; }
-.rating-col { font-weight: 700; color: #ffcc00; }
-.map-col { color: #87ceeb; }
 .team-text { font-size: 0.6875rem; color: #87ceeb; }
 .col-status { text-align: center; }
 
@@ -535,8 +507,6 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); });
 
 @media (max-width: 900px) {
   .featured-grid { grid-template-columns: 1fr; }
-  .col-stat { display: none; }
-  .fa-table th.col-stat { display: none; }
   .col-role { display: none; }
   .fa-table th.col-role { display: none; }
 }

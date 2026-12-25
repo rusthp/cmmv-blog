@@ -74,12 +74,8 @@
               <th class="col-avatar"></th>
               <th class="col-player">Jogador</th>
               <th class="col-team">Time</th>
-              <th class="col-stat col-rating">Rating</th>
-              <th class="col-stat">K/D</th>
-              <th class="col-stat">ADR</th>
-              <th class="col-stat">KAST</th>
-              <th class="col-stat">HS%</th>
-              <th class="col-stat">Mapas</th>
+              <th class="col-game">Jogo</th>
+              <th class="col-status">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -96,10 +92,13 @@
               </td>
               <td class="col-player">
                 <div class="player-info">
-                  <span class="player-nick">{{ p.nickname }}</span>
+                  <span class="player-nick">
+                    <img v-if="p.nationality" :src="`https://flagcdn.com/20x15/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="flag-icon" loading="lazy" />
+                    {{ p.nickname }}
+                  </span>
                   <span class="player-meta">
                     <span v-if="p.role" class="player-role">{{ p.role }}</span>
-                    <span v-if="p.nationality" class="player-country">{{ p.nationality }}</span>
+                    <span v-if="p.firstName || p.lastName" class="player-realname">{{ [p.firstName, p.lastName].filter(Boolean).join(' ') }}</span>
                   </span>
                 </div>
               </td>
@@ -110,14 +109,12 @@
                 </div>
                 <span v-else class="no-team">--</span>
               </td>
-              <td class="col-stat col-rating">
-                <span class="stat-val stat-rating">--</span>
+              <td class="col-game">
+                <span class="game-label">{{ gameDisplayName(p.game) }}</span>
               </td>
-              <td class="col-stat"><span class="stat-val">--</span></td>
-              <td class="col-stat"><span class="stat-val">--</span></td>
-              <td class="col-stat"><span class="stat-val">--</span></td>
-              <td class="col-stat"><span class="stat-val">--</span></td>
-              <td class="col-stat"><span class="stat-val">--</span></td>
+              <td class="col-status">
+                <span class="status-badge" :class="'status-' + (p.status || 'active')">{{ statusLabel(p.status) }}</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -298,6 +295,16 @@ function getInitials(name: string): string {
   return name ? name.substring(0, 2).toUpperCase() : '??';
 }
 
+function gameDisplayName(game: string): string {
+  const map: Record<string, string> = { csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6' };
+  return map[game] || game || '';
+}
+
+function statusLabel(status: string): string {
+  const map: Record<string, string> = { active: 'Ativo', free_agent: 'Free Agent', benched: 'Benched', retired: 'Aposentado' };
+  return map[status] || status || 'Ativo';
+}
+
 if (!isSSR) {
   document.addEventListener('click', (e: Event) => {
     const target = e.target as HTMLElement;
@@ -408,7 +415,8 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); });
   font-size: 0.625rem; color: #87ceeb; text-transform: capitalize;
   background: rgba(124,58,237,0.12); padding: 0.0625rem 0.375rem; border-radius: 3px;
 }
-.player-country { font-size: 0.625rem; color: #9ca3af; text-transform: uppercase; }
+.player-realname { font-size: 0.625rem; color: #9ca3af; }
+.flag-icon { width: 20px; height: 15px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
 
 .team-cell { display: flex; align-items: center; gap: 0.4rem; }
 .team-logo {
@@ -418,9 +426,17 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); });
 .team-name { font-size: 0.75rem; color: #87ceeb; }
 .no-team { font-size: 0.75rem; color: #9ca3af; }
 
-.col-stat { text-align: center; }
-.stat-val { font-size: 0.75rem; color: #fff; }
-.stat-rating { font-weight: 700; color: #ffcc00; }
+.col-game { text-align: center; }
+.game-label { font-size: 0.75rem; color: #87ceeb; font-weight: 600; }
+.col-status { text-align: center; }
+.status-badge {
+  font-size: 0.625rem; font-weight: 700; padding: 2px 8px; border-radius: 3px;
+  text-transform: uppercase; letter-spacing: 0.03em;
+}
+.status-active { color: #34d399; background: rgba(52,211,153,0.12); }
+.status-free_agent { color: #ffcc00; background: rgba(255,204,0,0.12); }
+.status-benched { color: #f97316; background: rgba(249,115,22,0.12); }
+.status-retired { color: #9ca3af; background: rgba(156,163,175,0.12); }
 
 /* Pagination */
 .pagination { display: flex; gap: 0.25rem; justify-content: center; padding: 1.25rem 0 0.5rem; align-items: center; }
@@ -459,8 +475,8 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); });
 .empty-state p { color: #9ca3af; font-size: 0.8125rem; }
 
 @media (max-width: 900px) {
-  .col-stat:not(.col-rating) { display: none; }
-  .rankings-table th.col-stat:not(.col-rating) { display: none; }
+  .col-game, .col-status { display: none; }
+  .rankings-table th.col-game, .rankings-table th.col-status { display: none; }
 }
 @media (max-width: 640px) {
   .page-title { font-size: 1.25rem; }

@@ -103,7 +103,7 @@
                 Os dados são obtidos do repositório oficial da Valve e atualizados mensalmente.
             </p>
             <button class="empty-retry" @click="load(activeRegion)">
-                🔄 Tentar novamente
+                Tentar novamente
             </button>
         </div>
 
@@ -145,9 +145,9 @@
                                 <!-- Rank -->
                                 <td class="col-rank">
                                     <div class="rank-cell" style="display:flex;align-items:center;gap:0.25rem;">
-                                        <span v-if="entry.standing === 1" class="rank-crown">👑</span>
-                                        <span v-else-if="entry.standing === 2" class="rank-medal silver">🥈</span>
-                                        <span v-else-if="entry.standing === 3" class="rank-medal bronze">🥉</span>
+                                        <span v-if="entry.standing === 1" class="rank-crown"></span>
+                                        <span v-else-if="entry.standing === 2" class="rank-medal silver"></span>
+                                        <span v-else-if="entry.standing === 3" class="rank-medal bronze"></span>
                                         <span
                                             class="rank-number"
                                             :class="{
@@ -244,7 +244,7 @@
 
         <!-- Source -->
         <div v-if="activeGame === 'cs2'" class="source-footer">
-            <span class="source-icon-emoji">ℹ️</span>
+            <span class="source-icon-emoji"></span>
             <span>
                 Dados oficiais da Valve Software via
                 <a href="https://github.com/ValveSoftware/counter-strike_regional_standings" target="_blank" rel="noopener">
@@ -284,10 +284,10 @@
                 </div>
             </div>
             <div v-else-if="vctRankings.length === 0" class="empty-state">
-                <div class="empty-visual"><div class="empty-ring"><span class="empty-icon">🎯</span></div></div>
+                <div class="empty-visual"><div class="empty-ring"><span class="empty-icon">--</span></div></div>
                 <h3 class="empty-title">Dados em sincronização</h3>
                 <p class="empty-desc">Os circuit points serão carregados em breve.</p>
-                <button class="empty-retry" @click="loadVct(activeVctRegion)">🔄 Tentar novamente</button>
+                <button class="empty-retry" @click="loadVct(activeVctRegion)">Tentar novamente</button>
             </div>
             <div v-else class="ranking-container">
                 <div class="table-wrapper">
@@ -308,9 +308,9 @@
                             >
                                 <td class="col-rank">
                                     <div class="rank-cell" style="display:flex;align-items:center;gap:0.25rem;">
-                                        <span v-if="entry.standing === 1">👑</span>
-                                        <span v-else-if="entry.standing === 2">🥈</span>
-                                        <span v-else-if="entry.standing === 3">🥉</span>
+                                        <span v-if="entry.standing === 1"></span>
+                                        <span v-else-if="entry.standing === 2"></span>
+                                        <span v-else-if="entry.standing === 3"></span>
                                         <span class="rank-number" :class="{ 'rank-top1': entry.standing === 1, 'rank-top3': entry.standing <= 3, 'rank-top8': entry.standing > 3 && entry.standing <= 7 }">{{ entry.standing }}</span>
                                     </div>
                                 </td>
@@ -340,7 +340,7 @@
                 </div>
             </div>
             <div class="source-footer" style="margin-top:1rem;">
-                <span class="source-icon-emoji">ℹ️</span>
+                <span class="source-icon-emoji"></span>
                 <span>Dados via <a href="https://www.vlr.gg/rankings" target="_blank" rel="noopener">vlr.gg</a> · Top 7 por região classificam para os Internationals</span>
             </div>
         </div>
@@ -378,10 +378,10 @@
                 </div>
             </div>
             <div v-else-if="filteredGpr.length === 0" class="empty-state">
-                <div class="empty-visual"><div class="empty-ring"><span class="empty-icon">⚔️</span></div></div>
+                <div class="empty-visual"><div class="empty-ring"><span class="empty-icon">--</span></div></div>
                 <h3 class="empty-title">Dados em carregamento</h3>
                 <p class="empty-desc">O GPR será carregado em breve.</p>
-                <button class="empty-retry" @click="loadGpr()">🔄 Tentar novamente</button>
+                <button class="empty-retry" @click="loadGpr()">Tentar novamente</button>
             </div>
             <div v-else class="ranking-container">
                 <div class="table-wrapper">
@@ -406,9 +406,9 @@
                                 <td class="col-rank">
                                     <div class="rank-cell" style="display:flex;flex-direction:column;align-items:center;gap:0.15rem;">
                                         <div style="display:flex;align-items:center;gap:0.3rem;">
-                                            <span v-if="idx === 0">👑</span>
-                                            <span v-else-if="idx === 1">🥈</span>
-                                            <span v-else-if="idx === 2">🥉</span>
+                                            <span v-if="idx === 0"></span>
+                                            <span v-else-if="idx === 1"></span>
+                                            <span v-else-if="idx === 2"></span>
                                             <span class="rank-number" :class="{ 'rank-top1': idx === 0, 'rank-top3': idx < 3, 'rank-top8': idx >= 3 && idx < 8 }">{{ idx + 1 }}</span>
                                             <span v-if="entry.rankDelta > 0" style="font-size:0.6rem;color:#4ade80;font-weight:700;">▲{{ entry.rankDelta }}</span>
                                             <span v-else-if="entry.rankDelta < 0" style="font-size:0.6rem;color:#f87171;font-weight:700;">▼{{ Math.abs(entry.rankDelta) }}</span>
@@ -462,7 +462,7 @@
                 </div>
             </div>
             <div class="source-footer" style="margin-top:1rem;">
-                <span class="source-icon-emoji">ℹ️</span>
+                <span class="source-icon-emoji"></span>
                 <span>Dados via <a href="https://lolesports.com/pt-BR/gpr/2026/current" target="_blank" rel="noopener">LoL Esports GPR</a> · atualizado em {{ gprUpdatedAt }}</span>
             </div>
         </div>
@@ -480,9 +480,9 @@ const apiBase = isSSR
 
 // ─── Game tabs ────────────────────────────────────────────
 const gameTabs = [
-    { label: 'CS2', value: 'cs2', icon: '🔫' },
-    { label: 'Valorant', value: 'valorant', icon: '🎯' },
-    { label: 'League of Legends', value: 'lol', icon: '⚔️' },
+    { label: 'CS2', value: 'cs2', icon: 'CS2' },
+    { label: 'Valorant', value: 'valorant', icon: 'VAL' },
+    { label: 'League of Legends', value: 'lol', icon: 'LoL' },
 ];
 const activeGame = ref('cs2');
 
