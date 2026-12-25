@@ -371,6 +371,25 @@ export class ChampionshipsService {
     return results?.data || [];
   }
 
+  async getMatchById(id: string): Promise<any | null> {
+    const { EsportsMatchEntity, EsportsTournamentEntity } = this.getEntities();
+    if (!EsportsMatchEntity) return null;
+
+    const match = await Repository.findBy(EsportsMatchEntity, { id });
+    if (!match) return null;
+
+    let tournament = null;
+    if (EsportsTournamentEntity && (match as any).tournamentExternalId) {
+      const tResults = await Repository.findAll(EsportsTournamentEntity, {
+        externalId: (match as any).tournamentExternalId,
+        limit: '1',
+      });
+      tournament = (tResults?.data as any[])?.[0] || null;
+    }
+
+    return { ...(match as any), tournament };
+  }
+
   async getUpcomingMatches(game?: string, limit = 20): Promise<any[]> {
     const { EsportsMatchEntity } = this.getEntities();
     if (!EsportsMatchEntity) return [];

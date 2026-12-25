@@ -109,6 +109,13 @@ export class ChampionshipsController {
     return { data: matches, total: matches.length };
   }
 
+  @Get('matches/:id')
+  async getMatchById(@Param('id') id: string) {
+    const match = await this.service.getMatchById(id);
+    if (!match) return { error: 'Not found' };
+    return match;
+  }
+
   @Get('teams')
   async getTeams(@Query('limit') limit?: string, @Query('game') game?: string) {
     const teams = await this.service.getTeams(game, parseInt(limit || '50'));

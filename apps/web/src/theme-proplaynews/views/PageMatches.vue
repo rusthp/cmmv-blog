@@ -96,7 +96,7 @@
               </div>
               <div class="week-matches">
                 <div v-if="day.matches.length === 0" class="week-empty">--</div>
-                <div v-for="m in day.matches" :key="m.id" class="week-match-card" :class="{ 'wm-live': m.status === 'running' }">
+                <a v-for="m in day.matches" :key="m.id" :href="`/partida/${m.id}`" class="week-match-card" :class="{ 'wm-live': m.status === 'running' }">
                   <div class="wm-header">
                     <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
                     <span class="wm-time" v-if="m.status === 'running'">
@@ -116,7 +116,7 @@
                       <span class="wm-score" v-if="m.status !== 'not_started'">{{ m.team2Score }}</span>
                     </div>
                   </div>
-                </div>
+                </a>
               </div>
             </div>
           </div>
@@ -130,7 +130,7 @@
               <span class="date-label">{{ dateKey }}</span>
               <span class="date-line"></span>
             </div>
-            <div v-for="m in group" :key="m.id" class="list-match" :class="{ 'lm-live': m.status === 'running' }">
+            <a v-for="m in group" :key="m.id" :href="`/partida/${m.id}`" class="list-match" :class="{ 'lm-live': m.status === 'running' }">
               <div class="lm-left">
                 <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
                 <span class="lm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
@@ -155,7 +155,7 @@
                 </div>
               </div>
               <div class="lm-tournament">{{ m.tournamentName || m.serieName || '' }}</div>
-            </div>
+            </a>
           </template>
           <div v-if="allMatches.length === 0" class="empty-state">
             <h3>Nenhuma partida encontrada</h3>
@@ -173,7 +173,7 @@
             <span class="sidebar-title live-title">AO VIVO AGORA</span>
             <a href="/partidas?view=list&live=1" class="sidebar-link">Ver todas</a>
           </div>
-          <div v-for="m in liveMatches.slice(0, 3)" :key="m.id" class="sidebar-match sidebar-match-live">
+          <a v-for="m in liveMatches.slice(0, 3)" :key="m.id" :href="`/partida/${m.id}`" class="sidebar-match sidebar-match-live">
             <div class="sm-header">
               <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
               <span class="sm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
@@ -189,7 +189,7 @@
               <span class="sm-name">{{ m.team2Name || 'TBD' }}</span>
               <span class="sm-score" :class="{ 'sc-lead': m.team2Score > m.team1Score }">{{ m.team2Score }}</span>
             </div>
-          </div>
+          </a>
         </div>
 
         <!-- Upcoming -->
@@ -198,7 +198,7 @@
             <span class="sidebar-title">PROXIMAS PARTIDAS</span>
             <a href="/partidas?view=list" class="sidebar-link">Ver todas</a>
           </div>
-          <div v-for="m in upcomingSidebar" :key="m.id" class="sidebar-match">
+          <a v-for="m in upcomingSidebar" :key="m.id" :href="`/partida/${m.id}`" class="sidebar-match">
             <div class="sm-header">
               <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
               <span class="sm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
@@ -214,7 +214,7 @@
               <span class="sm-name">{{ m.team2Name || 'TBD' }}</span>
               <span class="sm-score-dash">-</span>
             </div>
-          </div>
+          </a>
           <div v-if="upcomingSidebar.length === 0" class="sidebar-empty">Nenhuma partida agendada</div>
         </div>
       </aside>
@@ -670,6 +670,7 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .week-matches { padding: 6px; }
 .week-empty { text-align: center; color: #475569; font-size: 0.75rem; padding: 10px; }
 .week-match-card {
+  display: block; text-decoration: none; color: inherit;
   background: rgba(124,58,237,0.1); border-radius: 6px; padding: 8px;
   margin-bottom: 6px; border-left: 3px solid rgba(124,58,237,0.3);
 }
@@ -697,6 +698,7 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
   display: flex; align-items: center; gap: 12px; padding: 10px 16px;
   background: rgba(124,58,237,0.08); border-radius: 6px; margin-bottom: 6px;
   border: 1px solid rgba(124,58,237,0.1); transition: border-color 0.15s;
+  text-decoration: none; color: inherit;
 }
 .list-match:hover { border-color: rgba(124,58,237,0.3); }
 .list-match.lm-live { border-left: 3px solid #22c55e; }
@@ -730,7 +732,8 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .live-title { color: #22c55e; }
 .sidebar-link { font-size: 0.7rem; color: #87ceeb; text-decoration: none; font-weight: 600; }
 .sidebar-link:hover { color: #fff; }
-.sidebar-match { padding: 12px 14px; border-bottom: 1px solid rgba(124,58,237,0.08); }
+.sidebar-match { display: block; text-decoration: none; color: inherit; padding: 12px 14px; border-bottom: 1px solid rgba(124,58,237,0.08); transition: background 0.15s; }
+.sidebar-match:hover { background: rgba(124,58,237,0.08); }
 .sidebar-match:last-child { border-bottom: none; }
 .sidebar-match-live { background: rgba(34,197,94,0.04); }
 .sm-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
