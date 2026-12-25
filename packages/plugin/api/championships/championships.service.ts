@@ -479,19 +479,34 @@ export class ChampionshipsService {
     const { EsportsPlayersEntity } = this.getEntities();
     if (!EsportsPlayersEntity) return [];
 
-    const results = await Repository.findAll(EsportsPlayersEntity, {
-      game,
-      limit: '500',
-      sortBy: 'nickname',
-      sort: 'ASC',
-    });
-    const all: any[] = results?.data || [];
     const nameLower = (teamName || '').toLowerCase();
+    const matched: any[] = [];
+    let offset = 0;
+    const PAGE = 100;
 
-    return all.filter(p =>
-      p.currentTeamExternalId === teamExternalId ||
-      (p.currentTeamName || '').toLowerCase() === nameLower
-    );
+    while (true) {
+      const results = await Repository.findAll(EsportsPlayersEntity, {
+        game,
+        limit: String(PAGE),
+        offset: String(offset),
+        sortBy: 'nickname',
+        sort: 'ASC',
+      });
+      const page: any[] = results?.data || [];
+      if (page.length === 0) break;
+
+      for (const p of page) {
+        if (
+          p.currentTeamExternalId === teamExternalId ||
+          (p.currentTeamName || '').toLowerCase() === nameLower
+        ) matched.push(p);
+      }
+
+      if (page.length < PAGE) break;
+      offset += PAGE;
+    }
+
+    return matched;
   }
 
   async getTeamMatches(teamExternalId: string, teamName: string, limit = 20): Promise<any[]> {
