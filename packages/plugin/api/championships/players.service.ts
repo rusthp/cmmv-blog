@@ -101,47 +101,53 @@ export class PlayersService {
         return total;
     }
 
-    private static readonly TIER1_SLUGS: Record<string, string[]> = {
+    private static readonly TIER1_TEAMS: Record<string, string[]> = {
         csgo: [
-            'natus-vincere', 'team-spirit', 'faze-clan', 'g2-esports', 'team-vitality',
-            'mouz', 'heroic', 'furia', 'team-liquid', 'complexity-gaming', 'cloud9',
-            'eternal-fire', 'pain-gaming', 'imperial', 'the-mongolz', 'virtus-pro',
-            'big', 'flyquest', '3dmax', 'astralis', 'saw', 'betboom-team', '9z',
-            'mibr', 'wildcard-gaming', 'gamerlegion', 'monte', 'nemiga',
+            'Natus Vincere', 'Team Spirit', 'FaZe Clan', 'G2 Esports', 'Team Vitality',
+            'MOUZ', 'Heroic', 'FURIA', 'Team Liquid', 'Complexity Gaming', 'Cloud9',
+            'Eternal Fire', 'paiN Gaming', 'Imperial', 'The MongolZ', 'Virtus.pro',
+            'BIG', 'FlyQuest', '3DMAX', 'Astralis', 'SAW', 'BetBoom Team', '9z',
+            'MIBR', 'Wildcard Gaming', 'GamerLegion', 'Monte', 'Nemiga',
         ],
         valorant: [
-            'sentinels', 'loud', 'fnatic', 'drx', 'paper-rex', 'gen-g', 'team-heretics',
-            'leviat-n', 'edg', 'furia', 'nrg-esports', 'cloud9', 'evil-geniuses',
-            'team-liquid', '100-thieves', 'g2-esports', 'karmine-corp', 'fut-esports',
-            'natus-vincere', 'bleed-esports', 'talon-esports', 'global-esports',
+            'Sentinels', 'LOUD', 'Fnatic', 'DRX', 'Paper Rex', 'Gen.G', 'Team Heretics',
+            'Leviatán', 'EDward Gaming', 'FURIA', 'NRG Esports', 'Cloud9', 'Evil Geniuses',
+            'Team Liquid', '100 Thieves', 'G2 Esports', 'Karmine Corp', 'FUT Esports',
+            'Natus Vincere', 'Bleed Esports', 'Talon Esports', 'Global Esports',
         ],
         lol: [
-            't1', 'gen-g', 'hanwha-life-esports', 'dplus-kia', 'kt-rolster',
-            'bilibili-gaming', 'jdg-intel', 'weibo-gaming', 'top-esports', 'lng-esports',
-            'g2-esports', 'fnatic', 'mad-lions', 'team-vitality', 'sk-gaming',
-            'cloud9', 'team-liquid', 'flyquest', '100-thieves', 'nrg-esports',
-            'loud', 'pain-gaming', 'red-canids', 'furia',
+            'T1', 'Gen.G', 'Hanwha Life Esports', 'Dplus KIA', 'KT Rolster',
+            'Bilibili Gaming', 'JDG Intel', 'Weibo Gaming', 'Top Esports', 'LNG Esports',
+            'G2 Esports', 'Fnatic', 'MAD Lions', 'Team Vitality', 'SK Gaming',
+            'Cloud9', 'Team Liquid', 'FlyQuest', '100 Thieves', 'NRG Esports',
+            'LOUD', 'paiN Gaming', 'RED Canids', 'FURIA',
         ],
         dota2: [
-            'team-spirit', 'team-liquid', 'gaimin-gladiators', 'tundra-esports',
-            'betboom-team', 'xtreme-gaming', 'team-falcons', 'heroic', 'nigma-galaxy',
-            '1win', 'og', 'natus-vincere', 'virtus-pro', 'cloud9', 'beastcoast',
+            'Team Spirit', 'Team Liquid', 'Gaimin Gladiators', 'Tundra Esports',
+            'BetBoom Team', 'Xtreme Gaming', 'Team Falcons', 'Heroic', 'Nigma Galaxy',
+            '1win', 'OG', 'Natus Vincere', 'Virtus.pro', 'Cloud9', 'beastcoast',
         ],
         r6siege: [
-            'g2-esports', 'team-liquid', 'faze-clan', 'w7m-esports', 'natus-vincere',
-            'heroic', 'spacestation-gaming', 'darkzero-esports', 'mibr', 'furia',
-            'team-secret', 'team-bds', 'wolves-esports',
+            'G2 Esports', 'Team Liquid', 'FaZe Clan', 'w7m esports', 'Natus Vincere',
+            'Heroic', 'Spacestation Gaming', 'DarkZero Esports', 'MIBR', 'FURIA',
+            'Team Secret', 'Team BDS', 'Wolves Esports',
         ],
     };
 
     private async syncRostersFromTeams(game: string): Promise<number> {
         let synced = 0;
 
-        const tier1Slugs = PlayersService.TIER1_SLUGS[game] || [];
-        for (const slug of tier1Slugs) {
+        const tier1Names = PlayersService.TIER1_TEAMS[game] || [];
+        for (const teamName of tier1Names) {
             try {
-                const team = await this.pandascoreGet(`/teams/${slug}`);
-                if (!team || !Array.isArray(team.players)) continue;
+                const encoded = encodeURIComponent(teamName);
+                const results = await this.pandascoreGet(
+                    `/${game}/teams?search[name]=${encoded}&page[size]=5`
+                );
+                if (!Array.isArray(results) || results.length === 0) continue;
+
+                const team = results.find((t: any) => t.name === teamName) || results[0];
+                if (!Array.isArray(team.players)) continue;
 
                 for (const p of team.players) {
                     try {
@@ -153,7 +159,7 @@ export class PlayersService {
                     }
                 }
             } catch (e: any) {
-                PlayersService.logger.log(`[players] tier1 team ${slug} fetch failed: ${e.message}`);
+                PlayersService.logger.log(`[players] tier1 team ${teamName} fetch failed: ${e.message}`);
             }
         }
 
