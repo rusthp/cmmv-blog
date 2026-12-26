@@ -579,7 +579,7 @@ async function loadNews() {
   newsLoading.value = true;
   try {
     const q = encodeURIComponent(player.value.nickname);
-    const url = isSSR ? `${apiBase}/blog/posts?search=${q}&limit=10` : `/api/blog/posts?search=${q}&limit=10`;
+    const url = isSSR ? `${apiBase}/blog/posts?search=${q}&limit=10&status=published` : `/api/blog/posts?search=${q}&limit=10&status=published`;
     const res = await fetch(url);
     const json = await res.json();
     const result = json.result || json;
