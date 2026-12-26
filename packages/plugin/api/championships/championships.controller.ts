@@ -438,8 +438,9 @@ export class ChampionshipsController {
   ) {
     const player = await this.playersService.getPlayerBySlug(slug);
     if (!player) return { error: 'Not found' };
+    const safeLimit = Math.min(Math.max(parseInt(limit || '15', 10) || 15, 1), 50);
     const matches = await this.playersService.getPlayerMatches(
-      (player as any).externalId, (player as any).game, parseInt(limit || '15'),
+      (player as any).externalId, (player as any).game, safeLimit,
     );
     return { data: matches, total: matches.length };
   }

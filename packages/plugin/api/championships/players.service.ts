@@ -19,6 +19,8 @@ export class PlayersService {
     private static matchCache = new Map<string, { data: any; ts: number }>();
     private static tournamentCache = new Map<string, { data: any; ts: number }>();
     private static readonly CACHE_TTL = 3600_000; // 1 hour
+    private static readonly CACHE_MAX_ENTRIES = 500;
+    private static readonly MATCH_PAGE_SIZE = 15;
 
     private get apiToken(): string {
         return Config.get<string>('blog.pandascoreToken', '');
@@ -720,15 +722,32 @@ export class PlayersService {
 
     // ─── Player Matches & Tournaments (PandaScore, cached) ─────
 
-    async getPlayerMatches(externalId: string, game: string, limit = 10): Promise<any[]> {
-        const cacheKey = `${externalId}:${game}:${limit}`;
+    private static evictStaleCache(cache: Map<string, { data: any; ts: number }>) {
+        if (cache.size <= PlayersService.CACHE_MAX_ENTRIES) return;
+        const now = Date.now();
+        for (const [k, v] of cache) {
+            if (now - v.ts > PlayersService.CACHE_TTL) cache.delete(k);
+        }
+        if (cache.size > PlayersService.CACHE_MAX_ENTRIES) {
+            const excess = cache.size - PlayersService.CACHE_MAX_ENTRIES;
+            let deleted = 0;
+            for (const k of cache.keys()) {
+                if (deleted >= excess) break;
+                cache.delete(k);
+                deleted++;
+            }
+        }
+    }
+
+    async getPlayerMatches(externalId: string, game: string, limit = 15): Promise<any[]> {
+        const safeLimit = Math.min(Math.max(limit || 15, 1), 50);
+        const cacheKey = `${externalId}:${game}`;
         const cached = PlayersService.matchCache.get(cacheKey);
-        if (cached && Date.now() - cached.ts < PlayersService.CACHE_TTL) return cached.data;
+        if (cached && Date.now() - cached.ts < PlayersService.CACHE_TTL) return cached.data.slice(0, safeLimit);
 
         try {
-            const g = game === 'csgo' ? 'csgo' : game;
             const past = await this.pandascoreGet(
-                `/players/${externalId}/matches?sort=-begin_at&page[size]=${limit}&filter[status]=finished`
+                `/players/${externalId}/matches?sort=-begin_at&page[size]=${PlayersService.MATCH_PAGE_SIZE}&filter[status]=finished`
             );
 
             const matches = Array.isArray(past) ? past.map((m: any) => ({
@@ -762,8 +781,9 @@ export class PlayersService {
                 })),
             })) : [];
 
+            PlayersService.evictStaleCache(PlayersService.matchCache);
             PlayersService.matchCache.set(cacheKey, { data: matches, ts: Date.now() });
-            return matches;
+            return matches.slice(0, safeLimit);
         } catch (e: any) {
             PlayersService.logger.log(`[players] getPlayerMatches ${externalId}: ${e.message}`);
             return [];
@@ -799,6 +819,7 @@ export class PlayersService {
                 })),
             })) : [];
 
+            PlayersService.evictStaleCache(PlayersService.tournamentCache);
             PlayersService.tournamentCache.set(cacheKey, { data: tournaments, ts: Date.now() });
             return tournaments;
         } catch (e: any) {
