@@ -530,12 +530,13 @@ export class PostingWorker {
                 }
             }
 
-            // Topical categories were starving: tournament/championship coverage and
-            // expo/community events were only landing in the game categories (CS2,
-            // Valorant) and Notícias, leaving Campeonatos and Eventos stale. Tag them
-            // from the title so those sections stay alive. Accent-insensitive.
-            const t = lowerTitle.normalize('NFD').replace(/[̀-ͯ]/g, '');
-            if (/(campeonato|\bmajor\b|masters|championship|\bcup\b|\bcopa\b|\bliga\b|circuit|\biem\b|\bpgl\b|\bblast\b|\bvct\b|playoffs|semifinal|quartas de final|\bfinal\b|fase de grupos|classificat|qualifier|qualify|campea|conquist(a|ou)|e campe|series|challenge|invitational|showdown|grand ?final|decider|\bsplit\b|dreamhack|thunderpick|\bcct\b|\besl\b|elisa|yalla|gamers club|\bgc\b|estadual|municipal|regional|interestadual|amador|universitari|interescolar|\btorneio\b|\btaca\b|seletiva)/.test(t)) {
+            // Only tag as Campeonatos when the title mentions a known esports
+            // tournament term AND a game/esports keyword — prevents generic tech
+            // news containing "final", "series", etc. from being miscategorized.
+            const t = lowerTitle.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const GAME_KEYWORDS = /cs2|counter.?strike|valorant|\bvct\b|\blol\b|league of legends|dota|r6|rainbow.?six|overwatch|fortnite|rocket league|esport|e-sport/;
+            const TOURNAMENT_KEYWORDS = /campeonato|\bmajor\b|masters|championship|\bcup\b|\bcopa\b|\bliga\b|circuit|\biem\b|\bpgl\b|\bblast\b|\bvct\b|playoffs|semifinal|quartas de final|grand ?final|fase de grupos|classificat|qualifier|qualify|campea|conquist(a|ou)|e campe|invitational|showdown|decider|dreamhack|thunderpick|\bcct\b|\besl\b|elisa|yalla|gamers club|estadual|municipal|regional|interestadual|amador|universitari|interescolar|\btorneio\b|\btaca\b|seletiva/;
+            if (TOURNAMENT_KEYWORDS.test(t) && GAME_KEYWORDS.test(t)) {
                 candidates.push('Campeonatos');
             }
             if (/(gamescom|brasil game show|\bbgs\b|comic ?con|watch part|fan fest|fan ?meet|\bexpo\b|convention|convencao|meetup|evento de|encontro de f)/.test(t)) {
@@ -570,7 +571,7 @@ export class PostingWorker {
 
         if (validCategoryIds.length === 0) {
             const fallback = allCategories.find((c: any) =>
-                (c.name || c.label) === 'Games' || (c.name || c.label) === 'Notícias'
+                (c.name || c.label) === 'Geral'
             );
             if (fallback) {
                 validCategoryIds.push(fallback.id);
