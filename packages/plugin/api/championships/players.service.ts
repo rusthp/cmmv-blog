@@ -40,10 +40,10 @@ export class PlayersService {
         await this.syncPlayers();
     }
 
-    @Cron('15 */1 * * *')
+    @Cron('15 */2 * * *')
     async cronEnrichHistory() {
         PlayersService.logger.log('[liquipedia-history] Starting cron enrichment batch');
-        const result = await this.enrichHistoryFromLiquipedia(undefined, 30);
+        const result = await this.enrichHistoryFromLiquipedia(undefined, 15);
         PlayersService.logger.log(`[liquipedia-history] Cron done: ${result.enriched} enriched, ${result.errors.length} errors`);
     }
 
@@ -579,12 +579,15 @@ export class PlayersService {
                 const pageName = player.nickname || player.slug;
                 if (!pageName) continue;
 
-                // Respect Liquipedia rate limit before each request
-                if (i > 0) await new Promise(r => setTimeout(r, 2000));
+                // Respect Liquipedia rate limit: 5s between requests
+                if (i > 0) await new Promise(r => setTimeout(r, 5000));
 
-                const history = await this.fetchLiquipediaHistory(wiki, pageName);
-                if (history.length === 0) {
-                    // Mark as checked so cron doesn't retry
+                const historyResult = await this.fetchLiquipediaHistory(wiki, pageName);
+                if (historyResult === 'rate_limited') {
+                    PlayersService.logger.log(`[liquipedia-history] Rate limited, stopping batch at ${i}/${players.length}`);
+                    break;
+                }
+                if (historyResult.length === 0) {
                     const pHist = await Repository.findAll(histEntity, {
                         playerExternalId: player.externalId,
                         dataSource: 'pandascore',
@@ -595,6 +598,7 @@ export class PlayersService {
                     }
                     continue;
                 }
+                const history = historyResult;
 
                 // Delete existing pandascore-sourced history (unreliable dates)
                 const existing = await Repository.findAll(histEntity, {
@@ -638,31 +642,52 @@ export class PlayersService {
     private async fetchLiquipediaHistory(
         wiki: string,
         playerName: string,
-    ): Promise<Array<{ teamName: string; teamSlug: string; joinDate: string; leaveDate: string }>> {
-        const pageName = playerName.charAt(0).toUpperCase() + playerName.slice(1);
+    ): Promise<Array<{ teamName: string; teamSlug: string; joinDate: string; leaveDate: string }> | 'rate_limited'> {
+        // Try capitalized first (most pages), then original nickname (for names like NiKo, FalleN)
+        const capitalized = playerName.charAt(0).toUpperCase() + playerName.slice(1);
+        const candidates = [capitalized];
+        if (playerName !== capitalized) candidates.push(playerName);
+
+        for (const pageName of candidates) {
+            const result = await this.fetchLiquipediaPage(wiki, pageName);
+            if (result === 'rate_limited') return 'rate_limited';
+            if (result.length > 0) return result;
+            if (candidates.indexOf(pageName) < candidates.length - 1) {
+                await new Promise(r => setTimeout(r, 3000));
+            }
+        }
+        return [];
+    }
+
+    private async fetchLiquipediaPage(
+        wiki: string,
+        pageName: string,
+    ): Promise<Array<{ teamName: string; teamSlug: string; joinDate: string; leaveDate: string }> | 'rate_limited'> {
         const url = `https://liquipedia.net/${wiki}/api.php?action=parse&page=${encodeURIComponent(pageName)}&prop=wikitext&format=json`;
 
         const res = await fetch(url, {
             headers: {
-                'User-Agent': 'cmmv-blog/1.0 (esports stats)',
+                'User-Agent': 'ProPlayNews/1.0 (https://proplaynews.com.br; admin@proplaynews.com.br)',
                 'Accept-Encoding': 'gzip',
                 'Accept': 'application/json',
             },
             signal: AbortSignal.timeout(10000),
         });
 
-        if (!res.ok) {
-            PlayersService.logger.log(`[liquipedia-history] HTTP ${res.status} for ${pageName}`);
-            return [];
+        if (res.status === 429) {
+            PlayersService.logger.log(`[liquipedia-history] 429 rate limited for ${pageName}`);
+            return 'rate_limited';
         }
+
+        if (!res.ok) return [];
 
         const text = await res.text();
         let data: any;
         try {
             data = JSON.parse(text);
         } catch {
-            PlayersService.logger.log(`[liquipedia-history] non-JSON response for ${pageName} (rate limited?)`);
-            return [];
+            PlayersService.logger.log(`[liquipedia-history] non-JSON response for ${pageName} (rate limited)`);
+            return 'rate_limited';
         }
 
         if (data.error) return [];
