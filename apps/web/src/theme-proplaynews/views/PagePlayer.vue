@@ -8,8 +8,8 @@
     </div>
 
     <div v-else-if="!player" class="empty-state">
-      <h2>Jogador nao encontrado</h2>
-      <p>O jogador que voce procura nao existe ou foi removido.</p>
+      <h2>Jogador não encontrado</h2>
+      <p>O jogador que você procura não existe ou foi removido.</p>
       <a href="/jogadores" class="back-link">&larr; Ver todos os jogadores</a>
     </div>
 
@@ -59,10 +59,10 @@
 
       <!-- Tab Bar -->
       <div class="tab-bar">
-        <button class="tab-btn" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">Visao Geral</button>
-        <button v-if="latestStats" class="tab-btn" :class="{ active: activeTab === 'stats' }" @click="activeTab = 'stats'">Estatisticas</button>
+        <button class="tab-btn" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">Visão Geral</button>
+        <button v-if="latestStats" class="tab-btn" :class="{ active: activeTab === 'stats' }" @click="activeTab = 'stats'">Estatísticas</button>
         <button v-if="history.length > 0" class="tab-btn" :class="{ active: activeTab === 'teams' }" @click="activeTab = 'teams'">Times</button>
-        <button v-if="topHeroes.length > 0" class="tab-btn" :class="{ active: activeTab === 'heroes' }" @click="activeTab = 'heroes'">{{ player.game === 'dota2' ? 'Herois' : player.game === 'valorant' ? 'Agentes' : 'Campeoes' }}</button>
+        <button v-if="topHeroes.length > 0" class="tab-btn" :class="{ active: activeTab === 'heroes' }" @click="activeTab = 'heroes'">{{ player.game === 'dota2' ? 'Heróis' : player.game === 'valorant' ? 'Agentes' : 'Campeões' }}</button>
       </div>
 
       <div class="two-col">
@@ -106,7 +106,7 @@
             </div>
             <div v-else class="card card-muted">
               <h2 class="card-title">Desempenho</h2>
-              <p class="muted-msg">Estatisticas ainda nao disponiveis para este jogador.</p>
+              <p class="muted-msg">Estatísticas ainda não disponíveis para este jogador.</p>
             </div>
 
             <!-- Quick Team History (last 3) -->
@@ -140,7 +140,7 @@
           <template v-if="activeTab === 'stats' && latestStats">
             <div class="card">
               <div class="card-head">
-                <h2 class="card-title">Estatisticas Detalhadas</h2>
+                <h2 class="card-title">Estatísticas Detalhadas</h2>
                 <span class="card-badge" v-if="latestStats.matchesPlayed">{{ latestStats.matchesPlayed }} partidas</span>
               </div>
               <div class="rating-row">
@@ -185,7 +185,7 @@
           <!-- TAB: Teams -->
           <template v-if="activeTab === 'teams'">
             <div class="card">
-              <h2 class="card-title">Historico de Times</h2>
+              <h2 class="card-title">Histórico de Times</h2>
               <div class="timeline">
                 <div v-for="h in history" :key="h.id" class="tl-item" :class="{ current: !h.leaveDate }">
                   <div class="tl-dot" :class="{ active: !h.leaveDate }"></div>
@@ -210,7 +210,7 @@
           <!-- TAB: Heroes/Agents -->
           <template v-if="activeTab === 'heroes'">
             <div class="card">
-              <h2 class="card-title">{{ player.game === 'dota2' ? 'Herois Mais Jogados' : player.game === 'valorant' ? 'Agentes Favoritos' : 'Campeoes Favoritos' }}</h2>
+              <h2 class="card-title">{{ player.game === 'dota2' ? 'Heróis Mais Jogados' : player.game === 'valorant' ? 'Agentes Favoritos' : 'Campeões Favoritos' }}</h2>
               <div class="heroes-list">
                 <div v-for="h in topHeroes" :key="h.heroId" class="hero-row">
                   <img :src="heroIconUrl(h.heroId)" :alt="heroName(h.heroId)" class="hero-icon" @error="($event.target as HTMLImageElement).style.display='none'" />
@@ -229,7 +229,7 @@
         <!-- Sidebar -->
         <div class="col-side">
           <div class="card">
-            <h3 class="card-title-sm">Informacoes</h3>
+            <h3 class="card-title-sm">Informações</h3>
             <dl class="info-dl">
               <div v-if="player.firstName || player.lastName" class="info-row">
                 <dt>Nome</dt>
@@ -248,7 +248,7 @@
                 <dd>{{ formatAge(player.birthday) }} anos</dd>
               </div>
               <div v-if="player.role" class="info-row">
-                <dt>Funcao</dt>
+                <dt>Função</dt>
                 <dd>{{ displayRole(player.game, player.role) }}</dd>
               </div>
               <div v-if="player.game" class="info-row">
@@ -277,7 +277,7 @@
           </div>
 
           <div class="ad-slot">
-            <span>Espaco Publicitario</span>
+            <span>Espaço Publicitário</span>
           </div>
         </div>
       </div>
@@ -441,7 +441,7 @@ const pageTitle = computed(() =>
   player.value ? `${player.value.nickname} — ProPlay News` : 'Jogador — ProPlay News'
 );
 const pageDesc = computed(() =>
-  player.value ? `Perfil de ${player.value.nickname} — stats, historico de times e partidas no cenario competitivo de esports.` : ''
+  player.value ? `Perfil de ${player.value.nickname} — stats, histórico de times e partidas no cenário competitivo de esports.` : ''
 );
 const playerUrl = computed(() => `${isSSR ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/jogador/${route.params.slug}`);
 const isThinPage = computed(() => {
