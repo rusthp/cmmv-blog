@@ -365,6 +365,7 @@ export class PlayersService {
     async getPlayers(filters: {
         game?: string; role?: string; status?: string;
         region?: string; search?: string; limit?: number; offset?: number;
+        sort?: string; order?: string;
     } = {}): Promise<{ data: any[]; total: number; page: number; totalPages: number; limit: number }> {
         const entity = this.getEntity('EsportsPlayersEntity');
         if (!entity) return { data: [], total: 0, page: 1, totalPages: 0, limit: 30 };
@@ -394,50 +395,55 @@ export class PlayersService {
         const regionCountries = filters.region ? REGION_COUNTRIES[filters.region] : null;
         if (filters.region && !regionCountries) where.region = filters.region;
 
+        const ALLOWED_SORT: Record<string, string> = {
+            nickname: 'nickname',
+            currentTeamName: 'currentTeamName',
+        };
+
+        const sortBy = (filters.sort && ALLOWED_SORT[filters.sort]) || '';
+        const sortOrder = filters.order === 'desc' ? 'DESC' : 'ASC';
+
         const applyRegionFilter = (rows: any[]) =>
             regionCountries ? rows.filter((p: any) => regionCountries.includes(p.region || p.nationality)) : rows;
 
+        const defaultSort = (rows: any[]) => {
+            if (sortBy) {
+                return rows.sort((a: any, b: any) => {
+                    const va = (a[sortBy] || '').toLowerCase();
+                    const vb = (b[sortBy] || '').toLowerCase();
+                    const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+                    return sortOrder === 'DESC' ? -cmp : cmp;
+                });
+            }
+            return rows.sort((a: any, b: any) => {
+                const aTeam = a.currentTeamName ? 0 : 1;
+                const bTeam = b.currentTeamName ? 0 : 1;
+                if (aTeam !== bTeam) return aTeam - bTeam;
+                const aN = (a.nickname || '').toLowerCase();
+                const bN = (b.nickname || '').toLowerCase();
+                return aN < bN ? -1 : aN > bN ? 1 : 0;
+            });
+        };
+
+        const allQueries: any = { ...where, limit: '99999', offset: '0', sortBy: 'nickname', sort: 'ASC' };
+        const allResults = await Repository.findAll(entity, allQueries);
+        let allData = applyRegionFilter(allResults?.data || []);
+
         if (filters.search) {
-            const countQueries: any = { ...where, limit: '99999', offset: '0', sortBy: 'nickname', sort: 'ASC' };
-            const allResults = await Repository.findAll(entity, countQueries);
-            const allData = applyRegionFilter(allResults?.data || []);
             const q = filters.search.toLowerCase();
-            const filtered = allData.filter((p: any) =>
+            allData = allData.filter((p: any) =>
                 (p.nickname || '').toLowerCase().includes(q) ||
                 (p.firstName || '').toLowerCase().includes(q) ||
                 (p.lastName || '').toLowerCase().includes(q) ||
                 (p.currentTeamName || '').toLowerCase().includes(q)
             );
-            const total = filtered.length;
-            const totalPages = Math.max(1, Math.ceil(total / limit));
-            const data = filtered.slice(offset, offset + limit);
-            return { data, total, page, totalPages, limit };
         }
 
-        const countQueries: any = { ...where, limit: '99999', offset: '0' };
-        const countResults = await Repository.findAll(entity, countQueries);
-        const total = applyRegionFilter(countResults?.data || []).length;
+        defaultSort(allData);
 
-        if (regionCountries) {
-            const allQueries: any = { ...where, limit: '99999', offset: '0', sortBy: 'nickname', sort: 'ASC' };
-            const allResults = await Repository.findAll(entity, allQueries);
-            const filtered = applyRegionFilter(allResults?.data || []);
-            const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
-            const data = filtered.slice(offset, offset + limit);
-            return { data, total: filtered.length, page, totalPages, limit };
-        }
-
-        const queries: any = {
-            ...where,
-            limit: String(limit),
-            offset: String(offset),
-            sortBy: 'nickname',
-            sort: 'ASC',
-        };
-
-        const results = await Repository.findAll(entity, queries);
-        const data = results?.data || [];
+        const total = allData.length;
         const totalPages = Math.max(1, Math.ceil(total / limit));
+        const data = allData.slice(offset, offset + limit);
 
         return { data, total, page, totalPages, limit };
     }

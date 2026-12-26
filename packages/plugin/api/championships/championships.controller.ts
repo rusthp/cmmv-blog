@@ -339,6 +339,8 @@ export class ChampionshipsController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
     @Query('page') page?: string,
+    @Query('sort') sort?: string,
+    @Query('order') order?: string,
   ) {
     const parsedLimit = Math.min(Math.max(parseInt(limit || '30'), 1), 100);
     let parsedOffset = parseInt(offset || '0');
@@ -350,6 +352,7 @@ export class ChampionshipsController {
       game, role, status, region, search,
       limit: parsedLimit,
       offset: parsedOffset,
+      sort, order,
     });
   }
 
