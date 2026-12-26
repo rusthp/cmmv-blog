@@ -98,13 +98,13 @@
                 <section class="sidebar-section">
                     <h2 class="sidebar-title">Em Alta</h2>
                     <div class="trending-list">
-                        <div v-for="(t, idx) in trendingTopics" :key="idx" class="trending-item">
+                        <a v-for="(t, idx) in trendingTopics" :key="idx" :href="`/post/${t.slug}`" class="trending-item">
                             <span class="trending-num">{{ idx + 1 }}</span>
                             <div>
-                                <div class="trending-name">{{ t.name }}</div>
-                                <div class="trending-meta">{{ t.game }} -- {{ t.count }} noticias</div>
+                                <div class="trending-name">{{ t.title }}</div>
+                                <div class="trending-meta">{{ t.cat }} · {{ t.views }} views</div>
                             </div>
-                        </div>
+                        </a>
                     </div>
                 </section>
 
@@ -217,16 +217,26 @@ const featuredPost = computed(() => filteredPosts.value[0] || null);
 const listPosts = computed(() => filteredPosts.value.slice(1));
 
 const trendingTopics = computed(() => {
-    const counts: Record<string, { name: string; game: string; count: number }> = {};
-    allPosts.value.forEach(p => {
-        const cats = p.categories || [];
-        cats.forEach((c: any) => {
-            const name = c.name || 'Geral';
-            if (!counts[name]) counts[name] = { name, game: name, count: 0 };
-            counts[name].count++;
+    return allPosts.value
+        .slice()
+        .sort((a: any, b: any) => (b.views || 0) - (a.views || 0))
+        .slice(0, 5)
+        .map((p: any) => {
+            const catName = p.categories?.[0]?.name?.toLowerCase() || '';
+            let catKey = 'geral';
+            if (catName.includes('cs') || catName.includes('counter')) catKey = 'cs2';
+            else if (catName.includes('valorant')) catKey = 'valorant';
+            else if (catName.includes('lol') || catName.includes('league')) catKey = 'lol';
+            else if (catName.includes('r6') || catName.includes('rainbow')) catKey = 'r6';
+            else if (catName.includes('dota')) catKey = 'dota2';
+            return {
+                title: p.title,
+                slug: p.slug,
+                cat: gameCatLabel(p),
+                catKey,
+                views: p.views || 0,
+            };
         });
-    });
-    return Object.values(counts).sort((a, b) => b.count - a.count).slice(0, 5);
 });
 
 function gameCatLabel(post: any) {
@@ -472,9 +482,10 @@ onUnmounted(() => {
 .sidebar-title { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #fff; }
 
 .trending-list { display: flex; flex-direction: column; gap: 4px; }
-.trending-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(124,58,237,0.12); border-radius: 4px; }
-.trending-num { font-size: 16px; font-weight: 800; color: #000; -webkit-text-stroke: 1px #7c3aed; width: 24px; text-align: center; }
-.trending-name { font-size: 12px; font-weight: 600; color: #fff; }
+.trending-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(185,243,74,0.06); border-radius: 4px; text-decoration: none; color: inherit; transition: background 0.2s; }
+.trending-item:hover { background: rgba(185,243,74,0.12); }
+.trending-num { font-size: 16px; font-weight: 800; color: #B9F34A; width: 24px; text-align: center; }
+.trending-name { font-size: 12px; font-weight: 600; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
 .trending-meta { font-size: 10px; color: #9ca3af; }
 
 .live-list { display: flex; flex-direction: column; gap: 4px; }

@@ -25,7 +25,7 @@
                         >Jogadores</a>
                         <a href="/campeonatos"
                             class="nav-link-new"
-                        >Times</a>
+                        >Campeonatos</a>
                         <a href="/ranking"
                             class="nav-link-new"
                         >Rankings</a>
@@ -88,7 +88,7 @@
                         <a href="/noticias" class="mobile-nav-link">Notícias</a>
                         <a href="/partidas" class="mobile-nav-link">Partidas</a>
                         <a href="/jogadores" class="mobile-nav-link">Jogadores</a>
-                        <a href="/campeonatos" class="mobile-nav-link">Times</a>
+                        <a href="/campeonatos" class="mobile-nav-link">Campeonatos</a>
                         <a href="/ranking" class="mobile-nav-link">Rankings</a>
                         <a href="/jogadores/free-agents" class="mobile-nav-link">Free Agents</a>
                     </div>
