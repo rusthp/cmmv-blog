@@ -16,6 +16,9 @@ const GAME_ROLE_MAP: Record<string, string[]> = {
 export class PlayersService {
     private static readonly logger = new Logger('PlayersService');
     private static isRunning = false;
+    private static matchCache = new Map<string, { data: any; ts: number }>();
+    private static tournamentCache = new Map<string, { data: any; ts: number }>();
+    private static readonly CACHE_TTL = 3600_000; // 1 hour
 
     private get apiToken(): string {
         return Config.get<string>('blog.pandascoreToken', '');
@@ -38,7 +41,7 @@ export class PlayersService {
     @Cron('15 */1 * * *')
     async cronEnrichHistory() {
         PlayersService.logger.log('[liquipedia-history] Starting cron enrichment batch');
-        const result = await this.enrichHistoryFromLiquipedia(undefined, 10);
+        const result = await this.enrichHistoryFromLiquipedia(undefined, 30);
         PlayersService.logger.log(`[liquipedia-history] Cron done: ${result.enriched} enriched, ${result.errors.length} errors`);
     }
 
@@ -713,6 +716,95 @@ export class PlayersService {
         const normalized = `${year}-${month}-${day}`;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) return '';
         return normalized;
+    }
+
+    // ─── Player Matches & Tournaments (PandaScore, cached) ─────
+
+    async getPlayerMatches(externalId: string, game: string, limit = 10): Promise<any[]> {
+        const cacheKey = `${externalId}:${game}:${limit}`;
+        const cached = PlayersService.matchCache.get(cacheKey);
+        if (cached && Date.now() - cached.ts < PlayersService.CACHE_TTL) return cached.data;
+
+        try {
+            const g = game === 'csgo' ? 'csgo' : game;
+            const past = await this.pandascoreGet(
+                `/players/${externalId}/matches?sort=-begin_at&page[size]=${limit}&filter[status]=finished`
+            );
+
+            const matches = Array.isArray(past) ? past.map((m: any) => ({
+                id: m.id,
+                name: m.name || '',
+                beginAt: m.begin_at || '',
+                status: m.status || '',
+                matchType: m.match_type || '',
+                numberOfGames: m.number_of_games || 0,
+                tournamentName: m.tournament?.name || m.league?.name || '',
+                tournamentSlug: m.tournament?.slug || '',
+                tournamentImage: m.tournament?.image_url || m.league?.image_url || '',
+                serieFullName: m.serie?.full_name || '',
+                opponents: (m.opponents || []).map((o: any) => ({
+                    id: o.opponent?.id,
+                    name: o.opponent?.name || '',
+                    acronym: o.opponent?.acronym || '',
+                    imageUrl: o.opponent?.image_url || '',
+                })),
+                results: (m.results || []).map((r: any) => ({
+                    teamId: r.team_id,
+                    score: r.score ?? 0,
+                })),
+                winnerId: m.winner_id,
+                games: (m.games || []).map((g: any) => ({
+                    id: g.id,
+                    position: g.position,
+                    status: g.status,
+                    winnerId: g.winner?.id,
+                    map: g.map?.name || '',
+                })),
+            })) : [];
+
+            PlayersService.matchCache.set(cacheKey, { data: matches, ts: Date.now() });
+            return matches;
+        } catch (e: any) {
+            PlayersService.logger.log(`[players] getPlayerMatches ${externalId}: ${e.message}`);
+            return [];
+        }
+    }
+
+    async getPlayerTournaments(externalId: string, game: string): Promise<any[]> {
+        const cacheKey = `${externalId}:${game}`;
+        const cached = PlayersService.tournamentCache.get(cacheKey);
+        if (cached && Date.now() - cached.ts < PlayersService.CACHE_TTL) return cached.data;
+
+        try {
+            const data = await this.pandascoreGet(
+                `/players/${externalId}/tournaments?sort=-begin_at&page[size]=50`
+            );
+
+            const tournaments = Array.isArray(data) ? data.map((t: any) => ({
+                id: t.id,
+                name: t.name || '',
+                slug: t.slug || '',
+                beginAt: t.begin_at || '',
+                endAt: t.end_at || '',
+                tier: t.tier || '',
+                prizepool: t.prizepool || '',
+                leagueName: t.league?.name || '',
+                leagueImage: t.league?.image_url || '',
+                serieFullName: t.serie?.full_name || '',
+                teams: (t.teams || []).map((team: any) => ({
+                    id: team.id,
+                    name: team.name || '',
+                    acronym: team.acronym || '',
+                    imageUrl: team.image_url || '',
+                })),
+            })) : [];
+
+            PlayersService.tournamentCache.set(cacheKey, { data: tournaments, ts: Date.now() });
+            return tournaments;
+        } catch (e: any) {
+            PlayersService.logger.log(`[players] getPlayerTournaments ${externalId}: ${e.message}`);
+            return [];
+        }
     }
 
     private getEntity(name: string): any {

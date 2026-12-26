@@ -86,6 +86,14 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           {{ player.game === 'dota2' ? 'Heróis' : player.game === 'valorant' ? 'Agentes' : 'Campeões' }}
         </button>
+        <button class="tab-btn" :class="{ active: activeTab === 'matches' }" @click="activeTab = 'matches'; loadMatches()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+          Partidas
+        </button>
+        <button class="tab-btn" :class="{ active: activeTab === 'tournaments' }" @click="activeTab = 'tournaments'; loadTournaments()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 010-5H6"/><path d="M18 9h1.5a2.5 2.5 0 000-5H18"/><path d="M4 22h16"/><path d="M10 22V8a4 4 0 014 0v14"/><path d="M8 22V14a6 6 0 0112 0v8"/></svg>
+          Conquistas
+        </button>
         <button class="tab-btn" :class="{ active: activeTab === 'news' }" @click="activeTab = 'news'; loadNews()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"/></svg>
           Notícias
@@ -239,6 +247,68 @@
             </div>
           </template>
 
+          <!-- TAB: Matches -->
+          <template v-if="activeTab === 'matches'">
+            <div class="card">
+              <h2 class="card-title"><span class="card-icon">&#9876;</span> Partidas Recentes</h2>
+              <div v-if="matchesLoading" class="muted-msg">Carregando partidas...</div>
+              <div v-else-if="playerMatches.length === 0" class="muted-msg">Nenhuma partida encontrada.</div>
+              <div v-else class="matches-list">
+                <div v-for="m in playerMatches" :key="m.id" class="match-row">
+                  <div class="match-tournament">
+                    <img v-if="m.tournamentImage" :src="m.tournamentImage" class="match-tour-icon" @error="($event.target as HTMLImageElement).style.display='none'" />
+                    <span class="match-tour-name">{{ m.tournamentName }}</span>
+                    <span class="match-type-badge">{{ matchTypeLabel(m.matchType, m.numberOfGames) }}</span>
+                  </div>
+                  <div class="match-teams" v-if="m.opponents.length >= 2">
+                    <div class="match-team" :class="{ 'match-winner': m.winnerId === m.opponents[0]?.id }">
+                      <img v-if="m.opponents[0]?.imageUrl" :src="m.opponents[0].imageUrl" class="match-team-logo" @error="($event.target as HTMLImageElement).style.display='none'" />
+                      <span class="match-team-name">{{ m.opponents[0]?.acronym || m.opponents[0]?.name }}</span>
+                    </div>
+                    <div class="match-score">
+                      <span class="score-num" :class="{ 'score-win': getScore(m, 0) > getScore(m, 1) }">{{ getScore(m, 0) }}</span>
+                      <span class="score-sep">:</span>
+                      <span class="score-num" :class="{ 'score-win': getScore(m, 1) > getScore(m, 0) }">{{ getScore(m, 1) }}</span>
+                    </div>
+                    <div class="match-team" :class="{ 'match-winner': m.winnerId === m.opponents[1]?.id }">
+                      <span class="match-team-name">{{ m.opponents[1]?.acronym || m.opponents[1]?.name }}</span>
+                      <img v-if="m.opponents[1]?.imageUrl" :src="m.opponents[1].imageUrl" class="match-team-logo" @error="($event.target as HTMLImageElement).style.display='none'" />
+                    </div>
+                  </div>
+                  <div class="match-maps" v-if="m.games && m.games.length > 0">
+                    <span v-for="g in m.games.filter((x: any) => x.map)" :key="g.id" class="map-tag">{{ g.map }}</span>
+                  </div>
+                  <div class="match-date">{{ formatMatchDate(m.beginAt) }}</div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- TAB: Tournaments/Achievements -->
+          <template v-if="activeTab === 'tournaments'">
+            <div class="card">
+              <h2 class="card-title"><span class="card-icon">&#127942;</span> Conquistas &amp; Torneios</h2>
+              <div v-if="tournamentsLoading" class="muted-msg">Carregando torneios...</div>
+              <div v-else-if="playerTournaments.length === 0" class="muted-msg">Nenhum torneio encontrado.</div>
+              <div v-else class="tournaments-list">
+                <div v-for="t in playerTournaments" :key="t.id" class="tournament-row">
+                  <div class="tour-info">
+                    <img v-if="t.leagueImage" :src="t.leagueImage" class="tour-icon" @error="($event.target as HTMLImageElement).style.display='none'" />
+                    <div class="tour-details">
+                      <span class="tour-name">{{ t.name }}</span>
+                      <span class="tour-meta">
+                        <span v-if="t.serieFullName" class="tour-serie">{{ t.serieFullName }}</span>
+                        <span v-if="t.tier" class="tier-badge" :class="'tier-' + t.tier">{{ tierLabel(t.tier) }}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="tour-dates">{{ formatTournamentDates(t.beginAt, t.endAt) }}</div>
+                  <div class="tour-prize" v-if="t.prizepool">{{ t.prizepool }}</div>
+                </div>
+              </div>
+            </div>
+          </template>
+
           <!-- TAB: Heroes/Agents -->
           <template v-if="activeTab === 'heroes'">
             <div class="card">
@@ -365,6 +435,10 @@ const activeTab = ref('overview');
 const isFavorited = ref(false);
 const relatedNews = ref<any[]>([]);
 const newsLoading = ref(false);
+const playerMatches = ref<any[]>([]);
+const matchesLoading = ref(false);
+const playerTournaments = ref<any[]>([]);
+const tournamentsLoading = ref(false);
 
 const latestStats = computed(() => {
   if (!stats.value || stats.value.length === 0) return null;
@@ -619,6 +693,72 @@ async function loadNews() {
   } finally {
     newsLoading.value = false;
   }
+}
+
+async function loadMatches() {
+  if (playerMatches.value.length > 0 || matchesLoading.value || !player.value) return;
+  matchesLoading.value = true;
+  try {
+    const slug = encodeURIComponent(player.value.slug);
+    const url = isSSR ? `${apiBase}/esports/players/${slug}/matches?limit=15` : `/api/esports/players/${slug}/matches?limit=15`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const result = json.result || json;
+    playerMatches.value = result.data || [];
+  } catch {
+    playerMatches.value = [];
+  } finally {
+    matchesLoading.value = false;
+  }
+}
+
+async function loadTournaments() {
+  if (playerTournaments.value.length > 0 || tournamentsLoading.value || !player.value) return;
+  tournamentsLoading.value = true;
+  try {
+    const slug = encodeURIComponent(player.value.slug);
+    const url = isSSR ? `${apiBase}/esports/players/${slug}/tournaments` : `/api/esports/players/${slug}/tournaments`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const result = json.result || json;
+    playerTournaments.value = result.data || [];
+  } catch {
+    playerTournaments.value = [];
+  } finally {
+    tournamentsLoading.value = false;
+  }
+}
+
+function getScore(match: any, index: number): number {
+  if (!match.results || match.results.length < 2) return 0;
+  const opponentId = match.opponents[index]?.id;
+  const result = match.results.find((r: any) => r.teamId === opponentId);
+  return result?.score ?? 0;
+}
+
+function matchTypeLabel(type: string, games: number): string {
+  if (type === 'best_of') return `Bo${games}`;
+  return type || '';
+}
+
+function tierLabel(tier: string): string {
+  const m: Record<string, string> = { s: 'S-Tier', a: 'A-Tier', b: 'B-Tier', c: 'C-Tier', d: 'D-Tier', unranked: 'Unranked' };
+  return m[tier] || tier?.toUpperCase() || '';
+}
+
+function formatMatchDate(d: string): string {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function formatTournamentDates(begin: string, end: string): string {
+  if (!begin) return '';
+  const b = new Date(begin);
+  const e = end ? new Date(end) : null;
+  const bStr = b.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+  if (!e) return bStr;
+  const eStr = e.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return `${bStr} - ${eStr}`;
 }
 
 function sharePlayer() {
@@ -993,6 +1133,60 @@ onMounted(() => {
   border: 1px dashed #293241; display: flex; align-items: center; justify-content: center;
 }
 .ad-slot span { font-size: 0.7rem; color: #293241; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Matches */
+.matches-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.match-row {
+  padding: 0.75rem; border-radius: 8px; background: #192230; border: 1px solid #293241;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.match-tournament { display: flex; align-items: center; gap: 0.5rem; }
+.match-tour-icon { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
+.match-tour-name { font-size: 0.72rem; color: #A2ADBA; font-weight: 600; }
+.match-type-badge {
+  font-size: 0.6rem; font-weight: 800; color: #F2F5F8; padding: 0.1rem 0.4rem;
+  border-radius: 4px; background: rgba(185,243,74,0.1); border: 1px solid rgba(185,243,74,0.2);
+}
+.match-teams { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
+.match-team { display: flex; align-items: center; gap: 0.4rem; min-width: 0; flex: 1; }
+.match-team:last-child { justify-content: flex-end; }
+.match-team-logo { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+.match-team-name { font-size: 0.85rem; font-weight: 700; color: #A2ADBA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-winner .match-team-name { color: #F2F5F8; }
+.match-score { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
+.score-num { font-size: 1.3rem; font-weight: 900; color: #A2ADBA; min-width: 1.2rem; text-align: center; }
+.score-num.score-win { color: #B9F34A; }
+.score-sep { font-size: 1rem; color: #293241; font-weight: 700; }
+.match-maps { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.map-tag {
+  font-size: 0.6rem; font-weight: 700; color: #A2ADBA; padding: 0.1rem 0.4rem;
+  border-radius: 3px; background: rgba(255,255,255,0.04); border: 1px solid #293241;
+}
+.match-date { font-size: 0.65rem; color: #A2ADBA; }
+
+/* Tournaments */
+.tournaments-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.tournament-row {
+  display: flex; align-items: center; gap: 1rem; padding: 0.75rem;
+  border-radius: 8px; background: #192230; border: 1px solid #293241;
+  flex-wrap: wrap;
+}
+.tour-info { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; }
+.tour-icon { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+.tour-details { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.tour-name { font-size: 0.85rem; font-weight: 700; color: #F2F5F8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tour-meta { display: flex; align-items: center; gap: 0.4rem; }
+.tour-serie { font-size: 0.7rem; color: #A2ADBA; }
+.tier-badge {
+  font-size: 0.55rem; font-weight: 800; padding: 0.08rem 0.35rem;
+  border-radius: 3px; text-transform: uppercase;
+}
+.tier-s { color: #fbbf24; background: rgba(251,191,36,0.15); border: 1px solid rgba(251,191,36,0.3); }
+.tier-a { color: #38bdf8; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.2); }
+.tier-b { color: #B9F34A; background: rgba(185,243,74,0.1); border: 1px solid rgba(185,243,74,0.2); }
+.tier-c, .tier-d, .tier-unranked { color: #A2ADBA; background: rgba(162,173,186,0.08); border: 1px solid rgba(162,173,186,0.15); }
+.tour-dates { font-size: 0.72rem; color: #A2ADBA; white-space: nowrap; }
+.tour-prize { font-size: 0.8rem; font-weight: 800; color: #B9F34A; white-space: nowrap; }
 
 /* Loading / Empty */
 .loading-state { padding: 2rem 0; }

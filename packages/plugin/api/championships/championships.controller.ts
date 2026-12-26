@@ -430,4 +430,27 @@ export class ChampionshipsController {
     ]);
     return { player, history, stats };
   }
+
+  @Get('players/:slug/matches')
+  async getPlayerMatches(
+    @Param('slug') slug: string,
+    @Query('limit') limit?: string,
+  ) {
+    const player = await this.playersService.getPlayerBySlug(slug);
+    if (!player) return { error: 'Not found' };
+    const matches = await this.playersService.getPlayerMatches(
+      (player as any).externalId, (player as any).game, parseInt(limit || '15'),
+    );
+    return { data: matches, total: matches.length };
+  }
+
+  @Get('players/:slug/tournaments')
+  async getPlayerTournaments(@Param('slug') slug: string) {
+    const player = await this.playersService.getPlayerBySlug(slug);
+    if (!player) return { error: 'Not found' };
+    const tournaments = await this.playersService.getPlayerTournaments(
+      (player as any).externalId, (player as any).game,
+    );
+    return { data: tournaments, total: tournaments.length };
+  }
 }
