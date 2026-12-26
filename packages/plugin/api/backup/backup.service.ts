@@ -65,10 +65,17 @@ export class BackupService {
         const now = new Date();
         const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}-${String(now.getMinutes()).padStart(2, '0')}`;
         const backupPrefix = `backup_${timestamp}`;
-        const backupDirPath = path.join(mediasPath, backupPrefix);
+        const archivePath = path.join(mediasPath, `${backupPrefix}.tar.gz`);
 
-        if (!fs.existsSync(backupDirPath))
-            fs.mkdirSync(backupDirPath, { recursive: true });
+        if (fs.existsSync(archivePath)) return { success: true, message: "Backup already exists", filename: path.basename(archivePath) };
+
+        const suffix = `_${process.pid}_${Date.now()}`;
+        const backupDirPath = path.join(mediasPath, `${backupPrefix}${suffix}`);
+
+        if (fs.existsSync(backupDirPath))
+            fs.rmSync(backupDirPath, { recursive: true, force: true });
+
+        fs.mkdirSync(backupDirPath, { recursive: true });
 
         try {
             const UserEntity = Repository.getEntity("UserEntity");
@@ -182,13 +189,8 @@ export class BackupService {
                 fs.writeFileSync(outputPath, jsonData);
             }
 
-            const archivePath = path.join(mediasPath, `${backupPrefix}.tar.gz`);
             await this.createTarGz(backupDirPath, archivePath);
-
-            for (const file of fs.readdirSync(backupDirPath))
-                fs.unlinkSync(path.join(backupDirPath, file));
-
-            fs.rmdirSync(backupDirPath);
+            this.safeRemoveDir(backupDirPath);
 
             return {
                 success: true,
@@ -197,18 +199,7 @@ export class BackupService {
             };
         } catch (error) {
             console.error(`Error during backup: ${error instanceof Error ? error.message : String(error)}`);
-
-            if (fs.existsSync(backupDirPath)) {
-                try {
-                    for (const file of fs.readdirSync(backupDirPath))
-                        fs.unlinkSync(path.join(backupDirPath, file));
-
-                    fs.rmdirSync(backupDirPath);
-                } catch (cleanupError) {
-                    console.error(`Error during cleanup: ${cleanupError}`);
-                }
-            }
-
+            this.safeRemoveDir(backupDirPath);
             throw error;
         }
     }
@@ -269,24 +260,29 @@ export class BackupService {
             const now = new Date();
             const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}-${String(now.getMinutes()).padStart(2, '0')}`;
             const backupPrefix = `sqlite_backup_${timestamp}`;
-            const backupDirPath = path.join(mediasPath, backupPrefix);
+            const archivePath = path.join(mediasPath, `${backupPrefix}.tar.gz`);
 
-            if (!fs.existsSync(backupDirPath))
-                fs.mkdirSync(backupDirPath, { recursive: true });
+            if (fs.existsSync(archivePath)) return { success: true, message: "SQLite backup already exists" };
+
+            const suffix = `_${process.pid}_${Date.now()}`;
+            const backupDirPath = path.join(mediasPath, `${backupPrefix}${suffix}`);
+
+            if (fs.existsSync(backupDirPath))
+                fs.rmSync(backupDirPath, { recursive: true, force: true });
+
+            fs.mkdirSync(backupDirPath, { recursive: true });
 
             try {
-                // Snapshot through the live connection with VACUUM INTO: a consistent single
-                // file that already includes the WAL contents. Never open/copy the database
-                // file with fs from this process — closing any fd on it drops SQLite's POSIX
-                // locks, and the next external sqlite3 client (e.g. the rankings cron) then
-                // checkpoints and deletes the WAL under the running API, corrupting the db.
                 const dbFileName = path.basename(dbPath);
                 const backupDbPath = path.join(backupDirPath, dbFileName);
+
+                if (fs.existsSync(backupDbPath))
+                    fs.unlinkSync(backupDbPath);
+
                 await Repository.getInstance().dataSource.query(
                     `VACUUM INTO '${backupDbPath.replace(/'/g, "''")}'`
                 );
 
-                // Create metadata file
                 const metadata = {
                     type: 'sqlite_backup',
                     timestamp,
@@ -298,14 +294,8 @@ export class BackupService {
                 const metadataPath = path.join(backupDirPath, 'backup_metadata.json');
                 fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2));
 
-                // Create compressed archive
-                const archivePath = path.join(mediasPath, `${backupPrefix}.tar.gz`);
                 await this.createTarGz(backupDirPath, archivePath);
-
-                // Clean up temporary directory
-                for (const file of fs.readdirSync(backupDirPath))
-                    fs.unlinkSync(path.join(backupDirPath, file));
-                fs.rmdirSync(backupDirPath);
+                this.safeRemoveDir(backupDirPath);
 
                 return {
                     success: true,
@@ -315,16 +305,7 @@ export class BackupService {
                 };
 
             } catch (error) {
-                // Clean up on error
-                if (fs.existsSync(backupDirPath)) {
-                    try {
-                        for (const file of fs.readdirSync(backupDirPath))
-                            fs.unlinkSync(path.join(backupDirPath, file));
-                        fs.rmdirSync(backupDirPath);
-                    } catch (cleanupError) {
-                        console.error(`Error during cleanup: ${cleanupError}`);
-                    }
-                }
+                this.safeRemoveDir(backupDirPath);
                 throw error;
             }
 
@@ -369,12 +350,13 @@ export class BackupService {
         }
     }
 
-    /**
-     * Create a tar.gz file
-     * @param sourceDir - The directory to create the tar.gz file from
-     * @param outputPath - The path to save the tar.gz file
-     * @returns A promise that resolves to void
-     */
+    private safeRemoveDir(dirPath: string) {
+        try {
+            if (fs.existsSync(dirPath))
+                fs.rmSync(dirPath, { recursive: true, force: true });
+        } catch {}
+    }
+
     private async createTarGz(sourceDir: string, outputPath: string): Promise<void> {
         return new Promise<void>((resolve, reject) => {
             const { spawn } = require('child_process');
