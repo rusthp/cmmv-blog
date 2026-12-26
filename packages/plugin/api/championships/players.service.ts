@@ -101,10 +101,63 @@ export class PlayersService {
         return total;
     }
 
+    private static readonly TIER1_SLUGS: Record<string, string[]> = {
+        csgo: [
+            'natus-vincere', 'team-spirit', 'faze-clan', 'g2-esports', 'team-vitality',
+            'mouz', 'heroic', 'furia', 'team-liquid', 'complexity-gaming', 'cloud9',
+            'eternal-fire', 'pain-gaming', 'imperial', 'the-mongolz', 'virtus-pro',
+            'big', 'flyquest', '3dmax', 'astralis', 'saw', 'betboom-team', '9z',
+            'mibr', 'wildcard-gaming', 'gamerlegion', 'monte', 'nemiga',
+        ],
+        valorant: [
+            'sentinels', 'loud', 'fnatic', 'drx', 'paper-rex', 'gen-g', 'team-heretics',
+            'leviat-n', 'edg', 'furia', 'nrg-esports', 'cloud9', 'evil-geniuses',
+            'team-liquid', '100-thieves', 'g2-esports', 'karmine-corp', 'fut-esports',
+            'natus-vincere', 'bleed-esports', 'talon-esports', 'global-esports',
+        ],
+        lol: [
+            't1', 'gen-g', 'hanwha-life-esports', 'dplus-kia', 'kt-rolster',
+            'bilibili-gaming', 'jdg-intel', 'weibo-gaming', 'top-esports', 'lng-esports',
+            'g2-esports', 'fnatic', 'mad-lions', 'team-vitality', 'sk-gaming',
+            'cloud9', 'team-liquid', 'flyquest', '100-thieves', 'nrg-esports',
+            'loud', 'pain-gaming', 'red-canids', 'furia',
+        ],
+        dota2: [
+            'team-spirit', 'team-liquid', 'gaimin-gladiators', 'tundra-esports',
+            'betboom-team', 'xtreme-gaming', 'team-falcons', 'heroic', 'nigma-galaxy',
+            '1win', 'og', 'natus-vincere', 'virtus-pro', 'cloud9', 'beastcoast',
+        ],
+        r6siege: [
+            'g2-esports', 'team-liquid', 'faze-clan', 'w7m-esports', 'natus-vincere',
+            'heroic', 'spacestation-gaming', 'darkzero-esports', 'mibr', 'furia',
+            'team-secret', 'team-bds', 'wolves-esports',
+        ],
+    };
+
     private async syncRostersFromTeams(game: string): Promise<number> {
         let synced = 0;
-        const maxTeamPages = 3;
 
+        const tier1Slugs = PlayersService.TIER1_SLUGS[game] || [];
+        for (const slug of tier1Slugs) {
+            try {
+                const team = await this.pandascoreGet(`/teams/${slug}`);
+                if (!team || !Array.isArray(team.players)) continue;
+
+                for (const p of team.players) {
+                    try {
+                        const fullPlayer = { ...p, current_team: { id: team.id, name: team.name, image_url: team.image_url, location: team.location } };
+                        await this.upsertPlayer(fullPlayer, game);
+                        synced++;
+                    } catch (e: any) {
+                        PlayersService.logger.log(`[players] roster upsert failed ${p.slug}: ${e.message}`);
+                    }
+                }
+            } catch (e: any) {
+                PlayersService.logger.log(`[players] tier1 team ${slug} fetch failed: ${e.message}`);
+            }
+        }
+
+        const maxTeamPages = 3;
         for (let page = 1; page <= maxTeamPages; page++) {
             const teams = await this.pandascoreGet(
                 `/${game}/teams?page[size]=50&page[number]=${page}&sort=-modified_at`
