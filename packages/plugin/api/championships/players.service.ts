@@ -406,6 +406,15 @@ export class PlayersService {
         const applyRegionFilter = (rows: any[]) =>
             regionCountries ? rows.filter((p: any) => regionCountries.includes(p.region || p.nationality)) : rows;
 
+        const tier1Set = new Set<string>();
+        const gameTeams = PlayersService.TIER1_TEAMS[filters.game || ''] || [];
+        for (const t of gameTeams) tier1Set.add(t.toLowerCase());
+        if (!filters.game) {
+            for (const teams of Object.values(PlayersService.TIER1_TEAMS)) {
+                for (const t of teams) tier1Set.add(t.toLowerCase());
+            }
+        }
+
         const defaultSort = (rows: any[]) => {
             if (sortBy) {
                 return rows.sort((a: any, b: any) => {
@@ -416,6 +425,9 @@ export class PlayersService {
                 });
             }
             return rows.sort((a: any, b: any) => {
+                const aT1 = tier1Set.has((a.currentTeamName || '').toLowerCase()) ? 0 : 1;
+                const bT1 = tier1Set.has((b.currentTeamName || '').toLowerCase()) ? 0 : 1;
+                if (aT1 !== bT1) return aT1 - bT1;
                 const aTeam = a.currentTeamName ? 0 : 1;
                 const bTeam = b.currentTeamName ? 0 : 1;
                 if (aTeam !== bTeam) return aTeam - bTeam;
