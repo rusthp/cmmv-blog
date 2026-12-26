@@ -757,10 +757,10 @@ export class PlayersService {
                 status: m.status || '',
                 matchType: m.match_type || '',
                 numberOfGames: m.number_of_games || 0,
-                tournamentName: m.tournament?.name || m.league?.name || '',
+                tournamentName: m.serie?.full_name || m.tournament?.name || m.league?.name || '',
+                tournamentStage: m.tournament?.name || '',
                 tournamentSlug: m.tournament?.slug || '',
                 tournamentImage: m.tournament?.image_url || m.league?.image_url || '',
-                serieFullName: m.serie?.full_name || '',
                 opponents: (m.opponents || []).map((o: any) => ({
                     id: o.opponent?.id,
                     name: o.opponent?.name || '',

@@ -257,7 +257,7 @@
                 <div v-for="m in playerMatches" :key="m.id" class="match-row">
                   <div class="match-tournament">
                     <img v-if="m.tournamentImage" :src="m.tournamentImage" class="match-tour-icon" @error="($event.target as HTMLImageElement).style.display='none'" />
-                    <span class="match-tour-name">{{ m.tournamentName }}</span>
+                    <span class="match-tour-name">{{ m.tournamentName }}{{ m.tournamentStage ? ' — ' + m.tournamentStage : '' }}</span>
                     <span class="match-type-badge">{{ matchTypeLabel(m.matchType, m.numberOfGames) }}</span>
                   </div>
                   <div class="match-teams" v-if="m.opponents.length >= 2">
@@ -295,9 +295,9 @@
                   <div class="tour-info">
                     <img v-if="t.leagueImage" :src="t.leagueImage" class="tour-icon" @error="($event.target as HTMLImageElement).style.display='none'" />
                     <div class="tour-details">
-                      <span class="tour-name">{{ t.name }}</span>
+                      <span class="tour-name">{{ t.serieFullName || t.leagueName || t.name }}</span>
                       <span class="tour-meta">
-                        <span v-if="t.serieFullName" class="tour-serie">{{ t.serieFullName }}</span>
+                        <span v-if="t.name && t.serieFullName" class="tour-serie">{{ t.name }}</span>
                         <span v-if="t.tier" class="tier-badge" :class="'tier-' + t.tier">{{ tierLabel(t.tier) }}</span>
                       </span>
                     </div>
