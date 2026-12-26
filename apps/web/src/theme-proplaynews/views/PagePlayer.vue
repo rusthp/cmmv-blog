@@ -578,12 +578,42 @@ async function loadNews() {
   if (relatedNews.value.length > 0 || newsLoading.value || !player.value) return;
   newsLoading.value = true;
   try {
-    const q = encodeURIComponent(player.value.nickname);
-    const url = isSSR ? `${apiBase}/blog/posts?search=${q}&limit=10&status=published` : `/api/blog/posts?search=${q}&limit=10&status=published`;
-    const res = await fetch(url);
-    const json = await res.json();
-    const result = json.result || json;
-    relatedNews.value = result.data || result.posts || [];
+    const nick = player.value.nickname;
+    const searchTerms = [nick];
+    if (player.value.firstName) searchTerms.push(player.value.firstName);
+    if (player.value.lastName) searchTerms.push(player.value.lastName);
+    if (player.value.currentTeamName) searchTerms.push(player.value.currentTeamName);
+
+    const allPosts: any[] = [];
+    const seen = new Set<string>();
+
+    for (const term of searchTerms) {
+      const q = encodeURIComponent(term);
+      const url = isSSR ? `${apiBase}/blog/posts?search=${q}&limit=20&status=published` : `/api/blog/posts?search=${q}&limit=20&status=published`;
+      const res = await fetch(url);
+      const json = await res.json();
+      const result = json.result || json;
+      const posts = result.data || result.posts || [];
+      for (const p of posts) {
+        if (!seen.has(p.id)) {
+          seen.add(p.id);
+          allPosts.push(p);
+        }
+      }
+    }
+
+    const lowerNick = nick.toLowerCase();
+    const lowerFirst = (player.value.firstName || '').toLowerCase();
+    const lowerLast = (player.value.lastName || '').toLowerCase();
+
+    relatedNews.value = allPosts.filter((p: any) => {
+      const title = (p.title || '').toLowerCase();
+      const content = (p.content || p.description || '').toLowerCase();
+      const text = title + ' ' + content;
+      if (text.includes(lowerNick)) return true;
+      if (lowerFirst.length > 2 && lowerLast.length > 2 && text.includes(lowerFirst) && text.includes(lowerLast)) return true;
+      return false;
+    }).slice(0, 10);
   } catch {
     relatedNews.value = [];
   } finally {

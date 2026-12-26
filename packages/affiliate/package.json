@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/affiliate",
-    "version": "0.1.481",
+    "version": "0.1.482",
     "description": "Affiliate package for CMMV",
     "scripts": {
         "build": "tsup",
