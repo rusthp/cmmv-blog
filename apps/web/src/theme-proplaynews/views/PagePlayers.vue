@@ -431,8 +431,10 @@ function sortIndicator(field: string) {
 function switchGame(game: string) {
   activeGame.value = game;
   activeRole.value = 'all';
+  activeTeam.value = '';
   currentPage.value = 1;
   loadPlayers();
+  loadTeams();
 }
 
 function clearFilters() {
@@ -449,6 +451,18 @@ let debounceTimer: any = null;
 function debouncedSearch() {
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => { currentPage.value = 1; loadPlayers(); }, 300);
+}
+
+async function loadTeams() {
+  try {
+    const url = isSSR ? `${apiBase}/esports/players/teams?game=${activeGame.value}` : `/api/esports/players/teams?game=${activeGame.value}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const result = json.result || json;
+    knownTeams.value = result.data || [];
+  } catch {
+    knownTeams.value = [];
+  }
 }
 
 function updateUrl() {
@@ -487,14 +501,10 @@ async function loadPlayers() {
     totalResults.value = result.total || 0;
     totalPages.value = result.totalPages || 1;
 
-    const teams = new Set<string>();
     let rolesFound = false;
     for (const p of players.value) {
-      if (p.currentTeamName) teams.add(p.currentTeamName);
       if (p.role) rolesFound = true;
     }
-    for (const t of teams) { if (!knownTeams.value.includes(t)) knownTeams.value.push(t); }
-    knownTeams.value.sort();
 
     if (rolesFound) gamesWithRoles.value.add(activeGame.value);
     else gamesWithRoles.value.delete(activeGame.value);
@@ -550,8 +560,8 @@ if (!isSSR) {
   document.addEventListener('click', () => { openMenu.value = ''; });
 }
 
-onServerPrefetch(() => loadPlayers());
-onMounted(() => { if (players.value.length === 0) loadPlayers(); });
+onServerPrefetch(async () => { await loadPlayers(); await loadTeams(); });
+onMounted(() => { if (players.value.length === 0) loadPlayers(); if (knownTeams.value.length === 0) loadTeams(); });
 </script>
 
 <style scoped>

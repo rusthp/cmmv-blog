@@ -353,6 +353,12 @@ export class ChampionshipsController {
     });
   }
 
+  @Get('players/teams')
+  async getPlayerTeams(@Query('game') game?: string) {
+    const teams = await this.playersService.getTeamNames(game);
+    return { data: teams };
+  }
+
   @Get('players/free-agents')
   async getFreeAgents(
     @Query('game') game?: string,

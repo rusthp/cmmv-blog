@@ -73,7 +73,7 @@ export class PlayersService {
 
     private async syncPlayersForGame(game: string): Promise<number> {
         let total = 0;
-        const maxPages = Config.get<number>('blog.playerSyncMaxPages', 3);
+        const maxPages = Config.get<number>('blog.playerSyncMaxPages', 10);
 
         for (let page = 1; page <= maxPages; page++) {
             const data = await this.pandascoreGet(
@@ -94,8 +94,43 @@ export class PlayersService {
             if (data.length < 100) break;
         }
 
-        PlayersService.logger.log(`[players] ${game}: synced ${total} players`);
+        const rosterCount = await this.syncRostersFromTeams(game);
+        total += rosterCount;
+
+        PlayersService.logger.log(`[players] ${game}: synced ${total} players (incl. ${rosterCount} from team rosters)`);
         return total;
+    }
+
+    private async syncRostersFromTeams(game: string): Promise<number> {
+        let synced = 0;
+        const maxTeamPages = 3;
+
+        for (let page = 1; page <= maxTeamPages; page++) {
+            const teams = await this.pandascoreGet(
+                `/${game}/teams?page[size]=50&page[number]=${page}&sort=-modified_at`
+            );
+
+            if (!Array.isArray(teams) || teams.length === 0) break;
+
+            for (const team of teams) {
+                const roster = team.players;
+                if (!Array.isArray(roster)) continue;
+
+                for (const p of roster) {
+                    try {
+                        const fullPlayer = { ...p, current_team: { id: team.id, name: team.name, image_url: team.image_url, location: team.location } };
+                        await this.upsertPlayer(fullPlayer, game);
+                        synced++;
+                    } catch (e: any) {
+                        PlayersService.logger.log(`[players] roster upsert failed ${p.slug}: ${e.message}`);
+                    }
+                }
+            }
+
+            if (teams.length < 50) break;
+        }
+
+        return synced;
     }
 
     private async upsertPlayer(p: any, game: string): Promise<void> {
@@ -370,6 +405,19 @@ export class PlayersService {
         if (!statsEntity) return [];
         const results = await Repository.findAll(statsEntity, { playerExternalId });
         return results?.data || [];
+    }
+
+    async getTeamNames(game?: string): Promise<string[]> {
+        const entity = this.getEntity('EsportsPlayersEntity');
+        if (!entity) return [];
+        const where: any = { active: true };
+        if (game && game !== 'all') where.game = game;
+        const results = await Repository.findAll(entity, { ...where, limit: '99999', offset: '0' });
+        const teams = new Set<string>();
+        for (const p of (results?.data || [])) {
+            if (p.currentTeamName) teams.add(p.currentTeamName);
+        }
+        return [...teams].sort();
     }
 
     async getFreeAgents(game?: string, limit = 50): Promise<any[]> {
