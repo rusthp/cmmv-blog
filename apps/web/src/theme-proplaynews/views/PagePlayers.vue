@@ -330,7 +330,8 @@ const knownTeams = ref<string[]>([]);
 
 const isGameFiltered = computed(() => activeGame.value !== '');
 
-const hasRoles = computed(() => ['lol', 'dota2', 'csgo', 'valorant', 'r6siege'].includes(activeGame.value));
+const gamesWithRoles = ref<Set<string>>(new Set(['lol', 'dota2']));
+const hasRoles = computed(() => gamesWithRoles.value.has(activeGame.value));
 
 const hasActiveFilters = computed(() =>
   activeRole.value !== 'all' || activeRegion.value !== '' || activeTeam.value !== '' || activeStatus.value !== ''
@@ -487,9 +488,16 @@ async function loadPlayers() {
     totalPages.value = result.totalPages || 1;
 
     const teams = new Set<string>();
-    for (const p of players.value) { if (p.currentTeamName) teams.add(p.currentTeamName); }
+    let rolesFound = false;
+    for (const p of players.value) {
+      if (p.currentTeamName) teams.add(p.currentTeamName);
+      if (p.role) rolesFound = true;
+    }
     for (const t of teams) { if (!knownTeams.value.includes(t)) knownTeams.value.push(t); }
     knownTeams.value.sort();
+
+    if (rolesFound) gamesWithRoles.value.add(activeGame.value);
+    else gamesWithRoles.value.delete(activeGame.value);
 
     updateUrl();
   } catch {
