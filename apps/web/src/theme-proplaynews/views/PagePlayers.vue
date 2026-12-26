@@ -2,104 +2,161 @@
   <div class="players-page">
     <!-- Page Header -->
     <div class="page-header">
-      <h1 class="page-title">Ranking de Jogadores</h1>
-      <p class="page-subtitle">Os melhores jogadores profissionais de esports do mundo.</p>
+      <span class="header-icon">⚔</span>
+      <div>
+        <h1 class="page-title">Jogadores</h1>
+        <p class="page-subtitle">Explore jogadores profissionais por jogo, função e equipe.</p>
+      </div>
     </div>
 
-    <!-- Filters -->
+    <!-- Game Tabs -->
+    <div class="game-tabs">
+      <button v-for="g in gameTabs" :key="g.value" class="game-tab"
+        :class="{ active: activeGame === g.value }" @click="switchGame(g.value)">
+        <span class="game-icon" v-html="g.icon"></span>
+        {{ g.label }}
+      </button>
+    </div>
+
+    <!-- Filters Bar -->
     <div class="filters-bar">
-      <!-- Game Tabs -->
-      <div class="filter-group">
-        <button v-for="g in gameTabs" :key="g.value" class="game-tab"
-          :class="{ active: activeGame === g.value }" @click="activeGame = g.value; activeRole = 'all'; loadPlayers()">
-          {{ g.label }}
-        </button>
-      </div>
-
-      <div class="filter-divider"></div>
-
-      <!-- Role Filter (only for games with role data) -->
-      <div v-if="hasRoles" class="filter-dropdown" @click="showRoleMenu = !showRoleMenu" ref="roleDropdownRef">
-        <span class="filter-label">Funcao:</span>
-        <span class="filter-value">{{ activeRole === 'all' ? 'Todas' : roleLabel(activeRole) }}</span>
-        <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div v-if="showRoleMenu" class="dropdown-menu">
+      <!-- Função -->
+      <div v-if="hasRoles" class="filter-pill" @click.stop="toggleMenu('role')" ref="roleDropdownRef">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <span>Função</span>
+        <svg class="chevron" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div v-if="openMenu === 'role'" class="dropdown-menu" @click.stop>
           <button v-for="r in roleTabs" :key="r" class="dropdown-item"
-            :class="{ active: activeRole === r }" @click.stop="activeRole = r; showRoleMenu = false; loadPlayers()">
+            :class="{ active: activeRole === r }" @click="activeRole = r; openMenu = ''; currentPage = 1; loadPlayers()">
             {{ r === 'all' ? 'Todas' : roleLabel(r) }}
           </button>
         </div>
       </div>
 
-      <!-- Region Filter -->
-      <div class="filter-dropdown" @click="showRegionMenu = !showRegionMenu" ref="regionDropdownRef">
-        <span class="filter-label">Regiao:</span>
-        <span class="filter-value">{{ activeRegion || 'Global' }}</span>
-        <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div v-if="showRegionMenu" class="dropdown-menu">
+      <!-- Região -->
+      <div class="filter-pill" @click.stop="toggleMenu('region')" ref="regionDropdownRef">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+        <span>Região</span>
+        <svg class="chevron" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div v-if="openMenu === 'region'" class="dropdown-menu" @click.stop>
           <button v-for="r in regionOptions" :key="r.value" class="dropdown-item"
-            :class="{ active: activeRegion === r.value }" @click.stop="activeRegion = r.value; showRegionMenu = false; loadPlayers()">
+            :class="{ active: activeRegion === r.value }" @click="activeRegion = r.value; openMenu = ''; currentPage = 1; loadPlayers()">
             {{ r.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Equipe -->
+      <div class="filter-pill" @click.stop="toggleMenu('team')" ref="teamDropdownRef">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>Equipe</span>
+        <svg class="chevron" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div v-if="openMenu === 'team'" class="dropdown-menu dropdown-wide" @click.stop>
+          <input v-model="teamSearch" type="text" class="dropdown-search" placeholder="Buscar equipe..." @input.stop />
+          <button class="dropdown-item" :class="{ active: activeTeam === '' }" @click="activeTeam = ''; openMenu = ''; currentPage = 1; loadPlayers()">
+            Todas
+          </button>
+          <button v-for="t in filteredTeams" :key="t" class="dropdown-item"
+            :class="{ active: activeTeam === t }" @click="activeTeam = t; openMenu = ''; currentPage = 1; loadPlayers()">
+            {{ t }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="filter-pill" @click.stop="toggleMenu('status')">
+        <span class="status-dot" :class="'dot-' + (activeStatus || 'all')"></span>
+        <span>Status</span>
+        <svg class="chevron" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div v-if="openMenu === 'status'" class="dropdown-menu" @click.stop>
+          <button v-for="s in statusOptions" :key="s.value" class="dropdown-item"
+            :class="{ active: activeStatus === s.value }" @click="activeStatus = s.value; openMenu = ''; currentPage = 1; loadPlayers()">
+            <span class="status-dot" :class="'dot-' + (s.value || 'all')"></span>
+            {{ s.label }}
           </button>
         </div>
       </div>
 
       <!-- Search -->
       <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
         <input v-model="searchQuery" @input="debouncedSearch" type="text"
           placeholder="Buscar jogador, time..." class="search-input" />
       </div>
+
+      <!-- Clear Filters -->
+      <button v-if="hasActiveFilters" class="clear-btn" @click="clearFilters">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>
+        Limpar filtros
+      </button>
+    </div>
+
+    <!-- Active filter chips -->
+    <div v-if="hasActiveFilters" class="active-chips">
+      <span v-if="activeRole !== 'all'" class="chip" @click="activeRole = 'all'; currentPage = 1; loadPlayers()">
+        Função: {{ roleLabel(activeRole) }} <span class="chip-x">×</span>
+      </span>
+      <span v-if="activeRegion" class="chip" @click="activeRegion = ''; currentPage = 1; loadPlayers()">
+        Região: {{ regionOptions.find(r => r.value === activeRegion)?.label }} <span class="chip-x">×</span>
+      </span>
+      <span v-if="activeTeam" class="chip" @click="activeTeam = ''; currentPage = 1; loadPlayers()">
+        Equipe: {{ activeTeam }} <span class="chip-x">×</span>
+      </span>
+      <span v-if="activeStatus" class="chip" @click="activeStatus = ''; currentPage = 1; loadPlayers()">
+        Status: {{ statusOptions.find(s => s.value === activeStatus)?.label }} <span class="chip-x">×</span>
+      </span>
     </div>
 
     <!-- Loading -->
     <div v-if="loading" class="loading-state">
       <div class="skeleton-table">
-        <div v-for="n in 12" :key="n" class="skeleton-row"></div>
+        <div v-for="n in 10" :key="n" class="skeleton-row"></div>
       </div>
     </div>
 
     <!-- Empty -->
     <div v-else-if="players.length === 0" class="empty-state">
       <h3>Nenhum jogador encontrado</h3>
-      <p>Tente alterar os filtros ou aguarde a sincronizacao.</p>
+      <p>Tente alterar os filtros ou aguarde a sincronização.</p>
     </div>
 
-    <!-- Player Rankings Table -->
+    <!-- Player Table -->
     <div v-else class="rankings-container">
       <div class="table-wrap">
         <table class="rankings-table">
           <thead>
             <tr>
               <th class="col-rank">#</th>
-              <th class="col-avatar"></th>
-              <th class="col-player">Jogador</th>
-              <th class="col-team">Time</th>
-              <th class="col-game">Jogo</th>
-              <th class="col-status">Status</th>
+              <th class="col-player" @click="toggleSort('nickname')">
+                JOGADOR
+                <span class="sort-icon" :class="sortIndicator('nickname')">⇅</span>
+              </th>
+              <th class="col-team" @click="toggleSort('currentTeamName')">
+                EQUIPE
+                <span class="sort-icon" :class="sortIndicator('currentTeamName')">⇅</span>
+              </th>
+              <th class="col-role">FUNÇÃO</th>
+              <th v-if="!isGameFiltered" class="col-game">JOGO</th>
+              <th class="col-status">STATUS</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(p, idx) in players" :key="p.id" class="player-row"
               @click="goToPlayer(p.slug)">
               <td class="col-rank">
-                <span class="rank-num" :class="{ 'rank-gold': rankOffset + idx === 0, 'rank-sky': rankOffset + idx > 0 }">{{ rankOffset + idx + 1 }}</span>
-              </td>
-              <td class="col-avatar">
-                <div class="avatar-wrap">
-                  <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" loading="lazy" @error="p.imageUrl = ''" />
-                  <span v-else class="avatar-initials">{{ getInitials(p.nickname) }}</span>
-                </div>
+                <span class="rank-num">{{ rankOffset + idx + 1 }}</span>
               </td>
               <td class="col-player">
-                <div class="player-info">
-                  <span class="player-nick">
-                    <img v-if="p.nationality" :src="`https://flagcdn.com/20x15/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="flag-icon" loading="lazy" />
-                    {{ p.nickname }}
-                  </span>
-                  <span class="player-meta">
-                    <span v-if="p.role" class="player-role">{{ displayRole(p.game, p.role) }}</span>
+                <div class="player-cell">
+                  <div class="avatar-wrap">
+                    <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" loading="lazy" @error="p.imageUrl = ''" />
+                    <span v-else class="avatar-initials">{{ getInitials(p.nickname) }}</span>
+                  </div>
+                  <img v-if="p.nationality" :src="`https://flagcdn.com/20x15/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="flag-icon" loading="lazy" />
+                  <div class="player-info">
+                    <span class="player-nick">{{ p.nickname }}</span>
                     <span v-if="p.firstName || p.lastName" class="player-realname">{{ [p.firstName, p.lastName].filter(Boolean).join(' ') }}</span>
-                  </span>
+                  </div>
                 </div>
               </td>
               <td class="col-team">
@@ -109,41 +166,99 @@
                 </div>
                 <span v-else class="no-team">--</span>
               </td>
-              <td class="col-game">
+              <td class="col-role">
+                <span v-if="p.role" class="role-badge" :class="'role-' + roleColor(p.game, p.role)">
+                  <span class="role-icon" v-html="roleIconSvg(p.game, p.role)"></span>
+                  {{ displayRole(p.game, p.role) }}
+                </span>
+              </td>
+              <td v-if="!isGameFiltered" class="col-game">
                 <span class="game-label">{{ gameDisplayName(p.game) }}</span>
               </td>
               <td class="col-status">
-                <span class="status-badge" :class="'status-' + (p.status || 'active')">{{ statusLabel(p.status) }}</span>
+                <span class="status-badge" :class="'status-' + (p.status || 'active')">
+                  <span class="status-dot-inline" :class="'dot-' + (p.status || 'active')"></span>
+                  {{ statusLabel(p.status) }}
+                </span>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <!-- Pagination -->
-      <div v-if="totalPages > 1" class="pagination">
+      <!-- Footer info + Pagination -->
+      <div class="table-footer">
+        <div class="results-info">
+          Mostrando {{ rankOffset + 1 }}–{{ Math.min(rankOffset + perPage, totalResults) }} de {{ totalResults }} jogadores
+        </div>
+        <div v-if="totalPages > 1" class="pagination">
+          <button class="page-btn page-nav" :disabled="currentPage <= 1" @click="goToPage(currentPage - 1)">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <template v-for="pg in paginationRange" :key="pg">
+            <span v-if="pg === '...'" class="page-ellipsis">...</span>
+            <button v-else class="page-btn" :class="{ active: currentPage === pg }" @click="goToPage(pg)">
+              {{ pg }}
+            </button>
+          </template>
+          <button class="page-btn page-nav" :disabled="currentPage >= totalPages" @click="goToPage(currentPage + 1)">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Cards (shown below 768px, table hidden) -->
+    <div v-if="!loading && players.length > 0" class="mobile-cards">
+      <div v-for="(p, idx) in players" :key="'m-'+p.id" class="mobile-card" @click="goToPlayer(p.slug)">
+        <div class="mc-header">
+          <div class="mc-rank">#{{ rankOffset + idx + 1 }}</div>
+          <div class="mc-player">
+            <div class="avatar-wrap avatar-sm">
+              <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname" loading="lazy" @error="p.imageUrl = ''" />
+              <span v-else class="avatar-initials">{{ getInitials(p.nickname) }}</span>
+            </div>
+            <div>
+              <div class="mc-nick">
+                <img v-if="p.nationality" :src="`https://flagcdn.com/16x12/${p.nationality.toLowerCase()}.png`" :alt="p.nationality" class="flag-icon-sm" loading="lazy" />
+                {{ p.nickname }}
+              </div>
+              <div v-if="p.firstName || p.lastName" class="mc-realname">{{ [p.firstName, p.lastName].filter(Boolean).join(' ') }}</div>
+            </div>
+          </div>
+          <span class="status-badge status-sm" :class="'status-' + (p.status || 'active')">{{ statusLabel(p.status) }}</span>
+        </div>
+        <div class="mc-details">
+          <div class="mc-detail">
+            <span class="mc-label">Equipe</span>
+            <span class="mc-value">{{ p.currentTeamName || 'Sem equipe' }}</span>
+          </div>
+          <div class="mc-detail">
+            <span class="mc-label">Função</span>
+            <span class="mc-value">{{ p.role ? displayRole(p.game, p.role) : '—' }}</span>
+          </div>
+          <div v-if="!isGameFiltered" class="mc-detail">
+            <span class="mc-label">Jogo</span>
+            <span class="mc-value">{{ gameDisplayName(p.game) }}</span>
+          </div>
+        </div>
+      </div>
+      <!-- Mobile Pagination -->
+      <div v-if="totalPages > 1" class="pagination" style="margin-top:1rem">
         <button class="page-btn page-nav" :disabled="currentPage <= 1" @click="goToPage(currentPage - 1)">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <template v-for="pg in paginationRange" :key="pg">
+        <template v-for="pg in paginationRange" :key="'mp-'+pg">
           <span v-if="pg === '...'" class="page-ellipsis">...</span>
-          <button v-else class="page-btn" :class="{ active: currentPage === pg }" @click="goToPage(pg)">
-            {{ pg }}
-          </button>
+          <button v-else class="page-btn" :class="{ active: currentPage === pg }" @click="goToPage(pg)">{{ pg }}</button>
         </template>
         <button class="page-btn page-nav" :disabled="currentPage >= totalPages" @click="goToPage(currentPage + 1)">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <div class="results-info">
-        <span>{{ totalResults }} jogadores encontrados</span>
-        <span v-if="totalPages > 1"> — pagina {{ currentPage }} de {{ totalPages }}</span>
+      <div class="results-info" style="margin-top:0.5rem">
+        Mostrando {{ rankOffset + 1 }}–{{ Math.min(rankOffset + perPage, totalResults) }} de {{ totalResults }} jogadores
       </div>
-    </div>
-
-    <!-- Ad slot -->
-    <div class="ad-slot">
-      <div class="ad-placeholder">PATROCINIO -- Leaderboard 728x90</div>
     </div>
   </div>
 </template>
@@ -157,24 +272,24 @@ const isSSR = import.meta.env.SSR;
 const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000') : '';
 
 useHead({
-  title: 'Ranking de Jogadores — ProPlay News',
+  title: 'Jogadores — ProPlay News',
   meta: [
-    { name: 'description', content: 'Ranking completo de jogadores profissionais de CS2, Valorant, LoL, R6 e Dota 2 com stats, times e status.' },
+    { name: 'description', content: 'Diretório de jogadores profissionais de CS2, Valorant, LoL, R6 e Dota 2 com funções, equipes e status.' },
     { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: 'Ranking de Jogadores — ProPlay News' },
-    { property: 'og:description', content: 'Ranking completo de jogadores profissionais de esports.' },
+    { property: 'og:title', content: 'Jogadores — ProPlay News' },
+    { property: 'og:description', content: 'Diretório de jogadores profissionais de esports.' },
     { name: 'twitter:card', content: 'summary' },
-    { name: 'twitter:title', content: 'Ranking de Jogadores — ProPlay News' },
+    { name: 'twitter:title', content: 'Jogadores — ProPlay News' },
   ],
   link: [{ rel: 'canonical', href: `${isSSR ? (import.meta.env.VITE_WEBSITE_URL || '') : window.location.origin}/jogadores` }]
 });
 
 const gameTabs = [
-  { label: 'CS2', value: 'csgo' },
-  { label: 'Valorant', value: 'valorant' },
-  { label: 'LoL', value: 'lol' },
-  { label: 'R6', value: 'r6siege' },
-  { label: 'Dota 2', value: 'dota2' },
+  { label: 'CS2', value: 'csgo', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm4-4h-2V8h2v4z"/></svg>' },
+  { label: 'Valorant', value: 'valorant', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2 5l9 14h2l9-14h-4l-7 10.5L4 5z"/></svg>' },
+  { label: 'LoL', value: 'lol', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 3v18h10V3H7zm5 15a4 4 0 110-8 4 4 0 010 8z"/></svg>' },
+  { label: 'R6', value: 'r6siege', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5zm0 3l6 3.5v7L12 19l-6-3.5v-7L12 5z"/></svg>' },
+  { label: 'Dota 2', value: 'dota2', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18V3H3zm8 14H7V7h4v10zm6 0h-4V7h4v10z"/></svg>' },
 ];
 
 const regionOptions = [
@@ -185,11 +300,21 @@ const regionOptions = [
   { label: 'Oceania', value: 'oceania' },
 ];
 
+const statusOptions = [
+  { label: 'Todos', value: '' },
+  { label: 'Em Equipe', value: 'active' },
+  { label: 'Free Agent', value: 'free_agent' },
+  { label: 'Benched', value: 'benched' },
+  { label: 'Aposentado', value: 'retired' },
+];
+
 const route = useRoute();
 
 const activeGame = ref((route.query.game as string) || 'csgo');
 const activeRole = ref((route.query.role as string) || 'all');
 const activeRegion = ref((route.query.region as string) || '');
+const activeTeam = ref((route.query.team as string) || '');
+const activeStatus = ref((route.query.status as string) || '');
 const searchQuery = ref((route.query.search as string) || '');
 const players = ref<any[]>([]);
 const loading = ref(true);
@@ -197,10 +322,24 @@ const currentPage = ref(parseInt(route.query.page as string) || 1);
 const perPage = 30;
 const totalResults = ref(0);
 const totalPages = ref(1);
-const showRoleMenu = ref(false);
-const showRegionMenu = ref(false);
+const openMenu = ref('');
+const teamSearch = ref('');
+const sortField = ref('');
+const sortDir = ref<'asc' | 'desc'>('asc');
+const knownTeams = ref<string[]>([]);
+
+const isGameFiltered = computed(() => activeGame.value !== '');
 
 const hasRoles = computed(() => ['lol', 'dota2', 'csgo', 'valorant', 'r6siege'].includes(activeGame.value));
+
+const hasActiveFilters = computed(() =>
+  activeRole.value !== 'all' || activeRegion.value !== '' || activeTeam.value !== '' || activeStatus.value !== ''
+);
+
+const filteredTeams = computed(() => {
+  const q = teamSearch.value.toLowerCase();
+  return q ? knownTeams.value.filter(t => t.toLowerCase().includes(q)).slice(0, 15) : knownTeams.value.slice(0, 15);
+});
 
 const roleTabs = computed(() => {
   const roles: Record<string, string[]> = {
@@ -217,14 +356,36 @@ function roleLabel(role: string): string {
   const map: Record<string, string> = {
     soft_support: 'Soft Sup', hard_support: 'Hard Sup',
     offlane: 'Offlane', carry: 'Carry', jungle: 'Jungle',
-    support: 'Suporte', adc: 'ADC', top: 'Top', mid: 'Mid',
-    awper: 'AWPer', rifler: 'Rifler', entry: 'Entry Fragger',
+    support: 'Support', adc: 'ADC', top: 'Top', mid: 'Mid',
+    awper: 'AWPer', rifler: 'Rifler', entry: 'Entry',
     igl: 'IGL', lurker: 'Lurker',
     duelist: 'Duelista', controller: 'Controlador',
     sentinel: 'Sentinela', initiator: 'Iniciador',
     flex: 'Flex', anchor: 'Anchor',
   };
   return map[role] || role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+function roleColor(game: string, role: string): string {
+  const colorMap: Record<string, Record<string, string>> = {
+    csgo: { awper: 'green', rifler: 'blue', entry: 'yellow', igl: 'purple', support: 'pink', lurker: 'teal' },
+    valorant: { duelist: 'red', controller: 'green', sentinel: 'yellow', initiator: 'blue' },
+    lol: { top: 'blue', jungle: 'green', mid: 'purple', adc: 'red', support: 'yellow' },
+    dota2: { carry: 'yellow', mid: 'purple', offlane: 'green', soft_support: 'blue', hard_support: 'teal' },
+    r6siege: { entry: 'red', support: 'green', flex: 'blue', igl: 'purple', anchor: 'yellow' },
+  };
+  return colorMap[game]?.[role] || 'default';
+}
+
+function roleIconSvg(game: string, role: string): string {
+  const icons: Record<string, string> = {
+    awper: '⊕', rifler: '⚡', entry: '⚔', igl: '👑', support: '🛡', lurker: '👁',
+    duelist: '⚔', controller: '🌀', sentinel: '🛡', initiator: '⚡',
+    top: '🗡', jungle: '🌿', mid: '⚡', adc: '🏹', '1': '🗡', '2': '⚡', '3': '🛡', '4': '💫', '5': '✚',
+    carry: '🗡', offlane: '🛡', soft_support: '💫', hard_support: '✚',
+    flex: '🔄', anchor: '⚓',
+  };
+  return icons[role] || '•';
 }
 
 const rankOffset = computed(() => (currentPage.value - 1) * perPage);
@@ -247,6 +408,42 @@ const paginationRange = computed(() => {
   return pages;
 });
 
+function toggleMenu(name: string) {
+  openMenu.value = openMenu.value === name ? '' : name;
+}
+
+function toggleSort(field: string) {
+  if (sortField.value === field) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortField.value = field;
+    sortDir.value = 'asc';
+  }
+  loadPlayers();
+}
+
+function sortIndicator(field: string) {
+  if (sortField.value !== field) return '';
+  return sortDir.value === 'asc' ? 'sort-asc' : 'sort-desc';
+}
+
+function switchGame(game: string) {
+  activeGame.value = game;
+  activeRole.value = 'all';
+  currentPage.value = 1;
+  loadPlayers();
+}
+
+function clearFilters() {
+  activeRole.value = 'all';
+  activeRegion.value = '';
+  activeTeam.value = '';
+  activeStatus.value = '';
+  searchQuery.value = '';
+  currentPage.value = 1;
+  loadPlayers();
+}
+
 let debounceTimer: any = null;
 function debouncedSearch() {
   clearTimeout(debounceTimer);
@@ -259,11 +456,12 @@ function updateUrl() {
   if (activeGame.value !== 'csgo') params.set('game', activeGame.value);
   if (activeRole.value !== 'all') params.set('role', activeRole.value);
   if (activeRegion.value) params.set('region', activeRegion.value);
+  if (activeTeam.value) params.set('team', activeTeam.value);
+  if (activeStatus.value) params.set('status', activeStatus.value);
   if (searchQuery.value) params.set('search', searchQuery.value);
   if (currentPage.value > 1) params.set('page', String(currentPage.value));
   const qs = params.toString();
-  const newUrl = '/jogadores' + (qs ? '?' + qs : '');
-  window.history.replaceState({}, '', newUrl);
+  window.history.replaceState({}, '', '/jogadores' + (qs ? '?' + qs : ''));
 }
 
 async function loadPlayers() {
@@ -273,19 +471,26 @@ async function loadPlayers() {
     params.set('game', activeGame.value);
     if (activeRole.value !== 'all') params.set('role', activeRole.value);
     if (activeRegion.value) params.set('region', activeRegion.value);
+    if (activeTeam.value) params.set('team', activeTeam.value);
+    if (activeStatus.value) params.set('status', activeStatus.value);
     if (searchQuery.value) params.set('search', searchQuery.value);
+    if (sortField.value) { params.set('sort', sortField.value); params.set('order', sortDir.value); }
     params.set('limit', String(perPage));
     params.set('page', String(currentPage.value));
 
-    const url = isSSR
-      ? `${apiBase}/esports/players?${params}`
-      : `/api/esports/players?${params}`;
+    const url = isSSR ? `${apiBase}/esports/players?${params}` : `/api/esports/players?${params}`;
     const res = await fetch(url);
     const json = await res.json();
     const result = json.result || json;
     players.value = result.data || [];
     totalResults.value = result.total || 0;
     totalPages.value = result.totalPages || 1;
+
+    const teams = new Set<string>();
+    for (const p of players.value) { if (p.currentTeamName) teams.add(p.currentTeamName); }
+    for (const t of teams) { if (!knownTeams.value.includes(t)) knownTeams.value.push(t); }
+    knownTeams.value.sort();
+
     updateUrl();
   } catch {
     players.value = [];
@@ -321,26 +526,20 @@ function displayRole(game: string, role: string): string {
   const roleMap: Record<string, Record<string, string>> = {
     dota2: { '1': 'Carry', '2': 'Mid', '3': 'Offlane', '4': 'Soft Sup', '5': 'Hard Sup' },
     lol: { sup: 'Support', jun: 'Jungle', top: 'Top', mid: 'Mid', adc: 'ADC' },
-    csgo: { awper: 'AWPer', rifler: 'Rifler', entry: 'Entry', igl: 'IGL', support: 'Suporte', lurker: 'Lurker' },
+    csgo: { awper: 'AWPer', rifler: 'Rifler', entry: 'Entry', igl: 'IGL', support: 'Support', lurker: 'Lurker' },
     valorant: { duelist: 'Duelista', controller: 'Controlador', sentinel: 'Sentinela', initiator: 'Iniciador' },
-    r6siege: { entry: 'Entry', support: 'Suporte', flex: 'Flex', igl: 'IGL', anchor: 'Anchor' },
+    r6siege: { entry: 'Entry', support: 'Support', flex: 'Flex', igl: 'IGL', anchor: 'Anchor' },
   };
   return roleMap[game]?.[role] || role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function statusLabel(status: string): string {
-  const map: Record<string, string> = { active: 'Ativo', free_agent: 'Free Agent', benched: 'Benched', retired: 'Aposentado' };
-  return map[status] || status || 'Ativo';
+  const map: Record<string, string> = { active: 'EM EQUIPE', free_agent: 'FREE AGENT', benched: 'BENCHED', retired: 'APOSENTADO' };
+  return map[status] || status || 'EM EQUIPE';
 }
 
 if (!isSSR) {
-  document.addEventListener('click', (e: Event) => {
-    const target = e.target as HTMLElement;
-    if (!target.closest('.filter-dropdown')) {
-      showRoleMenu.value = false;
-      showRegionMenu.value = false;
-    }
-  });
+  document.addEventListener('click', () => { openMenu.value = ''; });
 }
 
 onServerPrefetch(() => loadPlayers());
@@ -348,168 +547,246 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); });
 </script>
 
 <style scoped>
-.players-page { max-width: 1200px; margin: 0 auto; padding: 0 1rem 3rem; }
+.players-page { max-width: 1250px; margin: 0 auto; padding: 0 1rem 3rem; }
 
-.page-header { margin-bottom: 1.25rem; }
-.page-title { margin: 0 0 0.35rem; font-size: 1.5rem; font-weight: 800; color: #fff; }
-.page-subtitle { margin: 0; font-size: 0.8rem; color: #9ca3af; max-width: 600px; }
+/* Header */
+.page-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+.header-icon { font-size: 2rem; }
+.page-title { margin: 0; font-size: 2rem; font-weight: 800; color: #F2F5F8; }
+.page-subtitle { margin: 0.25rem 0 0; font-size: 0.875rem; color: #A2ADBA; }
+
+/* Game Tabs */
+.game-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.game-tab {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 1.25rem; font-size: 0.8125rem; font-weight: 600;
+  background: #131923; color: #A2ADBA; border-radius: 999px;
+  border: 1px solid #293241; cursor: pointer; transition: all 0.15s;
+}
+.game-tab:hover { color: #F2F5F8; border-color: #3a4a5c; }
+.game-tab.active { background: #B9F34A; color: #0B0E13; border-color: #B9F34A; }
+.game-tab .game-icon { display: flex; align-items: center; }
 
 /* Filters */
 .filters-bar {
-  display: flex; gap: 0.625rem; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center;
+  display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; align-items: center;
 }
-.filter-group { display: flex; gap: 0.25rem; }
-.game-tab {
-  padding: 0.375rem 0.875rem; font-size: 0.75rem; font-weight: 600;
-  background: rgba(124,58,237,0.12); color: #87ceeb; border-radius: 4px;
-  border: 1px solid rgba(124,58,237,0.2); cursor: pointer; transition: all 0.15s;
+.filter-pill {
+  position: relative; display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 0.875rem; background: #131923; border-radius: 8px;
+  border: 1px solid #293241; cursor: pointer; user-select: none;
+  font-size: 0.8125rem; color: #A2ADBA; transition: border-color 0.15s;
 }
-.game-tab:hover { color: #fff; }
-.game-tab.active { background: #ffcc00; color: #333; font-weight: 700; border-color: #ffcc00; }
+.filter-pill:hover { border-color: #3a4a5c; color: #F2F5F8; }
+.chevron { transition: transform 0.2s; }
 
-.filter-divider { width: 1px; height: 24px; background: rgba(124,58,237,0.15); }
-
-.filter-dropdown {
-  position: relative; display: flex; align-items: center; gap: 0.375rem;
-  padding: 0.375rem 0.75rem; background: rgba(124,58,237,0.12); border-radius: 4px;
-  border: 1px solid rgba(124,58,237,0.2); cursor: pointer; user-select: none;
-}
-.filter-label { font-size: 0.6875rem; color: #9ca3af; }
-.filter-value { font-size: 0.6875rem; font-weight: 600; color: #fff; }
 .dropdown-menu {
-  position: absolute; top: 100%; left: 0; margin-top: 4px; z-index: 20;
-  background: #1a1a2e; border: 1px solid rgba(124,58,237,0.3); border-radius: 6px;
-  padding: 0.25rem 0; min-width: 140px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 20;
+  background: #131923; border: 1px solid #293241; border-radius: 8px;
+  padding: 0.25rem 0; min-width: 160px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
 }
+.dropdown-wide { min-width: 220px; }
+.dropdown-search {
+  width: calc(100% - 1rem); margin: 0.25rem 0.5rem; padding: 0.375rem 0.5rem;
+  background: #0B0E13; border: 1px solid #293241; border-radius: 4px;
+  color: #F2F5F8; font-size: 0.75rem; outline: none;
+}
+.dropdown-search:focus { border-color: #B9F34A; }
+.dropdown-search::placeholder { color: #4a5568; }
 .dropdown-item {
-  display: block; width: 100%; text-align: left; padding: 0.4rem 0.75rem;
-  font-size: 0.75rem; color: #9ca3af; background: none; border: none; cursor: pointer;
-  text-transform: capitalize;
+  display: flex; align-items: center; gap: 0.4rem; width: 100%; text-align: left;
+  padding: 0.4rem 0.75rem; font-size: 0.8125rem; color: #A2ADBA;
+  background: none; border: none; cursor: pointer;
 }
-.dropdown-item:hover { background: rgba(124,58,237,0.12); color: #fff; }
-.dropdown-item.active { color: #ffcc00; font-weight: 700; }
+.dropdown-item:hover { background: #192230; color: #F2F5F8; }
+.dropdown-item.active { color: #B9F34A; font-weight: 700; }
 
-.search-box { margin-left: auto; }
-.search-input {
-  width: 180px; padding: 0.375rem 0.75rem; font-size: 0.75rem;
-  background: rgba(124,58,237,0.12); border: 1px solid rgba(124,58,237,0.2);
-  border-radius: 4px; color: #fff; outline: none;
+.search-box {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 0.75rem; background: #131923; border: 1px solid #293241;
+  border-radius: 8px; margin-left: auto; min-width: 220px;
 }
-.search-input::placeholder { color: #9ca3af; }
-.search-input:focus { border-color: rgba(124,58,237,0.5); }
+.search-input {
+  flex: 1; background: none; border: none; color: #F2F5F8; font-size: 0.8125rem; outline: none;
+}
+.search-input::placeholder { color: #4a5568; }
+
+.clear-btn {
+  display: flex; align-items: center; gap: 0.35rem;
+  padding: 0.5rem 0.875rem; background: none; border: 1px solid #293241;
+  border-radius: 8px; color: #A2ADBA; font-size: 0.8125rem; cursor: pointer;
+  transition: all 0.15s;
+}
+.clear-btn:hover { border-color: #B9F34A; color: #B9F34A; }
+
+/* Active Filter Chips */
+.active-chips { display: flex; gap: 0.375rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.chip {
+  display: flex; align-items: center; gap: 0.25rem;
+  padding: 0.25rem 0.625rem; background: rgba(185,243,74,0.1); border: 1px solid rgba(185,243,74,0.2);
+  border-radius: 999px; font-size: 0.6875rem; color: #B9F34A; cursor: pointer;
+}
+.chip:hover { background: rgba(185,243,74,0.2); }
+.chip-x { font-size: 0.875rem; margin-left: 0.125rem; }
+
+/* Status dots */
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot-all { background: #A2ADBA; }
+.dot-active { background: #34d399; }
+.dot-free_agent { background: #fbbf24; }
+.dot-benched { background: #f97316; }
+.dot-retired { background: #6b7280; }
 
 /* Table */
 .rankings-container { animation: fadeIn 0.3s ease; }
-.table-wrap {
-  background: rgba(124,58,237,0.12); border-radius: 6px; overflow: hidden;
-}
+.table-wrap { background: #131923; border-radius: 10px; overflow: hidden; border: 1px solid #293241; }
 .rankings-table { width: 100%; border-collapse: collapse; }
-.rankings-table thead tr {
-  border-bottom: 2px solid rgba(124,58,237,0.25);
-}
+.rankings-table thead tr { border-bottom: 1px solid #293241; }
 .rankings-table th {
-  padding: 0.625rem 1rem; text-align: left; font-size: 0.625rem;
-  font-weight: 700; text-transform: uppercase; color: #9ca3af;
+  padding: 0.75rem 1rem; text-align: left; font-size: 0.6875rem;
+  font-weight: 700; text-transform: uppercase; color: #4a5568;
+  letter-spacing: 0.05em; cursor: default; user-select: none;
 }
-.rankings-table th.col-stat { text-align: center; }
-.rankings-table th.col-rank { width: 40px; text-align: center; }
-.rankings-table th.col-avatar { width: 50px; }
+.rankings-table th[onclick], .rankings-table th:has(.sort-icon) { cursor: pointer; }
+.rankings-table th:hover .sort-icon { opacity: 0.6; }
+.sort-icon { font-size: 0.625rem; opacity: 0.2; margin-left: 0.25rem; }
+.sort-icon.sort-asc, .sort-icon.sort-desc { opacity: 1; color: #B9F34A; }
+.rankings-table th.col-rank { width: 50px; text-align: center; }
 
-.player-row {
-  border-bottom: 1px solid rgba(124,58,237,0.2); cursor: pointer; transition: background 0.15s;
-}
-.player-row:hover { background: rgba(124,58,237,0.08); }
+.player-row { border-bottom: 1px solid #192230; cursor: pointer; transition: background 0.15s; }
+.player-row:hover { background: #192230; }
 .player-row:last-child { border-bottom: none; }
 
 .rankings-table td { padding: 0.625rem 1rem; vertical-align: middle; }
 .col-rank { text-align: center; }
-.rank-num { font-size: 0.8125rem; font-weight: 700; }
-.rank-gold { color: #ffcc00; }
-.rank-sky { color: #87ceeb; }
+.rank-num { font-size: 0.8125rem; font-weight: 700; color: #4a5568; }
 
-.col-avatar { width: 50px; }
 .avatar-wrap {
-  width: 36px; height: 36px; border-radius: 50%;
-  background: rgba(124,58,237,0.08); overflow: hidden;
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: #192230; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
 .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
-.avatar-initials { font-size: 0.6875rem; font-weight: 800; color: #9ca3af; }
+.avatar-initials { font-size: 0.6875rem; font-weight: 800; color: #4a5568; }
+.avatar-sm { width: 32px; height: 32px; }
 
-.player-info { display: flex; flex-direction: column; gap: 0.125rem; }
-.player-nick { font-size: 0.8125rem; font-weight: 700; color: #fff; }
-.player-meta { display: flex; gap: 0.375rem; align-items: center; }
-.player-role {
-  font-size: 0.625rem; color: #87ceeb; text-transform: capitalize;
-  background: rgba(124,58,237,0.12); padding: 0.0625rem 0.375rem; border-radius: 3px;
-}
-.player-realname { font-size: 0.625rem; color: #9ca3af; }
-.flag-icon { width: 20px; height: 15px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.player-cell { display: flex; align-items: center; gap: 0.5rem; }
+.player-info { display: flex; flex-direction: column; }
+.player-nick { font-size: 0.875rem; font-weight: 700; color: #F2F5F8; }
+.player-realname { font-size: 0.6875rem; color: #4a5568; }
+.flag-icon { width: 20px; height: 15px; border-radius: 2px; flex-shrink: 0; }
+.flag-icon-sm { width: 16px; height: 12px; border-radius: 2px; vertical-align: middle; margin-right: 2px; }
 
 .team-cell { display: flex; align-items: center; gap: 0.4rem; }
-.team-logo {
-  width: 20px; height: 20px; object-fit: contain;
-  background: rgba(255,255,255,0.08); border-radius: 4px; padding: 2px;
+.team-logo { width: 22px; height: 22px; object-fit: contain; background: rgba(255,255,255,0.05); border-radius: 4px; padding: 2px; }
+.team-name { font-size: 0.8125rem; color: #A2ADBA; }
+.no-team { font-size: 0.8125rem; color: #4a5568; }
+
+/* Role badge with color coding */
+.role-badge {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  font-size: 0.6875rem; font-weight: 700; padding: 0.125rem 0.5rem;
+  border-radius: 4px; text-transform: uppercase; letter-spacing: 0.02em;
 }
-.team-name { font-size: 0.75rem; color: #87ceeb; }
-.no-team { font-size: 0.75rem; color: #9ca3af; }
+.role-icon { font-size: 0.625rem; }
+.role-green { color: #34d399; background: rgba(52,211,153,0.12); }
+.role-blue { color: #60a5fa; background: rgba(96,165,250,0.12); }
+.role-yellow { color: #fbbf24; background: rgba(251,191,36,0.12); }
+.role-red { color: #f87171; background: rgba(248,113,113,0.12); }
+.role-purple { color: #a78bfa; background: rgba(167,139,250,0.12); }
+.role-teal { color: #2dd4bf; background: rgba(45,212,191,0.12); }
+.role-pink { color: #f472b6; background: rgba(244,114,182,0.12); }
+.role-default { color: #A2ADBA; background: rgba(162,173,186,0.1); }
 
 .col-game { text-align: center; }
-.game-label { font-size: 0.75rem; color: #87ceeb; font-weight: 600; }
-.col-status { text-align: center; }
+.game-label { font-size: 0.75rem; color: #A2ADBA; font-weight: 600; }
+
+.col-status { text-align: right; }
 .status-badge {
-  font-size: 0.625rem; font-weight: 700; padding: 2px 8px; border-radius: 3px;
-  text-transform: uppercase; letter-spacing: 0.03em;
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  font-size: 0.625rem; font-weight: 700; padding: 0.2rem 0.6rem;
+  border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em;
 }
+.status-sm { font-size: 0.5625rem; padding: 0.15rem 0.5rem; }
+.status-dot-inline { width: 6px; height: 6px; border-radius: 50%; }
 .status-active { color: #34d399; background: rgba(52,211,153,0.12); }
-.status-free_agent { color: #ffcc00; background: rgba(255,204,0,0.12); }
+.status-active .status-dot-inline { background: #34d399; }
+.status-free_agent { color: #fbbf24; background: rgba(251,191,36,0.12); }
+.status-free_agent .status-dot-inline { background: #fbbf24; }
 .status-benched { color: #f97316; background: rgba(249,115,22,0.12); }
-.status-retired { color: #9ca3af; background: rgba(156,163,175,0.12); }
+.status-benched .status-dot-inline { background: #f97316; }
+.status-retired { color: #6b7280; background: rgba(107,114,128,0.12); }
+.status-retired .status-dot-inline { background: #6b7280; }
+
+/* Table Footer */
+.table-footer {
+  display: flex; align-items: center; justify-content: space-between; padding: 1rem 0 0.5rem;
+  flex-wrap: wrap; gap: 0.5rem;
+}
+.results-info { font-size: 0.75rem; color: #4a5568; }
 
 /* Pagination */
-.pagination { display: flex; gap: 0.25rem; justify-content: center; padding: 1.25rem 0 0.5rem; align-items: center; }
+.pagination { display: flex; gap: 0.25rem; align-items: center; }
 .page-btn {
-  width: 32px; height: 32px; border-radius: 4px; border: 1px solid rgba(124,58,237,0.2);
-  background: rgba(124,58,237,0.08); color: #87ceeb; font-size: 0.75rem; font-weight: 600;
+  width: 32px; height: 32px; border-radius: 6px; border: 1px solid #293241;
+  background: #131923; color: #A2ADBA; font-size: 0.75rem; font-weight: 600;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
 }
-.page-btn:hover:not(:disabled) { border-color: rgba(124,58,237,0.4); color: #fff; }
+.page-btn:hover:not(:disabled) { border-color: #3a4a5c; color: #F2F5F8; }
 .page-btn:disabled { opacity: 0.3; cursor: default; }
-.page-btn.active { background: #ffcc00; color: #333; border-color: #ffcc00; font-weight: 700; }
+.page-btn.active { background: #B9F34A; color: #0B0E13; border-color: #B9F34A; font-weight: 700; }
 .page-nav { width: 36px; }
-.page-ellipsis { color: #9ca3af; font-size: 0.75rem; padding: 0 0.25rem; }
-.results-info { text-align: center; padding: 0.25rem 0 0.75rem; font-size: 0.6875rem; color: #9ca3af; }
+.page-ellipsis { color: #4a5568; font-size: 0.75rem; padding: 0 0.25rem; }
 
-/* Ad slot */
-.ad-slot { display: flex; align-items: center; justify-content: center; padding: 1.25rem 0; margin-top: 1.5rem; }
-.ad-placeholder {
-  width: 728px; max-width: 100%; height: 90px; border: 1px dashed rgba(124,58,237,0.3);
-  border-radius: 4px; display: flex; align-items: center; justify-content: center;
-  color: #9ca3af; font-size: 0.6875rem; font-weight: 500;
-}
-
-/* Loading */
-.loading-state { }
+/* Loading / Empty */
 .skeleton-table { display: flex; flex-direction: column; gap: 0.25rem; }
-.skeleton-row {
-  height: 52px; border-radius: 4px; background: rgba(124,58,237,0.08);
-  animation: pulse 1.5s infinite;
-}
+.skeleton-row { height: 52px; border-radius: 6px; background: #131923; animation: pulse 1.5s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .empty-state { text-align: center; padding: 4rem 1rem; }
-.empty-state h3 { color: #fff; font-size: 1rem; }
-.empty-state p { color: #9ca3af; font-size: 0.8125rem; }
+.empty-state h3 { color: #F2F5F8; font-size: 1.125rem; }
+.empty-state p { color: #A2ADBA; font-size: 0.875rem; }
 
-@media (max-width: 900px) {
-  .col-game, .col-status { display: none; }
-  .rankings-table th.col-game, .rankings-table th.col-status { display: none; }
+/* Mobile cards */
+.mobile-cards { display: none; }
+
+@media (max-width: 768px) {
+  .table-wrap, .table-footer { display: none; }
+  .mobile-cards { display: block; }
+
+  .mobile-card {
+    background: #131923; border: 1px solid #293241; border-radius: 10px;
+    padding: 0.875rem; margin-bottom: 0.5rem; cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .mobile-card:hover { border-color: #3a4a5c; }
+
+  .mc-header { display: flex; align-items: center; gap: 0.5rem; }
+  .mc-rank { font-size: 0.75rem; font-weight: 700; color: #4a5568; min-width: 28px; }
+  .mc-player { display: flex; align-items: center; gap: 0.5rem; flex: 1; }
+  .mc-nick { font-size: 0.875rem; font-weight: 700; color: #F2F5F8; }
+  .mc-realname { font-size: 0.6875rem; color: #4a5568; }
+
+  .mc-details {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;
+    margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid #192230;
+  }
+  .mc-label { font-size: 0.625rem; color: #4a5568; text-transform: uppercase; letter-spacing: 0.05em; display: block; }
+  .mc-value { font-size: 0.75rem; color: #A2ADBA; }
+
+  .page-header { margin-bottom: 1rem; }
+  .page-title { font-size: 1.5rem; }
+  .game-tabs { gap: 0.375rem; }
+  .game-tab { padding: 0.4rem 0.875rem; font-size: 0.75rem; }
+  .filters-bar { gap: 0.375rem; }
+  .filter-pill { padding: 0.4rem 0.625rem; font-size: 0.75rem; }
+  .search-box { margin-left: 0; width: 100%; min-width: unset; }
 }
-@media (max-width: 640px) {
-  .page-title { font-size: 1.25rem; }
-  .filters-bar { gap: 0.4rem; }
-  .search-box { margin-left: 0; width: 100%; }
-  .search-input { width: 100%; }
+
+@media (max-width: 1024px) and (min-width: 769px) {
+  .col-game { display: none; }
+  .rankings-table th.col-game { display: none; }
 }
 </style>
