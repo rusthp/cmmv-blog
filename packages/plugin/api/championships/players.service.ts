@@ -255,6 +255,7 @@ export class PlayersService {
         const existing = await Repository.findOne(entity, {
             playerExternalId,
             teamExternalId,
+            game,
             leaveDate: '',
         });
 
@@ -262,6 +263,7 @@ export class PlayersService {
 
         const openStints = await Repository.findAll(entity, {
             playerExternalId,
+            game,
             leaveDate: '',
         });
 
@@ -474,7 +476,14 @@ export class PlayersService {
             sortBy: 'joinDate',
             sort: 'DESC',
         });
-        return results?.data || [];
+        const rows = results?.data || [];
+        const seen = new Set<string>();
+        return rows.filter((h: any) => {
+            const key = `${h.teamExternalId}|${h.game}|${h.joinDate}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
     }
 
     async getPlayerStats(playerExternalId: string): Promise<any[]> {
