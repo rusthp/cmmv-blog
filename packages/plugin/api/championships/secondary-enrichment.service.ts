@@ -128,25 +128,43 @@ export class SecondaryEnrichmentService {
         let statsEnriched = false;
 
         const rdyId = SecondaryEnrichmentService.rdyIdCache.get(nickname.toLowerCase());
+        SecondaryEnrichmentService.logger.log(
+            `[secondary] processing ${nickname} (ext=${player.externalId}) rdyId=${rdyId || 'none'}`,
+        );
+
         if (rdyId) {
-            const rdyData = await this.scrapeRdyProfile(rdyId);
-            if (rdyData) {
-                if (rdyData.teamHistory.length > 0) {
-                    await this.replaceHistory(player.externalId, rdyData.teamHistory, player.game, histEntity);
-                    historyEnriched = true;
+            try {
+                const rdyData = await this.scrapeRdyProfile(rdyId);
+                SecondaryEnrichmentService.logger.log(
+                    `[secondary] rdy.gg ${nickname}: history=${rdyData?.teamHistory?.length || 0} maps=${rdyData?.stats?.mapsPlayed || 0}`,
+                );
+                if (rdyData) {
+                    if (rdyData.teamHistory.length > 0) {
+                        await this.replaceHistory(player.externalId, rdyData.teamHistory, player.game, histEntity);
+                        historyEnriched = true;
+                    }
+                    if (rdyData.stats.mapsPlayed > 0) {
+                        await this.upsertStats(player.externalId, player.game, rdyData.stats, rdyData.mapStats, statsEntity);
+                        statsEnriched = true;
+                    }
                 }
-                if (rdyData.stats.mapsPlayed > 0) {
-                    await this.upsertStats(player.externalId, player.game, rdyData.stats, rdyData.mapStats, statsEntity);
-                    statsEnriched = true;
-                }
+            } catch (e: any) {
+                SecondaryEnrichmentService.logger.log(`[secondary] rdy.gg error for ${nickname}: ${e.message}`);
             }
         }
 
         if (!historyEnriched) {
-            const draft5Data = await this.scrapeDraft5Profile(nickname);
-            if (draft5Data && draft5Data.teamHistory.length > 0) {
-                await this.replaceHistory(player.externalId, draft5Data.teamHistory, player.game, histEntity);
-                historyEnriched = true;
+            try {
+                const draft5Data = await this.scrapeDraft5Profile(nickname);
+                SecondaryEnrichmentService.logger.log(
+                    `[secondary] draft5 ${nickname}: history=${draft5Data?.teamHistory?.length || 0}`,
+                );
+                if (draft5Data && draft5Data.teamHistory.length > 0) {
+                    await this.replaceHistory(player.externalId, draft5Data.teamHistory, player.game, histEntity);
+                    historyEnriched = true;
+                }
+            } catch (e: any) {
+                SecondaryEnrichmentService.logger.log(`[secondary] draft5 error for ${nickname}: ${e.message}`);
             }
         }
 
@@ -155,6 +173,7 @@ export class SecondaryEnrichmentService {
                 `[secondary] enriched ${nickname}: history=${historyEnriched} stats=${statsEnriched}`,
             );
         } else {
+            SecondaryEnrichmentService.logger.log(`[secondary] no data for ${nickname}, marking checked`);
             await this.markPandascoreChecked(player.externalId, histEntity);
         }
 
