@@ -33,18 +33,24 @@ export class SecondaryEnrichmentService {
     }
 
     private async doEnrichBatch(limit: number): Promise<{ enriched: number; errors: string[] }> {
+        SecondaryEnrichmentService.logger.log(`[secondary] doEnrichBatch start, limit=${limit}`);
         const playerEntity = this.getEntity('EsportsPlayersEntity');
         const histEntity = this.getEntity('EsportsPlayerHistoryEntity');
         const statsEntity = this.getEntity('EsportsPlayerStatsEntity');
         if (!playerEntity || !histEntity || !statsEntity) {
+            SecondaryEnrichmentService.logger.log('[secondary] entities not found!');
             return { enriched: 0, errors: ['entities not found'] };
         }
 
         if (SecondaryEnrichmentService.rdyIdCache.size === 0) {
             await this.buildRdyIdMapping();
         }
+        SecondaryEnrichmentService.logger.log(`[secondary] rdyIdCache size=${SecondaryEnrichmentService.rdyIdCache.size}`);
 
         const players = await this.findPlayersNeedingEnrichment(playerEntity, histEntity, limit);
+        SecondaryEnrichmentService.logger.log(
+            `[secondary] found ${players.length} players: ${players.map((p: any) => p.nickname).join(', ')}`,
+        );
         let enriched = 0;
         const errors: string[] = [];
 
