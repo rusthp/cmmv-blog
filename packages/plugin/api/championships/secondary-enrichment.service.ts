@@ -68,24 +68,49 @@ export class SecondaryEnrichmentService {
         histEntity: any,
         limit: number,
     ): Promise<any[]> {
-        const pandaHistory = await Repository.findAll(histEntity, {
-            dataSource: 'pandascore',
-            limit: String(limit * 3),
-            sortBy: 'createdAt',
-            sort: 'ASC',
-        });
+        const knownNicks = Array.from(SecondaryEnrichmentService.rdyIdCache.keys());
 
-        const playerIds = new Set<string>();
-        for (const h of (pandaHistory?.data || []) as any[]) {
-            playerIds.add(h.playerExternalId);
-            if (playerIds.size >= limit) break;
+        const alreadyEnrichedRes = await Repository.findAll(histEntity, {
+            dataSource: 'rdy.gg',
+            limit: '10000',
+        });
+        const alreadyEnrichedIds = new Set<string>();
+        for (const h of (alreadyEnrichedRes?.data || []) as any[]) {
+            alreadyEnrichedIds.add(h.playerExternalId);
         }
 
-        const players: any[] = [];
-        const idsArr = Array.from(playerIds);
-        for (const externalId of idsArr) {
-            const p = await Repository.findOne(playerEntity, { externalId });
-            if (p && (p as any).game === 'csgo') players.push(p);
+        const draft5Res = await Repository.findAll(histEntity, {
+            dataSource: 'draft5',
+            limit: '10000',
+        });
+        for (const h of (draft5Res?.data || []) as any[]) {
+            alreadyEnrichedIds.add(h.playerExternalId);
+        }
+
+        const csgoPlayers = await Repository.findAll(playerEntity, {
+            game: 'csgo',
+            limit: '5000',
+            sortBy: 'createdAt',
+            sort: 'DESC',
+        });
+
+        const knownSet = new Set(knownNicks);
+        const withRdy: any[] = [];
+        const withoutRdy: any[] = [];
+
+        for (const p of (csgoPlayers?.data || []) as any[]) {
+            if (alreadyEnrichedIds.has(p.externalId)) continue;
+            const nick = (p.nickname || '').toLowerCase();
+            if (knownSet.has(nick)) {
+                withRdy.push(p);
+            } else {
+                withoutRdy.push(p);
+            }
+        }
+
+        const players = withRdy.slice(0, limit);
+        if (players.length < limit) {
+            players.push(...withoutRdy.slice(0, limit - players.length));
         }
 
         return players;
