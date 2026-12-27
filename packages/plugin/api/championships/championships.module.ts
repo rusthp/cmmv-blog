@@ -22,6 +22,7 @@ import { LolGprService } from './lol-gpr.service';
 import { LiquipediaService } from './liquipedia.service';
 import { HltvService } from './hltv.service';
 import { StatsEnrichmentService } from './stats-enrichment.service';
+import { SecondaryEnrichmentService } from './secondary-enrichment.service';
 import { CitoStatsService } from './cito-stats.service';
 import { RiotLolStatsService } from './riot-lol-stats.service';
 import { OpenDotaStatsService } from './opendota-stats.service';
@@ -30,7 +31,7 @@ import { ChampionshipsController } from './championships.controller';
 
 export const ChampionshipsModule = new Module('blog_championships', {
     controllers: [ChampionshipsController],
-    providers: [ChampionshipsService, PlayersService, RankingsService, LolEsportsService, LolRankingsService, Draft5Service, VlrService, ValorantRankingsService, LolGprService, LiquipediaService, HltvService, StatsEnrichmentService, CitoStatsService, RiotLolStatsService, OpenDotaStatsService, VlrStatsService],
+    providers: [ChampionshipsService, PlayersService, RankingsService, LolEsportsService, LolRankingsService, Draft5Service, VlrService, ValorantRankingsService, LolGprService, LiquipediaService, HltvService, StatsEnrichmentService, SecondaryEnrichmentService, CitoStatsService, RiotLolStatsService, OpenDotaStatsService, VlrStatsService],
     contracts: [
         EsportsTournamentContract,
         EsportsMatchContract,

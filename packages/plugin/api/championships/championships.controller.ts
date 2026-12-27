@@ -13,6 +13,7 @@ import { LiquipediaService } from './liquipedia.service';
 import { HltvService } from './hltv.service';
 import { PlayersService } from './players.service';
 import { StatsEnrichmentService } from './stats-enrichment.service';
+import { SecondaryEnrichmentService } from './secondary-enrichment.service';
 import { CitoStatsService } from './cito-stats.service';
 import { RiotLolStatsService } from './riot-lol-stats.service';
 import { OpenDotaStatsService } from './opendota-stats.service';
@@ -46,6 +47,7 @@ export class ChampionshipsController {
     private readonly riotLolStatsService: RiotLolStatsService,
     private readonly openDotaStatsService: OpenDotaStatsService,
     private readonly vlrStatsService: VlrStatsService,
+    private readonly secondaryEnrichmentService: SecondaryEnrichmentService,
   ) {}
 
   @Get('tournaments')
@@ -417,6 +419,13 @@ export class ChampionshipsController {
   async enrichHistoryLiquipedia(@Query('key') key: string, @Query('game') game?: string, @Query('limit') limit?: string) {
     if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
     const result = await this.playersService.enrichHistoryFromLiquipedia(game, limit ? parseInt(limit, 10) : 50);
+    return { success: true, ...result };
+  }
+
+  @Get('players/history/enrich-secondary')
+  async enrichHistorySecondary(@Query('key') key: string, @Query('limit') limit?: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const result = await this.secondaryEnrichmentService.enrichBatch(limit ? parseInt(limit, 10) : 20);
     return { success: true, ...result };
   }
 
