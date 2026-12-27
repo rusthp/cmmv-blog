@@ -108,11 +108,11 @@ export class PlayersService {
 
     private static readonly TIER1_TEAMS: Record<string, string[]> = {
         csgo: [
-            'Natus Vincere', 'Team Spirit', 'FaZe Clan', 'G2 Esports', 'Team Vitality',
-            'MOUZ', 'Heroic', 'FURIA', 'Team Liquid', 'Complexity Gaming', 'Cloud9',
-            'Eternal Fire', 'paiN Gaming', 'Imperial', 'The MongolZ', 'Virtus.pro',
+            'Natus Vincere', 'Spirit', 'FaZe', 'G2', 'Vitality',
+            'MOUZ', 'Heroic', 'FURIA', 'Liquid', 'Complexity', 'Cloud9',
+            'Eternal Fire', 'paiN', 'Imperial', 'TheMongolz', 'Virtus.pro',
             'BIG', 'FlyQuest', '3DMAX', 'Astralis', 'SAW', 'BetBoom Team', '9z',
-            'MIBR', 'Wildcard Gaming', 'GamerLegion', 'Monte', 'Nemiga',
+            'MIBR', 'Wildcard', 'GamerLegion', 'Monte', 'Nemiga',
         ],
         valorant: [
             'Sentinels', 'LOUD', 'Fnatic', 'DRX', 'Paper Rex', 'Gen.G', 'Team Heretics',
@@ -151,8 +151,10 @@ export class PlayersService {
                 );
                 if (!Array.isArray(results) || results.length === 0) continue;
 
-                const team = results.find((t: any) => t.name === teamName) || results[0];
-                if (!Array.isArray(team.players)) continue;
+                const team = results.find((t: any) =>
+                    t.name === teamName || t.name.toLowerCase() === teamName.toLowerCase()
+                );
+                if (!team || !Array.isArray(team.players)) continue;
 
                 for (const p of team.players) {
                     try {

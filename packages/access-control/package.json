@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/access-control",
-    "version": "0.1.489",
+    "version": "0.1.490",
     "description": "Access Control package for CMMV",
     "scripts": {
         "build": "tsup",
