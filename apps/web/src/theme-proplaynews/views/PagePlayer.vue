@@ -152,6 +152,73 @@
               <p class="muted-msg">Estatísticas ainda não disponíveis para este jogador.</p>
             </div>
 
+            <!-- Radar Chart -->
+            <div v-if="radarAxes.length >= 3" class="card">
+              <div class="card-head">
+                <h2 class="card-title"><span class="card-icon">&#128302;</span> Perfil de Habilidades</h2>
+              </div>
+              <div class="radar-container">
+                <svg viewBox="0 0 300 280" class="radar-svg">
+                  <polygon v-for="level in [1, 0.75, 0.5, 0.25]" :key="level"
+                    :points="radarAxes.map((_, i) => radarPoint(150, 130, 110 * level, i, radarAxes.length)).map(p => p.join(',')).join(' ')"
+                    fill="none" stroke="#293241" stroke-width="1" />
+                  <line v-for="(_, i) in radarAxes" :key="'axis-'+i"
+                    x1="150" y1="130"
+                    :x2="radarPoint(150, 130, 110, i, radarAxes.length)[0]"
+                    :y2="radarPoint(150, 130, 110, i, radarAxes.length)[1]"
+                    stroke="#293241" stroke-width="1" />
+                  <polygon
+                    :points="radarAxes.map((a, i) => radarPoint(150, 130, 110 * a.normalized, i, radarAxes.length)).map(p => p.join(',')).join(' ')"
+                    fill="rgba(185,243,74,0.15)" stroke="#B9F34A" stroke-width="2" />
+                  <circle v-for="(a, i) in radarAxes" :key="'dot-'+i"
+                    :cx="radarPoint(150, 130, 110 * a.normalized, i, radarAxes.length)[0]"
+                    :cy="radarPoint(150, 130, 110 * a.normalized, i, radarAxes.length)[1]"
+                    r="4" fill="#B9F34A" />
+                  <text v-for="(a, i) in radarAxes" :key="'lbl-'+i"
+                    :x="radarPoint(150, 130, 130, i, radarAxes.length)[0]"
+                    :y="radarPoint(150, 130, 130, i, radarAxes.length)[1]"
+                    text-anchor="middle" dominant-baseline="central"
+                    class="radar-label">{{ a.label }}</text>
+                  <text v-for="(a, i) in radarAxes" :key="'val-'+i"
+                    :x="radarPoint(150, 130, 130, i, radarAxes.length)[0]"
+                    :y="radarPoint(150, 130, 130, i, radarAxes.length)[1] + 13"
+                    text-anchor="middle" dominant-baseline="central"
+                    class="radar-value">{{ a.display }}</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Recent Matches Preview -->
+            <div v-if="overviewMatches.length > 0" class="card">
+              <div class="card-head">
+                <h2 class="card-title"><span class="card-icon">&#9876;</span> Partidas Recentes</h2>
+                <button class="see-all" @click="activeTab = 'matches'; loadMatches()">Ver tudo &rarr;</button>
+              </div>
+              <div class="matches-list">
+                <div v-for="m in overviewMatches" :key="m.id" class="match-row match-row-compact">
+                  <div class="match-teams" v-if="m.opponents.length >= 2">
+                    <div class="match-team" :class="{ 'match-winner': m.winnerId === m.opponents[0]?.id }">
+                      <img v-if="m.opponents[0]?.imageUrl" :src="m.opponents[0].imageUrl" class="match-team-logo" @error="($event.target as HTMLImageElement).style.display='none'" />
+                      <span class="match-team-name">{{ m.opponents[0]?.acronym || m.opponents[0]?.name }}</span>
+                    </div>
+                    <div class="match-score">
+                      <span class="score-num" :class="{ 'score-win': getScore(m, 0) > getScore(m, 1) }">{{ getScore(m, 0) }}</span>
+                      <span class="score-sep">:</span>
+                      <span class="score-num" :class="{ 'score-win': getScore(m, 1) > getScore(m, 0) }">{{ getScore(m, 1) }}</span>
+                    </div>
+                    <div class="match-team" :class="{ 'match-winner': m.winnerId === m.opponents[1]?.id }">
+                      <span class="match-team-name">{{ m.opponents[1]?.acronym || m.opponents[1]?.name }}</span>
+                      <img v-if="m.opponents[1]?.imageUrl" :src="m.opponents[1].imageUrl" class="match-team-logo" @error="($event.target as HTMLImageElement).style.display='none'" />
+                    </div>
+                  </div>
+                  <div class="match-compact-meta">
+                    <span class="match-tour-name">{{ m.tournamentName }}</span>
+                    <span class="match-date">{{ formatMatchDate(m.beginAt) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Career Timeline (last 3) -->
             <div v-if="history.length > 0" class="card">
               <div class="card-head">
@@ -176,6 +243,12 @@
                   </div>
                 </div>
               </div>
+            </div>
+
+            <!-- Bio -->
+            <div v-if="player.bio" class="card">
+              <h2 class="card-title"><span class="card-icon">&#128214;</span> Sobre a Carreira</h2>
+              <p class="bio-text">{{ player.bio }}</p>
             </div>
           </template>
 
@@ -482,6 +555,32 @@ const topHeroes = computed(() => {
     return Array.isArray(parsed) ? parsed.filter((h: any) => h.games > 0) : [];
   } catch { return []; }
 });
+
+const overviewMatches = computed(() => playerMatches.value.slice(0, 5));
+
+const radarAxes = computed(() => {
+  const s = latestStats.value;
+  if (!s) return [];
+  const axes: { label: string; normalized: number; display: string }[] = [];
+  if (s.headshotPct) axes.push({ label: 'Mira', normalized: Math.min(s.headshotPct / 70, 1), display: s.headshotPct + '%' });
+  if (s.openingKillPct) axes.push({ label: 'Entry', normalized: Math.min(s.openingKillPct / 30, 1), display: s.openingKillPct + '%' });
+  if (s.clutchPct) axes.push({ label: 'Clutch', normalized: Math.min(s.clutchPct / 25, 1), display: s.clutchPct + '%' });
+  if (s.kast) axes.push({ label: 'Utilidade', normalized: Math.min(s.kast / 85, 1), display: s.kast + '%' });
+  if (s.killsPerRound) axes.push({ label: 'Trading', normalized: Math.min(s.killsPerRound / 1.0, 1), display: String(s.killsPerRound) });
+  if (s.rating) axes.push({ label: 'Impacto', normalized: Math.min(s.rating / 1.5, 1), display: String(s.rating) });
+  if (s.adr) axes.push({ label: 'ADR', normalized: Math.min(s.adr / 100, 1), display: String(s.adr) });
+  if (s.kd || (s.totalKills && s.totalDeaths)) {
+    const kd = s.kd || (s.totalKills / Math.max(s.totalDeaths, 1));
+    axes.push({ label: 'K/D', normalized: Math.min(kd / 1.5, 1), display: (typeof kd === 'number' ? kd.toFixed(2) : kd) });
+  }
+  if (s.winRate && axes.length < 6) axes.push({ label: 'Vitórias', normalized: Math.min(s.winRate / 70, 1), display: s.winRate + '%' });
+  return axes.slice(0, 6);
+});
+
+function radarPoint(cx: number, cy: number, r: number, i: number, total: number): [number, number] {
+  const angle = (Math.PI * 2 * i) / total - Math.PI / 2;
+  return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+}
 
 const DOTA2_HEROES: Record<number, string> = {
   1:'Anti-Mage',2:'Axe',3:'Bane',4:'Bloodseeker',5:'Crystal Maiden',6:'Drow Ranger',7:'Earthshaker',
@@ -843,12 +942,13 @@ function formatNewsDate(d: string): string {
 }
 
 onServerPrefetch(() => loadPlayer());
-onMounted(() => {
-  if (!player.value) loadPlayer();
+onMounted(async () => {
+  if (!player.value) await loadPlayer();
   if (typeof localStorage !== 'undefined' && player.value?.slug) {
     const favs = JSON.parse(localStorage.getItem('ppn_fav_players') || '[]');
     isFavorited.value = favs.includes(player.value.slug);
   }
+  if (player.value) loadMatches();
 });
 </script>
 
@@ -1032,6 +1132,19 @@ onMounted(() => {
 .bar-fill.c-weak { background: #f87171; }
 .bar-val { font-size: 0.75rem; font-weight: 700; color: #F2F5F8; min-width: 42px; text-align: right; }
 .source-line { margin-top: 0.75rem; font-size: 0.6rem; color: #A2ADBA; text-align: right; }
+
+/* Radar Chart */
+.radar-container { display: flex; justify-content: center; padding: 0.5rem 0; }
+.radar-svg { width: 100%; max-width: 320px; height: auto; }
+.radar-label { font-size: 11px; font-weight: 700; fill: #A2ADBA; }
+.radar-value { font-size: 10px; font-weight: 800; fill: #B9F34A; }
+
+/* Match compact */
+.match-row-compact { padding: 0.5rem 0.75rem; }
+.match-compact-meta { display: flex; justify-content: space-between; align-items: center; }
+
+/* Bio */
+.bio-text { font-size: 0.85rem; color: #A2ADBA; line-height: 1.6; margin: 0.5rem 0 0; }
 
 /* Heroes */
 .heroes-list { display: flex; flex-direction: column; gap: 0.4rem; }
