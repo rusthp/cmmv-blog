@@ -113,7 +113,7 @@ export class PlayersService {
             'eternal-fire', 'pain-gaming', 'imperial-esport', 'the-mongolz', 'virtus-pro',
             'big', 'flyquest', '3dmax', 'astralis', 'saw', 'betboom-team', '9z-team',
             'mibr', 'wildcard-gaming', 'gamerlegion', 'monte', 'nemiga',
-            'team-falcons', 'nrg', 'dundu',
+            'falcons-esports', 'nrg', 'dundu',
         ],
         valorant: [
             'sentinels', 'loud', 'fnatic', 'drx', 'paper-rex', 'gen-g', 'team-heretics',
@@ -130,7 +130,7 @@ export class PlayersService {
         ],
         dota2: [
             'team-spirit', 'team-liquid', 'gaimin-gladiators', 'tundra-esports',
-            'betboom-team', 'xtreme-gaming', 'team-falcons', 'heroic', 'nigma-galaxy',
+            'betboom-team', 'xtreme-gaming', 'falcons-esports', 'heroic', 'nigma-galaxy',
             '1win', 'og', 'natus-vincere', 'virtus-pro', 'cloud9', 'beastcoast',
         ],
         r6siege: [
