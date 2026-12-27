@@ -106,55 +106,53 @@ export class PlayersService {
         return total;
     }
 
-    private static readonly TIER1_TEAMS: Record<string, string[]> = {
+    private static readonly TIER1_TEAM_SLUGS: Record<string, string[]> = {
         csgo: [
-            'Natus Vincere', 'Spirit', 'FaZe', 'G2', 'Vitality',
-            'MOUZ', 'Heroic', 'FURIA', 'Liquid', 'Complexity', 'Cloud9',
-            'Eternal Fire', 'paiN', 'Imperial', 'TheMongolz', 'Virtus.pro',
-            'BIG', 'FlyQuest', '3DMAX', 'Astralis', 'SAW', 'BetBoom Team', '9z',
-            'MIBR', 'Wildcard', 'GamerLegion', 'Monte', 'Nemiga',
+            'natus-vincere', 'spirit', 'faze', 'g2', 'vitality-cs-go',
+            'mousesports-cs-go', 'heroic', 'furia', 'liquid-cs-go', 'complexity-gaming', 'cloud9',
+            'eternal-fire', 'pain-gaming', 'imperial-esport', 'the-mongolz', 'virtus-pro',
+            'big', 'flyquest', '3dmax', 'astralis', 'saw', 'betboom-team', '9z-team',
+            'mibr', 'wildcard-gaming', 'gamerlegion', 'monte', 'nemiga',
+            'team-falcons', 'nrg', 'dundu',
         ],
         valorant: [
-            'Sentinels', 'LOUD', 'Fnatic', 'DRX', 'Paper Rex', 'Gen.G', 'Team Heretics',
-            'Leviatán', 'EDward Gaming', 'FURIA', 'NRG Esports', 'Cloud9', 'Evil Geniuses',
-            'Team Liquid', '100 Thieves', 'G2 Esports', 'Karmine Corp', 'FUT Esports',
-            'Natus Vincere', 'Bleed Esports', 'Talon Esports', 'Global Esports',
+            'sentinels', 'loud', 'fnatic', 'drx', 'paper-rex', 'gen-g', 'team-heretics',
+            'leviatan', 'edward-gaming', 'furia', 'nrg', 'cloud9', 'evil-geniuses',
+            'team-liquid', '100-thieves', 'g2-esports', 'karmine-corp', 'fut-esports',
+            'natus-vincere', 'bleed-esports', 'talon-esports', 'global-esports',
         ],
         lol: [
-            'T1', 'Gen.G', 'Hanwha Life Esports', 'Dplus KIA', 'KT Rolster',
-            'Bilibili Gaming', 'JDG Intel', 'Weibo Gaming', 'Top Esports', 'LNG Esports',
-            'G2 Esports', 'Fnatic', 'MAD Lions', 'Team Vitality', 'SK Gaming',
-            'Cloud9', 'Team Liquid', 'FlyQuest', '100 Thieves', 'NRG Esports',
-            'LOUD', 'paiN Gaming', 'RED Canids', 'FURIA',
+            't1', 'gen-g', 'hanwha-life-esports', 'dplus-kia', 'kt-rolster',
+            'bilibili-gaming', 'jdg-intel', 'weibo-gaming', 'top-esports', 'lng-esports',
+            'g2-esports', 'fnatic', 'mad-lions', 'team-vitality', 'sk-gaming',
+            'cloud9', 'team-liquid', 'flyquest', '100-thieves', 'nrg',
+            'loud', 'pain-gaming', 'red-canids', 'furia',
         ],
         dota2: [
-            'Team Spirit', 'Team Liquid', 'Gaimin Gladiators', 'Tundra Esports',
-            'BetBoom Team', 'Xtreme Gaming', 'Team Falcons', 'Heroic', 'Nigma Galaxy',
-            '1win', 'OG', 'Natus Vincere', 'Virtus.pro', 'Cloud9', 'beastcoast',
+            'team-spirit', 'team-liquid', 'gaimin-gladiators', 'tundra-esports',
+            'betboom-team', 'xtreme-gaming', 'team-falcons', 'heroic', 'nigma-galaxy',
+            '1win', 'og', 'natus-vincere', 'virtus-pro', 'cloud9', 'beastcoast',
         ],
         r6siege: [
-            'G2 Esports', 'Team Liquid', 'FaZe Clan', 'w7m esports', 'Natus Vincere',
-            'Heroic', 'Spacestation Gaming', 'DarkZero Esports', 'MIBR', 'FURIA',
-            'Team Secret', 'Team BDS', 'Wolves Esports',
+            'g2-esports', 'team-liquid', 'faze-clan', 'w7m-esports', 'natus-vincere',
+            'heroic', 'spacestation-gaming', 'darkzero-esports', 'mibr', 'furia',
+            'team-secret', 'team-bds', 'wolves-esports',
         ],
     };
 
     private async syncRostersFromTeams(game: string): Promise<number> {
         let synced = 0;
 
-        const tier1Names = PlayersService.TIER1_TEAMS[game] || [];
-        for (const teamName of tier1Names) {
+        const tier1Slugs = PlayersService.TIER1_TEAM_SLUGS[game] || [];
+        for (const teamSlug of tier1Slugs) {
             try {
-                const encoded = encodeURIComponent(teamName);
                 const results = await this.pandascoreGet(
-                    `/${game}/teams?search[name]=${encoded}&page[size]=5`
+                    `/${game}/teams?filter[slug]=${encodeURIComponent(teamSlug)}&page[size]=1`
                 );
                 if (!Array.isArray(results) || results.length === 0) continue;
 
-                const team = results.find((t: any) =>
-                    t.name === teamName || t.name.toLowerCase() === teamName.toLowerCase()
-                );
-                if (!team || !Array.isArray(team.players)) continue;
+                const team = results[0];
+                if (!Array.isArray(team.players)) continue;
 
                 for (const p of team.players) {
                     try {
@@ -416,13 +414,15 @@ export class PlayersService {
             regionCountries ? rows.filter((p: any) => regionCountries.includes(p.region || p.nationality)) : rows;
 
         const tier1Set = new Set<string>();
-        const gameTeams = PlayersService.TIER1_TEAMS[filters.game || ''] || [];
-        for (const t of gameTeams) tier1Set.add(t.toLowerCase());
+        const gameSlugs = PlayersService.TIER1_TEAM_SLUGS[filters.game || ''] || [];
+        for (const s of gameSlugs) tier1Set.add(s);
         if (!filters.game) {
-            for (const teams of Object.values(PlayersService.TIER1_TEAMS)) {
-                for (const t of teams) tier1Set.add(t.toLowerCase());
+            for (const slugs of Object.values(PlayersService.TIER1_TEAM_SLUGS)) {
+                for (const s of slugs) tier1Set.add(s);
             }
         }
+
+        const slugify = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
         const defaultSort = (rows: any[]) => {
             if (sortBy) {
@@ -434,8 +434,8 @@ export class PlayersService {
                 });
             }
             return rows.sort((a: any, b: any) => {
-                const aT1 = tier1Set.has((a.currentTeamName || '').toLowerCase()) ? 0 : 1;
-                const bT1 = tier1Set.has((b.currentTeamName || '').toLowerCase()) ? 0 : 1;
+                const aT1 = tier1Set.has(slugify(a.currentTeamName || '')) ? 0 : 1;
+                const bT1 = tier1Set.has(slugify(b.currentTeamName || '')) ? 0 : 1;
                 if (aT1 !== bT1) return aT1 - bT1;
                 const aTeam = a.currentTeamName ? 0 : 1;
                 const bTeam = b.currentTeamName ? 0 : 1;
