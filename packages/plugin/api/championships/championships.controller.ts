@@ -339,7 +339,8 @@ export class ChampionshipsController {
     @Query('limit') limit?: string,
   ) {
     if (!q || q.trim().length < 2) return { players: [], teams: [], posts: [] };
-    return this.playersService.globalSearch(q.trim(), Math.min(parseInt(limit || '10'), 30));
+    const safeLimit = Math.min(Math.max(parseInt(limit || '10', 10) || 10, 1), 30);
+      return this.playersService.globalSearch(q.trim(), safeLimit);
   }
 
   // ─── Players ────────────────────────────────────────────────
