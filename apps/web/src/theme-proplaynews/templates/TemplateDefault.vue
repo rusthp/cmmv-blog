@@ -144,7 +144,7 @@
         </template>
 
         <!-- Main content -->
-        <main class="flex-grow max-w-[1200px] mx-auto md:px-4 md:py-6 w-full">
+        <main class="flex-grow mx-auto md:py-6 w-full">
             <div class="flex flex-col lg:flex-row gap-6">
                 <router-view />
             </div>

@@ -1,6 +1,6 @@
 {
     "name": "@repo/typescript-config",
-    "version": "0.0.523",
+    "version": "0.0.524",
     "private": true,
     "license": "MIT",
     "publishConfig": {
