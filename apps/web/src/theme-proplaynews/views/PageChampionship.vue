@@ -64,7 +64,7 @@
         <!-- Stat Indicators -->
         <div class="stats-row">
             <div v-if="tournament.prizePool" class="stat-card">
-                <span class="stat-label">Premiacao</span>
+                <span class="stat-label">Premiação</span>
                 <span class="stat-value" :class="isPrizeSlot(tournament.prizePool) ? 'prize-slot' : 'prize-money'">
                     {{ formatPrizePool(tournament.prizePool) }}
                 </span>
@@ -78,14 +78,14 @@
                 <span class="stat-value">{{ getMatchCountDisplay() }}</span>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Periodo</span>
+                <span class="stat-label">Período</span>
                 <span class="stat-value stat-date">{{ formatDateRange(tournament.startDate, tournament.endDate) }}</span>
             </div>
         </div>
 
         <!-- Tabs -->
         <div class="tabs-bar">
-            <button class="tab-btn" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">Visao Geral</button>
+            <button class="tab-btn" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">Visão Geral</button>
             <button class="tab-btn" :class="{ active: activeTab === 'matches' }" @click="activeTab = 'matches'">Partidas</button>
             <button class="tab-btn" :class="{ active: activeTab === 'teams' }" @click="activeTab = 'teams'">Equipes</button>
         </div>
@@ -97,7 +97,7 @@
 
                 <!-- Champion banner for finished tournaments -->
                 <div v-if="tournament.status === 'finished' && champion" class="champion-card">
-                    <div class="champion-label">Campeao</div>
+                    <div class="champion-label">Campeão</div>
                     <div class="champion-info">
                         <div class="champion-logo">
                             <img v-if="champion.logo" :src="champion.logo" @error="imgError" />
@@ -274,7 +274,7 @@
                     </div>
 
                     <div v-if="upcomingMatchesNonLive.length > 0" class="cal-group">
-                        <div class="cal-group-label">PROXIMAS PARTIDAS</div>
+                        <div class="cal-group-label">PRÓXIMAS PARTIDAS</div>
                         <div v-for="(dayGroup, day) in groupByDay(upcomingMatchesNonLive.slice(0, 10))" :key="day" class="cal-day">
                             <div class="cal-day-header">{{ day }}</div>
                             <div v-for="m in dayGroup" :key="m.id" class="cal-match">
@@ -365,7 +365,7 @@
                         <span class="sidebar-val">{{ tournament.online ? 'Online' : 'LAN' }}</span>
                     </div>
                     <div v-if="tournament.prizePool" class="sidebar-row">
-                        <span class="sidebar-label">Premiacao</span>
+                        <span class="sidebar-label">Premiação</span>
                         <span class="sidebar-val sidebar-prize">{{ formatPrizePool(tournament.prizePool) }}</span>
                     </div>
 
@@ -373,7 +373,7 @@
                     <div class="sidebar-title">Datas</div>
                     <div class="sidebar-dates">
                         <div>
-                            <span class="sidebar-label">Inicio</span>
+                            <span class="sidebar-label">Início</span>
                             <span class="sidebar-val sidebar-date-val">{{ formatDateLong(tournament.startDate) }}</span>
                         </div>
                         <div>
@@ -390,7 +390,7 @@
                             <span class="sidebar-val">{{ tournament.location }}</span>
                         </div>
                         <div v-if="tournament.region" class="sidebar-row">
-                            <span class="sidebar-label">Regiao</span>
+                            <span class="sidebar-label">Região</span>
                             <span class="sidebar-val">{{ getRegionLabel(tournament.region) }}</span>
                         </div>
                     </template>
@@ -672,7 +672,7 @@ function getFullTitle(t: any): string {
 }
 
 function getStatusLabel(status: string): string {
-    const map: Record<string, string> = { ongoing: 'Ao vivo', upcoming: 'Proximo', finished: 'Encerrado' };
+    const map: Record<string, string> = { ongoing: 'Ao vivo', upcoming: 'Próximo', finished: 'Encerrado' };
     return map[status] || status;
 }
 

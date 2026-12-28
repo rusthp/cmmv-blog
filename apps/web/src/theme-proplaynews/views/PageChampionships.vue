@@ -272,17 +272,17 @@ const games = [
 const statusTabs = [
   { label: 'Todos', value: 'all' },
   { label: 'Ao vivo', value: 'ongoing' },
-  { label: 'Proximos', value: 'upcoming' },
+  { label: 'Próximos', value: 'upcoming' },
   { label: 'Encerrados', value: 'finished' },
 ];
 
 const regions = [
-  { label: 'Regiao: Todas', value: 'all' },
+  { label: 'Região: Todas', value: 'all' },
   { label: 'Brasil', value: 'BR' },
-  { label: 'America do Sul', value: 'SA' },
+  { label: 'América do Sul', value: 'SA' },
   { label: 'Europa', value: 'EU' },
-  { label: 'America do Norte', value: 'NA' },
-  { label: 'Asia-Pacifico', value: 'APAC' },
+  { label: 'América do Norte', value: 'NA' },
+  { label: 'Ásia-Pacífico', value: 'APAC' },
 ];
 
 const tiers = [
@@ -489,7 +489,7 @@ function getGameLabel(gameSlug: string): string {
 
 function statusLabel(status: string): string {
   const map: Record<string, string> = {
-    ongoing: 'Ao vivo', upcoming: 'Proximo', finished: 'Encerrado', cancelled: 'Cancelado',
+    ongoing: 'Ao vivo', upcoming: 'Próximo', finished: 'Encerrado', cancelled: 'Cancelado',
   };
   return map[status] || status;
 }
@@ -1268,7 +1268,7 @@ onMounted(() => {
 }
 
 /* ─── RESPONSIVE ─── */
-@media (max-width: 1199px) {
+@media (max-width: 899px) {
   .cards-grid,
   .cards-grid-loading,
   .featured-grid {
