@@ -377,7 +377,7 @@
                     </div>
                   </div>
                   <div class="tour-dates">{{ formatTournamentDates(t.beginAt, t.endAt) }}</div>
-                  <div class="tour-prize" v-if="t.prizepool">{{ t.prizepool }}</div>
+                  <div class="tour-prize" v-if="t.prizepool">{{ formatPrizePool(t.prizepool) }}</div>
                 </div>
               </div>
             </div>
@@ -893,6 +893,27 @@ function formatTournamentDates(begin: string, end: string): string {
   if (!e) return bStr;
   const eStr = e.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
   return `${bStr} - ${eStr}`;
+}
+
+function formatPrizePool(raw: string): string {
+  if (!raw) return '';
+  const lower = raw.toLowerCase();
+  if (lower.includes('vaga') || lower.includes('slot')) return raw;
+  const CURRENCY_MAP: Record<string, string> = {
+    'united states dollar': 'USD', 'us dollar': 'USD', 'usd': 'USD',
+    'euro': 'EUR', 'eur': 'EUR', 'real': 'BRL', 'brl': 'BRL', 'reais': 'BRL',
+    'british pound': 'GBP', 'gbp': 'GBP', 'korean won': 'KRW', 'chinese yuan': 'CNY',
+  };
+  const SYMBOLS: Record<string, string> = { USD: '$', EUR: '€', BRL: 'R$', GBP: '£', KRW: '₩', CNY: '¥' };
+  let currency = 'USD';
+  let cleaned = raw;
+  for (const [name, code] of Object.entries(CURRENCY_MAP)) {
+    if (lower.includes(name)) { currency = code; cleaned = raw.replace(new RegExp(name, 'gi'), '').trim(); break; }
+  }
+  const num = parseFloat(cleaned.replace(/[^0-9.]/g, ''));
+  if (isNaN(num)) return raw;
+  const sym = SYMBOLS[currency] || currency + ' ';
+  return num >= 1_000_000 ? `${sym}${(num / 1_000_000).toFixed(1)}M` : num >= 1_000 ? `${sym}${(num / 1_000).toFixed(0)}K` : `${sym}${num}`;
 }
 
 function sharePlayer() {

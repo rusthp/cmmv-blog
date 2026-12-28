@@ -104,7 +104,7 @@
                 <div class="tournament-league" v-if="match.tournament.leagueName">{{ match.tournament.leagueName }}</div>
                 <div class="tournament-details">
                   <span v-if="match.tournament.tier" class="tier-badge">Tier {{ match.tournament.tier.toUpperCase() }}</span>
-                  <span v-if="match.tournament.prizePool" class="prize-tag">{{ match.tournament.prizePool }}</span>
+                  <span v-if="match.tournament.prizePool" class="prize-tag">{{ formatPrizePool(match.tournament.prizePool) }}</span>
                 </div>
               </div>
             </div>
@@ -212,6 +212,25 @@ async function load() {
   } finally {
     loading.value = false;
   }
+}
+
+function formatPrizePool(raw: string): string {
+  if (!raw) return '';
+  const lower = raw.toLowerCase();
+  if (lower.includes('vaga') || lower.includes('slot')) return raw;
+  const MAP: Record<string, [string, string]> = {
+    'united states dollar': ['USD', '$'], 'us dollar': ['USD', '$'], 'usd': ['USD', '$'],
+    'euro': ['EUR', '€'], 'eur': ['EUR', '€'], 'real': ['BRL', 'R$'], 'brl': ['BRL', 'R$'],
+    'reais': ['BRL', 'R$'], 'british pound': ['GBP', '£'], 'korean won': ['KRW', '₩'], 'chinese yuan': ['CNY', '¥'],
+  };
+  let sym = '$';
+  let cleaned = raw;
+  for (const [name, [, s]] of Object.entries(MAP)) {
+    if (lower.includes(name)) { sym = s; cleaned = raw.replace(new RegExp(name, 'gi'), '').trim(); break; }
+  }
+  const num = parseFloat(cleaned.replace(/[^0-9.]/g, ''));
+  if (isNaN(num)) return raw;
+  return num >= 1_000_000 ? `${sym}${(num / 1_000_000).toFixed(1)}M` : num >= 1_000 ? `${sym}${(num / 1_000).toFixed(0)}K` : `${sym}${num}`;
 }
 
 function imgError(e: Event) {
