@@ -312,6 +312,18 @@ export class ChampionshipsController {
     return { success: true, ...stats };
   }
 
+  @Get('backfill-finished-matches')
+  async backfillFinishedMatches(
+    @Query('key') key: string,
+    @Query('batch') batch?: string,
+    @Query('tier') tier?: string,
+  ) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const batchSize = Math.min(parseInt(batch || '20') || 20, 50);
+    const stats = await this.service.backfillFinishedMatches(batchSize, tier || undefined);
+    return { success: true, ...stats };
+  }
+
   // ─── Sync ─────────────────────────────────────────────────────
 
   @Post('sync')

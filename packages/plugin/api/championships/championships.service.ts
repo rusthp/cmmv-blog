@@ -1211,6 +1211,79 @@ export class ChampionshipsService {
     }
   }
 
+  // ─── Backfill finished tournaments ─────────────────────────────
+
+  async backfillFinishedMatches(batchSize = 20, tier?: string): Promise<{ synced: number; matches: number; errors: string[] }> {
+    if (!this.apiToken) return { synced: 0, matches: 0, errors: ['no PandaScore token'] };
+
+    const { EsportsTournamentEntity, EsportsMatchEntity } = this.getEntities();
+    if (!EsportsTournamentEntity || !EsportsMatchEntity)
+      return { synced: 0, matches: 0, errors: ['entities not found'] };
+
+    const TIER_ORDER = ['s', 'a', 'b', 'c', 'd', ''];
+    const tiers = tier ? [tier] : TIER_ORDER;
+
+    const candidates: any[] = [];
+    for (const t of tiers) {
+      if (candidates.length >= batchSize) break;
+      const query: any = {
+        status: 'finished',
+        dataSource: 'pandascore',
+        limit: String(batchSize - candidates.length),
+      };
+      if (t) query.tier = t;
+
+      const result = await Repository.findAll(EsportsTournamentEntity, query);
+      const rows: any[] = result?.data || [];
+
+      for (const row of rows) {
+        if (candidates.length >= batchSize) break;
+        const matchCheck = await Repository.findAll(EsportsMatchEntity, {
+          tournamentSlug: row.slug,
+          limit: '1',
+        });
+        const hasMatches = (matchCheck?.data || []).length > 0;
+        if (!hasMatches) candidates.push(row);
+      }
+    }
+
+    ChampionshipsService.log(
+      `[championships] Backfill: found ${candidates.length} finished tournaments without matches`
+    );
+
+    let synced = 0;
+    let totalMatches = 0;
+    const errors: string[] = [];
+
+    for (const t of candidates) {
+      try {
+        const count = await this.syncMatchesForEntry(t);
+        if (count > 0) {
+          synced++;
+          totalMatches += count;
+          ChampionshipsService.log(
+            `[championships] Backfill: synced ${count} matches for "${t.name}" (${t.tier || '?'})`
+          );
+        }
+        await new Promise(r => setTimeout(r, 1500));
+      } catch (e: any) {
+        errors.push(`${t.name}: ${e.message}`);
+      }
+    }
+
+    ChampionshipsService.log(
+      `[championships] Backfill done: ${synced} tournaments, ${totalMatches} matches, ${errors.length} errors`
+    );
+
+    return { synced, matches: totalMatches, errors };
+  }
+
+  @Cron('20 */1 * * *')
+  async cronBackfillFinished() {
+    if (!this.apiToken) return;
+    await this.backfillFinishedMatches(15);
+  }
+
   // ─── Utilities ────────────────────────────────────────────────
 
   private async pandascoreGet(path: string, retries = 2): Promise<any> {
