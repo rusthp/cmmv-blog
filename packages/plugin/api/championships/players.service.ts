@@ -4,6 +4,14 @@ import { Repository } from '@cmmv/repository';
 const PANDASCORE_BASE = 'https://api.pandascore.co';
 const SUPPORTED_GAMES = ['csgo', 'dota2', 'valorant', 'r6siege', 'lol'];
 
+interface LiquipediaPlayerData {
+    roles: string[];
+    socials: Record<string, string>;
+    nationality: string;
+    birthday: string;
+    realName: string;
+}
+
 const GAME_ROLE_MAP: Record<string, string[]> = {
     csgo: ['awper', 'rifler', 'entry', 'igl', 'support', 'lurker', 'coach'],
     valorant: ['duelist', 'controller', 'sentinel', 'initiator', 'flex', 'igl'],
@@ -569,17 +577,44 @@ export class PlayersService {
         return results?.data || [];
     }
 
-    async getTeamNames(game?: string): Promise<string[]> {
-        const entity = this.getEntity('EsportsPlayersEntity');
-        if (!entity) return [];
-        const where: any = { active: true };
-        if (game && game !== 'all') where.game = game;
-        const results = await Repository.findAll(entity, { ...where, limit: '99999', offset: '0' });
-        const teams = new Set<string>();
-        for (const p of (results?.data || [])) {
-            if (p.currentTeamName) teams.add(p.currentTeamName);
+    async getTeamNames(game?: string): Promise<Array<{ name: string; count: number; tier1: boolean }>> {
+        const ds = Repository.getInstance().dataSource;
+        const params: any[] = [];
+        let gameFilter = '';
+        if (game && game !== 'all') {
+            gameFilter = ' AND game = ?';
+            params.push(game);
         }
-        return [...teams].sort();
+        const rows: Array<{ name: string; count: number }> = await ds.query(
+            `SELECT currentTeamName as name, COUNT(*) as count FROM blog_esports_players
+             WHERE active = 1 AND currentTeamName IS NOT NULL AND currentTeamName != ''${gameFilter}
+             GROUP BY currentTeamName ORDER BY count DESC`,
+            params,
+        );
+        if (!rows) return [];
+
+        const slugify = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const tier1Set = new Set<string>();
+        const gameSlugs = PlayersService.TIER1_TEAM_SLUGS[game || ''] || [];
+        for (const s of gameSlugs) tier1Set.add(s);
+        if (!game || game === 'all') {
+            for (const slugs of Object.values(PlayersService.TIER1_TEAM_SLUGS)) {
+                for (const s of slugs) tier1Set.add(s);
+            }
+        }
+
+        const result = rows.map(r => ({
+            name: r.name,
+            count: r.count,
+            tier1: tier1Set.has(slugify(r.name)),
+        }));
+
+        result.sort((a, b) => {
+            if (a.tier1 !== b.tier1) return a.tier1 ? -1 : 1;
+            return b.count - a.count;
+        });
+
+        return result;
     }
 
     async getFreeAgents(game?: string, limit = 50, role?: string, nationality?: string): Promise<any[]> {
@@ -943,7 +978,11 @@ export class PlayersService {
         }
     }
 
-    // ─── Liquipedia Role Enrichment ─────────────────────────────
+    // ─── Liquipedia Full Enrichment (roles + socials + bio) ─────
+
+    private static readonly SOCIAL_FIELDS = [
+        'twitter', 'twitch', 'instagram', 'youtube', 'steam', 'facebook',
+    ] as const;
 
     private static readonly ROLE_NORMALIZE: Record<string, string> = {
         'rifler': 'rifler',
@@ -994,7 +1033,9 @@ export class PlayersService {
 
             const raw: any[] = result?.data || (Array.isArray(result) ? result : []);
             for (const p of raw) {
-                if (!p.role && p.roleSource !== 'liquipedia_checked') {
+                const needsRole = !p.role && p.roleSource !== 'liquipedia_checked';
+                const needsSocials = !p.socialJson || p.socialJson === '{}';
+                if (needsRole || needsSocials) {
                     players.push(p);
                     if (players.length >= limit) break;
                 }
@@ -1019,26 +1060,17 @@ export class PlayersService {
 
                 if (i > 0) await new Promise(r => setTimeout(r, 10000));
 
-                const roles = await this.fetchLiquipediaRoles(wiki, pageName);
-                if (roles === 'rate_limited') {
-                    PlayersService.logger.log(`[player-roles] Rate limited at ${i}/${players.length}, waiting 60s and retrying once`);
+                const pageData = await this.fetchLiquipediaFullData(wiki, pageName);
+                if (pageData === 'rate_limited') {
+                    PlayersService.logger.log(`[player-enrich] Rate limited at ${i}/${players.length}, waiting 60s and retrying once`);
                     await new Promise(r => setTimeout(r, 60000));
-                    const retry = await this.fetchLiquipediaRoles(wiki, pageName);
+                    const retry = await this.fetchLiquipediaFullData(wiki, pageName);
                     if (retry === 'rate_limited') {
-                        PlayersService.logger.log(`[player-roles] Still rate limited, stopping batch`);
+                        PlayersService.logger.log(`[player-enrich] Still rate limited, stopping batch`);
                         break;
                     }
-                    // Use retry result
-                    if (Array.isArray(retry) && retry.length > 0) {
-                        const primary = retry[0];
-                        const secondary = retry.length > 1 ? retry[1] : '';
-                        await Repository.update(entity, { id: player.id }, {
-                            role: primary,
-                            secondaryRole: secondary,
-                            roleSource: 'liquipedia',
-                            updatedAt: new Date().toISOString(),
-                        });
-                        PlayersService.logger.log(`[player-roles] ${player.nickname}: ${primary}${secondary ? ` / ${secondary}` : ''} (after retry)`);
+                    if (retry) {
+                        await this.applyLiquipediaData(entity, player, retry);
                         enriched++;
                     } else {
                         await Repository.update(entity, { id: player.id }, {
@@ -1050,7 +1082,7 @@ export class PlayersService {
                     continue;
                 }
 
-                if (roles.length === 0) {
+                if (!pageData) {
                     await Repository.update(entity, { id: player.id }, {
                         roleSource: 'liquipedia_checked',
                         updatedAt: new Date().toISOString(),
@@ -1059,17 +1091,7 @@ export class PlayersService {
                     continue;
                 }
 
-                const primary = roles[0];
-                const secondary = roles.length > 1 ? roles[1] : '';
-
-                await Repository.update(entity, { id: player.id }, {
-                    role: primary,
-                    secondaryRole: secondary,
-                    roleSource: 'liquipedia',
-                    updatedAt: new Date().toISOString(),
-                });
-
-                PlayersService.logger.log(`[player-roles] ${player.nickname}: ${primary}${secondary ? ` / ${secondary}` : ''}`);
+                await this.applyLiquipediaData(entity, player, pageData);
                 enriched++;
             } catch (e: any) {
                 errors.push(`${player.nickname}: ${e.message}`);
@@ -1079,13 +1101,67 @@ export class PlayersService {
         return { enriched, skipped, errors };
     }
 
-    private async fetchLiquipediaRoles(wiki: string, playerName: string): Promise<string[] | 'rate_limited'> {
+    private async applyLiquipediaData(
+        entity: any,
+        player: any,
+        data: LiquipediaPlayerData,
+    ): Promise<void> {
+        const update: Record<string, any> = { updatedAt: new Date().toISOString() };
+        const parts: string[] = [];
+
+        if (data.roles.length > 0) {
+            update.role = data.roles[0];
+            update.secondaryRole = data.roles.length > 1 ? data.roles[1] : '';
+            update.roleSource = 'liquipedia';
+            parts.push(`role=${data.roles.join('/')}`);
+        } else if (!player.role) {
+            update.roleSource = 'liquipedia_checked';
+        }
+
+        if (Object.keys(data.socials).length > 0) {
+            let existing: Record<string, string> = {};
+            if (player.socialJson) {
+                try { existing = JSON.parse(player.socialJson); } catch {}
+            }
+            const merged = { ...existing, ...data.socials };
+            update.socialJson = JSON.stringify(merged);
+            parts.push(`socials=${Object.keys(data.socials).join(',')}`);
+        }
+
+        if (data.nationality && !player.nationality) {
+            update.nationality = data.nationality;
+            parts.push(`nat=${data.nationality}`);
+        }
+
+        if (data.birthday && !player.birthday) {
+            update.birthday = data.birthday;
+            parts.push(`bday=${data.birthday}`);
+        }
+
+        if (data.realName && !player.firstName) {
+            const nameParts = data.realName.split(/\s+/);
+            if (nameParts.length >= 2) {
+                update.firstName = nameParts[0];
+                update.lastName = nameParts.slice(1).join(' ');
+            } else {
+                update.firstName = data.realName;
+            }
+            parts.push(`name=${data.realName}`);
+        }
+
+        await Repository.update(entity, { id: player.id }, update);
+        PlayersService.logger.log(`[player-enrich] ${player.nickname}: ${parts.join(', ') || 'checked'}`);
+    }
+
+    private async fetchLiquipediaFullData(
+        wiki: string,
+        playerName: string,
+    ): Promise<LiquipediaPlayerData | null | 'rate_limited'> {
         const capitalized = playerName.charAt(0).toUpperCase() + playerName.slice(1);
         const candidates = [capitalized];
         if (playerName !== capitalized) candidates.push(playerName);
 
         for (const pageName of candidates) {
-            // Try wikitext API first
             const apiUrl = `https://liquipedia.net/${wiki}/api.php?action=parse&page=${encodeURIComponent(pageName)}&prop=wikitext&format=json`;
             try {
                 const res = await fetch(apiUrl, {
@@ -1097,36 +1173,19 @@ export class PlayersService {
                     signal: AbortSignal.timeout(10000),
                 });
 
-                if (res.status === 429) {
-                    // Fallback: try HTML scraping
-                    const htmlRoles = await this.fetchRolesFromHtml(wiki, pageName);
-                    if (htmlRoles === 'rate_limited') return 'rate_limited';
-                    if (htmlRoles.length > 0) return htmlRoles;
-                    continue;
-                }
+                if (res.status === 429) return 'rate_limited';
                 if (!res.ok) continue;
 
                 const text = await res.text();
                 let data: any;
-                try {
-                    data = JSON.parse(text);
-                } catch {
-                    const htmlRoles = await this.fetchRolesFromHtml(wiki, pageName);
-                    if (htmlRoles === 'rate_limited') return 'rate_limited';
-                    if (htmlRoles.length > 0) return htmlRoles;
-                    continue;
-                }
-
+                try { data = JSON.parse(text); } catch { return 'rate_limited'; }
                 if (data.error) continue;
 
                 const wikitext: string = data.parse?.wikitext?.['*'] || '';
-                const roles = this.parseRolesFromWikitext(wikitext);
-                if (roles.length > 0) return roles;
+                const parsed = this.parseFullWikitext(wikitext);
+                if (parsed.roles.length > 0 || Object.keys(parsed.socials).length > 0) return parsed;
             } catch {
-                // Network error, try HTML fallback
-                const htmlRoles = await this.fetchRolesFromHtml(wiki, pageName);
-                if (htmlRoles === 'rate_limited') return 'rate_limited';
-                if (htmlRoles.length > 0) return htmlRoles;
+                continue;
             }
 
             if (candidates.indexOf(pageName) < candidates.length - 1) {
@@ -1134,48 +1193,94 @@ export class PlayersService {
             }
         }
 
-        return [];
+        return null;
     }
 
-    private async fetchRolesFromHtml(wiki: string, pageName: string): Promise<string[] | 'rate_limited'> {
-        await new Promise(r => setTimeout(r, 3000));
-        const url = `https://liquipedia.net/${wiki}/${encodeURIComponent(pageName)}`;
-        try {
-            const res = await fetch(url, {
-                headers: {
-                    'User-Agent': 'ProPlayNews/1.0 (https://proplaynews.com.br; admin@proplaynews.com.br)',
-                    'Accept': 'text/html',
-                },
-                signal: AbortSignal.timeout(15000),
-            });
-            if (res.status === 429) return 'rate_limited';
-            if (!res.ok) return [];
-            const html = await res.text();
-            if (html.includes('Rate Limited')) return 'rate_limited';
-            return this.parseRolesFromHtml(html);
-        } catch {
-            return [];
-        }
-    }
+    private parseFullWikitext(wikitext: string): LiquipediaPlayerData {
+        const result: LiquipediaPlayerData = {
+            roles: [],
+            socials: {},
+            nationality: '',
+            birthday: '',
+            realName: '',
+        };
 
-    private parseRolesFromHtml(html: string): string[] {
-        const roles: string[] = [];
-        // Liquipedia HTML pattern: Category links like /Category:Riflers, /Category:AWPers, /Category:In-game_leaders
-        const categoryRegex = /Category:([A-Za-z_-]+?)s?"[^>]*>([^<]+)</g;
-        let m: RegExpExecArray | null;
-        const roleCategories = new Set(['Rifler', 'AWPer', 'In-game_leader', 'In-game leader', 'Entry_fragger',
-            'Lurker', 'Support', 'Coach', 'Analyst', 'Duelist', 'Controller', 'Sentinel', 'Initiator',
-            'Carry', 'Offlaner', 'Jungler', 'Top', 'Mid', 'ADC', 'Bot']);
+        result.roles = this.parseRolesFromWikitext(wikitext);
 
-        while ((m = categoryRegex.exec(html)) !== null) {
-            const catName = m[1].replace(/_/g, ' ');
-            const linkText = m[2].trim();
-            if (roleCategories.has(catName) || roleCategories.has(linkText)) {
-                const normalized = PlayersService.ROLE_NORMALIZE[linkText.toLowerCase()] || linkText.toLowerCase();
-                if (normalized && !roles.includes(normalized)) roles.push(normalized);
+        for (const field of PlayersService.SOCIAL_FIELDS) {
+            const match = wikitext.match(new RegExp(`\\|\\s*${field}\\s*=\\s*([^\\n|}{]+)`, 'i'));
+            if (match) {
+                const val = match[1].trim();
+                if (!val) continue;
+                result.socials[field] = this.buildSocialUrl(field, val);
             }
         }
-        return roles;
+
+        const countryMatch = wikitext.match(/\|\s*(?:country|nationality)\s*=\s*([^\n|}{]+)/i);
+        if (countryMatch) {
+            const raw = countryMatch[1].trim().toUpperCase();
+            if (/^[A-Z]{2}$/.test(raw)) result.nationality = raw;
+            else result.nationality = this.countryNameToCode(raw) || '';
+        }
+
+        const bdayMatch = wikitext.match(/\|\s*birth_date\s*=\s*\{\{[^}]*\|(\d{4})\|(\d{1,2})\|(\d{1,2})\}\}/i);
+        if (bdayMatch) {
+            const y = bdayMatch[1];
+            const m = bdayMatch[2].padStart(2, '0');
+            const d = bdayMatch[3].padStart(2, '0');
+            result.birthday = `${y}-${m}-${d}`;
+        }
+
+        const nameMatch = wikitext.match(/\|\s*(?:romanized_?name|name)\s*=\s*([^\n|}{]+)/i);
+        if (nameMatch) {
+            const name = nameMatch[1].trim();
+            if (name && name.length > 1 && !name.includes('{{')) result.realName = name;
+        }
+
+        return result;
+    }
+
+    private buildSocialUrl(field: string, value: string): string {
+        if (value.startsWith('http://') || value.startsWith('https://')) return value;
+        switch (field) {
+            case 'twitter': return `https://x.com/${value}`;
+            case 'twitch': return `https://twitch.tv/${value}`;
+            case 'instagram': return `https://instagram.com/${value}`;
+            case 'youtube': return value.startsWith('UC') || value.startsWith('channel/')
+                ? `https://youtube.com/channel/${value.replace('channel/', '')}`
+                : `https://youtube.com/@${value}`;
+            case 'steam': return /^\d+$/.test(value)
+                ? `https://steamcommunity.com/profiles/${value}`
+                : `https://steamcommunity.com/id/${value}`;
+            case 'facebook': return `https://facebook.com/${value}`;
+            default: return value;
+        }
+    }
+
+    private static readonly COUNTRY_CODES: Record<string, string> = {
+        'BRAZIL': 'BR', 'UNITED STATES': 'US', 'RUSSIA': 'RU', 'UKRAINE': 'UA',
+        'DENMARK': 'DK', 'SWEDEN': 'SE', 'FRANCE': 'FR', 'GERMANY': 'DE',
+        'POLAND': 'PL', 'FINLAND': 'FI', 'NORWAY': 'NO', 'CANADA': 'CA',
+        'CHINA': 'CN', 'SOUTH KOREA': 'KR', 'KOREA': 'KR', 'JAPAN': 'JP',
+        'PHILIPPINES': 'PH', 'INDONESIA': 'ID', 'TURKEY': 'TR', 'ISRAEL': 'IL',
+        'ARGENTINA': 'AR', 'CHILE': 'CL', 'MEXICO': 'MX', 'PERU': 'PE',
+        'AUSTRALIA': 'AU', 'UNITED KINGDOM': 'GB', 'NETHERLANDS': 'NL',
+        'BELGIUM': 'BE', 'SPAIN': 'ES', 'PORTUGAL': 'PT', 'ITALY': 'IT',
+        'CZECH REPUBLIC': 'CZ', 'CZECHIA': 'CZ', 'SLOVAKIA': 'SK',
+        'AUSTRIA': 'AT', 'SWITZERLAND': 'CH', 'HUNGARY': 'HU', 'ROMANIA': 'RO',
+        'BULGARIA': 'BG', 'SERBIA': 'RS', 'CROATIA': 'HR', 'GREECE': 'GR',
+        'LATVIA': 'LV', 'LITHUANIA': 'LT', 'ESTONIA': 'EE', 'MONGOLIA': 'MN',
+        'KAZAKHSTAN': 'KZ', 'UZBEKISTAN': 'UZ', 'INDIA': 'IN', 'PAKISTAN': 'PK',
+        'SINGAPORE': 'SG', 'MALAYSIA': 'MY', 'THAILAND': 'TH', 'VIETNAM': 'VN',
+        'TAIWAN': 'TW', 'HONG KONG': 'HK', 'COLOMBIA': 'CO', 'URUGUAY': 'UY',
+        'BOLIVIA': 'BO', 'JORDAN': 'JO', 'LEBANON': 'LB', 'MOROCCO': 'MA',
+        'BOSNIA AND HERZEGOVINA': 'BA', 'MONTENEGRO': 'ME', 'NORTH MACEDONIA': 'MK',
+        'GEORGIA': 'GE', 'ARMENIA': 'AM', 'AZERBAIJAN': 'AZ', 'BELARUS': 'BY',
+        'MOLDOVA': 'MD', 'ICELAND': 'IS', 'IRELAND': 'IE', 'NEW ZEALAND': 'NZ',
+    };
+
+    private countryNameToCode(name: string): string {
+        return PlayersService.COUNTRY_CODES[name] || '';
     }
 
     private parseRolesFromWikitext(wikitext: string): string[] {

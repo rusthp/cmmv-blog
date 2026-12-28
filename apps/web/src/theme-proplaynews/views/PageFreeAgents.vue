@@ -157,9 +157,11 @@
                 <span class="fc-detail" v-if="p.currentTeamName"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Ex-{{ p.currentTeamName }}</span>
                 <span class="fc-detail" v-if="p.nationality">{{ countryName(p.nationality) }}</span>
               </div>
-              <div class="fc-socials" v-if="p.twitterUrl || p.twitchUrl">
+              <div class="fc-socials" v-if="p.twitterUrl || p.twitchUrl || p.steamUrl || p.instagramUrl">
                 <a v-if="p.twitterUrl" :href="p.twitterUrl" target="_blank" @click.stop class="social-link" title="Twitter/X">𝕏</a>
                 <a v-if="p.twitchUrl" :href="p.twitchUrl" target="_blank" @click.stop class="social-link twitch" title="Twitch">▶</a>
+                <a v-if="p.steamUrl" :href="p.steamUrl" target="_blank" @click.stop class="social-link steam" title="Steam">🎮</a>
+                <a v-if="p.instagramUrl" :href="p.instagramUrl" target="_blank" @click.stop class="social-link ig" title="Instagram">📷</a>
               </div>
             </a>
           </div>
@@ -181,6 +183,7 @@
                   <th class="col-team">Último Time</th>
                   <th class="col-nat">País</th>
                   <th class="col-status">Status</th>
+                  <th class="col-links">Links</th>
                 </tr>
               </thead>
               <tbody>
@@ -220,6 +223,13 @@
                   </td>
                   <td class="col-status">
                     <span class="status-badge sm" :class="'badge-' + p.status">{{ statusLabel(p.status) }}</span>
+                  </td>
+                  <td class="col-links">
+                    <div class="row-socials">
+                      <a v-if="p.twitterUrl" :href="p.twitterUrl" target="_blank" @click.stop class="row-soc" title="X">𝕏</a>
+                      <a v-if="p.twitchUrl" :href="p.twitchUrl" target="_blank" @click.stop class="row-soc twitch" title="Twitch">▶</a>
+                      <a v-if="p.steamUrl" :href="p.steamUrl" target="_blank" @click.stop class="row-soc steam" title="Steam">🎮</a>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -475,7 +485,7 @@ async function loadPlayers() {
       const json3 = await res3.json();
       const data3 = (json3.result || json3).data || [];
 
-      allPlayers.value = [...data1, ...data2, ...data3];
+      allPlayers.value = [...data1, ...data2, ...data3].map(hydrateSocials);
       totalFree.value = data1.length;
       totalBenched.value = data2.length;
       totalRetired.value = data3.length;
@@ -484,7 +494,7 @@ async function loadPlayers() {
       const url = isSSR ? `${apiBase}/esports/players?${params}` : `/api/esports/players?${params}`;
       const res = await fetch(url);
       const json = await res.json();
-      allPlayers.value = (json.result || json).data || [];
+      allPlayers.value = ((json.result || json).data || []).map(hydrateSocials);
       totalFree.value = activeStatus.value === 'free_agent' ? allPlayers.value.length : 0;
       totalBenched.value = activeStatus.value === 'benched' ? allPlayers.value.length : 0;
       totalRetired.value = activeStatus.value === 'retired' ? allPlayers.value.length : 0;
@@ -494,6 +504,20 @@ async function loadPlayers() {
   } finally {
     loading.value = false;
   }
+}
+
+function hydrateSocials(p: any): any {
+  if (p.socialJson) {
+    try {
+      const s = typeof p.socialJson === 'string' ? JSON.parse(p.socialJson) : p.socialJson;
+      p.twitterUrl = s.twitter || '';
+      p.twitchUrl = s.twitch || '';
+      p.steamUrl = s.steam || '';
+      p.instagramUrl = s.instagram || '';
+      p.youtubeUrl = s.youtube || '';
+    } catch {}
+  }
+  return p;
 }
 
 function goToPage(pg: number | string) {
@@ -704,6 +728,8 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); if (national
 }
 .social-link:hover { background: #293241; color: #F2F5F8; }
 .social-link.twitch:hover { color: #9146FF; }
+.social-link.steam:hover { color: #1b2838; background: #66C0F4; }
+.social-link.ig:hover { color: #E1306C; }
 
 /* Table */
 .list-section { margin-bottom: 1.5rem; }
@@ -715,6 +741,7 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); if (national
   font-weight: 700; text-transform: uppercase; color: #6b7a8d; letter-spacing: 0.03em;
 }
 .fa-table th.col-status { text-align: center; }
+.fa-table th.col-links { text-align: center; width: 90px; }
 
 .fa-row {
   border-bottom: 1px solid rgba(41,50,65,0.5); cursor: pointer; transition: background 0.15s;
@@ -744,6 +771,18 @@ onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); if (national
 .game-dota2 { color: #e53e3e; }
 
 .role-text { font-size: 0.8125rem; color: #A2ADBA; }
+
+.col-links { text-align: center; }
+.row-socials { display: flex; gap: 0.25rem; justify-content: center; }
+.row-soc {
+  display: flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 3px;
+  background: #0B0E13; color: #6b7a8d; font-size: 0.6875rem; font-weight: 700;
+  text-decoration: none; transition: all 0.15s;
+}
+.row-soc:hover { background: #293241; color: #F2F5F8; }
+.row-soc.twitch:hover { color: #9146FF; }
+.row-soc.steam:hover { color: #66C0F4; }
 .team-text { font-size: 0.8125rem; color: #A2ADBA; }
 .nat-text { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: #A2ADBA; }
 .muted { color: #3d4f63; }
