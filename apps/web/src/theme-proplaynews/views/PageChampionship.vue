@@ -287,9 +287,9 @@
                                         </div>
                                         {{ m.team1Name || 'TBA' }}
                                     </div>
-                                    <span class="cal-score">\u2014</span>
+                                    <span class="cal-score">—</span>
                                     <span class="cal-format" :class="`md${m.numberOfGames}`">MD{{ m.numberOfGames }}</span>
-                                    <span class="cal-score">\u2014</span>
+                                    <span class="cal-score">—</span>
                                     <div class="cal-team right">
                                         <div class="team-icon-sm">
                                             <img v-if="m.team2Logo" :src="m.team2Logo" @error="imgError" />
@@ -916,7 +916,11 @@ onMounted(() => {
 <style scoped>
 .championship-detail {
     width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 0 1rem 3rem;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    box-sizing: border-box;
 }
 
 /* ─── HERO HEADER ─── */
