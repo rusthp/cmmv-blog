@@ -18,7 +18,7 @@
 
     <!-- Not Found -->
     <div v-else-if="!tournament" class="not-found">
-        <h2>Campeonato nao encontrado</h2>
+        <h2>Campeonato não encontrado</h2>
         <a href="/campeonatos" class="back-link">Voltar aos campeonatos</a>
     </div>
 
@@ -444,7 +444,7 @@
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#293241" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
                 </div>
                 <h4>Nenhuma equipe registrada</h4>
-                <p>As equipes participantes ainda nao foram divulgadas.</p>
+                <p>As equipes participantes ainda não foram divulgadas.</p>
             </div>
             <div v-else class="teams-grid">
                 <a
@@ -680,20 +680,20 @@ function getNoMatchesTitle(): string {
     const status = tournament.value?.status;
     if (status === 'finished') return 'Campeonato encerrado';
     if (status === 'ongoing') return 'Aguardando partidas';
-    return 'Partidas nao divulgadas';
+    return 'Partidas não divulgadas';
 }
 
 function getNoMatchesMessage(): string {
     const status = tournament.value?.status;
-    if (status === 'finished') return 'Este campeonato foi encerrado. Os resultados detalhados ainda nao estao disponiveis.';
-    if (status === 'ongoing') return 'Ainda nao ha partidas disponiveis para este campeonato.';
-    return 'As partidas ainda nao foram divulgadas.';
+    if (status === 'finished') return 'Este campeonato foi encerrado. Os resultados detalhados ainda não estão disponíveis.';
+    if (status === 'ongoing') return 'Ainda não há partidas disponíveis para este campeonato.';
+    return 'As partidas ainda não foram divulgadas.';
 }
 
 function getEmptyPhaseMessage(): string {
     const status = tournament.value?.status;
-    if (status === 'finished') return 'Resultados nao disponiveis para esta fase.';
-    return 'Partidas desta fase ainda nao foram definidas.';
+    if (status === 'finished') return 'Resultados não disponíveis para esta fase.';
+    return 'Partidas desta fase ainda não foram definidas.';
 }
 
 function getMatchCountDisplay(): string {
