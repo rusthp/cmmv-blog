@@ -50,7 +50,7 @@
         <div v-if="upcomingTournaments.length > 0" class="section-block">
           <div class="section-header">
             <h2 class="section-title">
-              <span class="section-emoji">&#128293;</span> Próximos Campeonatos
+              <svg class="section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B9F34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Próximos Campeonatos
             </h2>
             <a href="#" class="section-link" @click.prevent="setStatus('upcoming')">Ver todos os campeonatos <span>&rarr;</span></a>
           </div>
@@ -96,7 +96,7 @@
         <div v-if="featuredTournaments.length > 0 && activeStatus === 'all' && !searchQuery" class="section-block">
           <div class="section-header">
             <h2 class="section-title">
-              <span class="section-emoji">&#11088;</span> Campeonatos em Destaque
+              <svg class="section-icon" width="18" height="18" viewBox="0 0 24 24" fill="#ECC94B" stroke="#ECC94B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Campeonatos em Destaque
             </h2>
             <a href="#" class="section-link" @click.prevent="">Ver mais <span>&rarr;</span></a>
           </div>
@@ -324,11 +324,11 @@ const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const gameIcons: Record<string, string> = {
   all: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-  csgo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
-  valorant: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12 12 2l10 10-10 10z"/></svg>',
-  lol: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6v12"/><path d="M6 12h12"/></svg>',
-  dota2: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>',
-  r6siege: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>',
+  csgo: '<img src="/assets/icons/games/cs2.svg" width="16" height="16" alt="CS2" style="display:inline-block;vertical-align:middle" />',
+  valorant: '<img src="/assets/icons/games/valorant.svg" width="16" height="16" alt="Valorant" style="display:inline-block;vertical-align:middle" />',
+  lol: '<img src="/assets/icons/games/lol.svg" width="16" height="16" alt="League of Legends" style="display:inline-block;vertical-align:middle" />',
+  dota2: '<img src="/assets/icons/games/dota2.svg" width="16" height="16" alt="Dota 2" style="display:inline-block;vertical-align:middle" />',
+  r6siege: '<img src="/assets/icons/games/r6siege.svg" width="16" height="16" alt="Rainbow Six" style="display:inline-block;vertical-align:middle" />',
 };
 
 const games = [
@@ -338,7 +338,6 @@ const games = [
   { label: 'LoL', value: 'lol', icon: gameIcons.lol },
   { label: 'R6', value: 'r6siege', icon: gameIcons.r6siege },
   { label: 'Dota 2', value: 'dota2', icon: gameIcons.dota2 },
-  { label: 'Rainbow 6', value: 'r6siege', icon: gameIcons.r6siege },
 ];
 
 const statusTabs = [
@@ -821,7 +820,7 @@ onMounted(() => {
   gap: 0.5rem;
 }
 
-.section-emoji { font-size: 1.125rem; }
+.section-icon { flex-shrink: 0; }
 
 .section-link {
   font-size: 0.8125rem;
