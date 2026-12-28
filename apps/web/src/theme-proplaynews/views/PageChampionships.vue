@@ -70,7 +70,7 @@
                   :alt="t.name"
                   @error="handleCardLogoError($event, t)"
                 />
-                <span v-else class="logo-initials">{{ getInitials(t.name) }}</span>
+                <img v-else :src="getGameIconSrc(t.game)" :alt="getGameLabel(t.game)" class="logo-game-icon" />
               </div>
               <div class="upcoming-info">
                 <h3 class="upcoming-name">{{ getCardTitle(t) }}</h3>
@@ -126,7 +126,7 @@
                   class="featured-fallback-logo"
                   @error="handleLogoFallbackError($event, featuredTournaments[0])"
                 />
-                <span v-else class="featured-fallback-initials">{{ getInitials(featuredTournaments[0].name) }}</span>
+                <img v-else :src="getGameIconSrc(featuredTournaments[0].game)" :alt="getGameLabel(featuredTournaments[0].game)" class="featured-fallback-game-icon" />
               </div>
               <div class="featured-overlay"></div>
               <span class="featured-badge">DESTAQUE</span>
@@ -190,7 +190,7 @@
                 />
                 <div v-if="!t.bannerUrl || t._bannerFailed" class="banner-fallback" :class="`game-bg-${t.game}`">
                   <img v-if="(t.leagueLogo || t.logoUrl) && !t._logoFallbackFailed" :src="t.leagueLogo || t.logoUrl" class="banner-fallback-logo" loading="lazy" @error="handleLogoFallbackError($event, t)" />
-                  <span v-else class="banner-fallback-initials">{{ getInitials(t.name) }}</span>
+                  <img v-else :src="getGameIconSrc(t.game)" :alt="getGameLabel(t.game)" class="banner-fallback-game-icon" />
                 </div>
                 <span class="card-badge-status" :class="`status-${t.status}`">{{ statusLabel(t.status) }}</span>
                 <span v-if="t.tier" class="card-badge-tier" :class="`tier-${t.tier.toLowerCase()}`">{{ t.tier.toUpperCase() }}</span>
@@ -200,7 +200,7 @@
                 <div class="card-info-top">
                   <div class="card-logo">
                     <img v-if="t.logoUrl && !t._cardLogoFailed" :src="t.logoUrl" :alt="t.name" @error="handleCardLogoError($event, t)" />
-                    <span v-else class="logo-initials-sm">{{ getInitials(t.name) }}</span>
+                    <img v-else :src="getGameIconSrc(t.game)" :alt="getGameLabel(t.game)" class="logo-game-icon-sm" />
                   </div>
                   <div class="card-title-area">
                     <h3 class="card-title">{{ getCardTitle(t) }}</h3>
@@ -579,6 +579,17 @@ function getGameWatermark(game: string): string {
   return icon.replace(/width="16"/g, 'width="80"').replace(/height="16"/g, 'height="80"');
 }
 
+function getGameIconSrc(game: string): string {
+  const map: Record<string, string> = {
+    csgo: '/assets/icons/games/cs2.svg',
+    valorant: '/assets/icons/games/valorant.svg',
+    lol: '/assets/icons/games/lol.svg',
+    dota2: '/assets/icons/games/dota2.svg',
+    r6siege: '/assets/icons/games/r6siege.svg',
+  };
+  return map[game] || '/assets/icons/games/cs2.svg';
+}
+
 function getGameLabel(gameSlug: string): string {
   const map: Record<string, string> = {
     csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
@@ -927,6 +938,14 @@ onMounted(() => {
   color: #A2ADBA;
 }
 
+.logo-game-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  opacity: 0.7;
+  filter: brightness(1.2);
+}
+
 .upcoming-info {
   flex: 1;
   min-width: 0;
@@ -1041,6 +1060,12 @@ onMounted(() => {
   font-size: 3rem;
   font-weight: 900;
   color: rgba(255,255,255,0.08);
+}
+.featured-fallback-game-icon {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  opacity: 0.15;
 }
 
 .featured-overlay {
@@ -1350,6 +1375,12 @@ onMounted(() => {
   font-weight: 900;
   color: rgba(255,255,255,0.08);
 }
+.banner-fallback-game-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  opacity: 0.12;
+}
 
 .game-bg-csgo { background: linear-gradient(135deg, #131923 0%, #1a2540 100%); }
 .game-bg-valorant { background: linear-gradient(135deg, #131923 0%, #2d1b4e 100%); }
@@ -1438,6 +1469,7 @@ onMounted(() => {
 .card-logo img { width: 100%; height: 100%; object-fit: contain; }
 
 .logo-initials-sm { font-size: 0.625rem; font-weight: 700; color: #A2ADBA; }
+.logo-game-icon-sm { width: 22px; height: 22px; object-fit: contain; opacity: 0.6; }
 
 .card-title-area { flex: 1; min-width: 0; }
 
