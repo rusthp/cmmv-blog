@@ -363,6 +363,7 @@ export class ChampionshipsController {
     @Query('role') role?: string,
     @Query('status') status?: string,
     @Query('region') region?: string,
+    @Query('nationality') nationality?: string,
     @Query('search') search?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
@@ -377,7 +378,7 @@ export class ChampionshipsController {
       parsedOffset = (p - 1) * parsedLimit;
     }
     return await this.playersService.getPlayers({
-      game, role, status, region, search,
+      game, role, status, region, nationality, search,
       limit: parsedLimit,
       offset: parsedOffset,
       sort, order,
@@ -394,8 +395,10 @@ export class ChampionshipsController {
   async getFreeAgents(
     @Query('game') game?: string,
     @Query('limit') limit?: string,
+    @Query('role') role?: string,
+    @Query('nationality') nationality?: string,
   ) {
-    const data = await this.playersService.getFreeAgents(game, parseInt(limit || '50'));
+    const data = await this.playersService.getFreeAgents(game, parseInt(limit || '50'), role, nationality);
     return { data, total: data.length };
   }
 
@@ -411,6 +414,19 @@ export class ChampionshipsController {
     if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
     const stats = await this.statsEnrichmentService.enrichAll();
     return { success: true, ...stats };
+  }
+
+  @Get('players/roles-sync')
+  async syncPlayerRoles(@Query('key') key: string, @Query('limit') limit?: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.playersService.enrichRolesFromLiquipedia(parseInt(limit || '10'));
+    return { success: true, ...stats };
+  }
+
+  @Get('players/nationalities')
+  async getPlayerNationalities(@Query('game') game?: string) {
+    const data = await this.playersService.getNationalities(game);
+    return { data };
   }
 
   @Get('players/stats/cito-sync')

@@ -47,6 +47,13 @@ export class PlayersService {
         PlayersService.logger.log(`[liquipedia-history] Cron done: ${result.enriched} enriched, ${result.errors.length} errors`);
     }
 
+    @Cron('45 */6 * * *')
+    async cronEnrichRoles() {
+        PlayersService.logger.log('[player-roles] Starting role enrichment batch');
+        const result = await this.enrichRolesFromLiquipedia(10);
+        PlayersService.logger.log(`[player-roles] Cron done: ${result.enriched} enriched, ${result.skipped} skipped, ${result.errors.length} errors`);
+    }
+
     async syncPlayers(): Promise<{ synced: number; errors: number }> {
         if (PlayersService.isRunning) {
             PlayersService.logger.log('[players] sync already running, skipping');
@@ -387,7 +394,7 @@ export class PlayersService {
 
     async getPlayers(filters: {
         game?: string; role?: string; status?: string;
-        region?: string; search?: string; limit?: number; offset?: number;
+        region?: string; nationality?: string; search?: string; limit?: number; offset?: number;
         sort?: string; order?: string;
     } = {}): Promise<{ data: any[]; total: number; page: number; totalPages: number; limit: number }> {
         const entity = this.getEntity('EsportsPlayersEntity');
@@ -409,6 +416,7 @@ export class PlayersService {
             where.role = gameAliases?.[filters.role] ?? filters.role;
         }
         if (filters.status && filters.status !== 'all') where.status = filters.status;
+        if (filters.nationality && filters.nationality !== 'all') where.nationality = filters.nationality.toUpperCase();
         const REGION_COUNTRIES: Record<string, string[]> = {
             americas: ['US','CA','BR','AR','CL','CO','MX','PE','VE','UY','BO','EC','PY','PA','CR','DO','GT','HN','SV','NI','CU','HT','JM','TT','PR','BS','BB','GY','SR','BZ'],
             europe: ['RU','UA','DK','SE','NO','FI','DE','FR','GB','ES','PT','IT','NL','BE','PL','CZ','SK','AT','CH','HU','RO','BG','RS','HR','BA','SI','ME','MK','AL','GR','TR','LT','LV','EE','BY','MD','GE','AM','AZ','CY','MT','IS','IE','LU','XK'],
@@ -574,7 +582,7 @@ export class PlayersService {
         return [...teams].sort();
     }
 
-    async getFreeAgents(game?: string, limit = 50): Promise<any[]> {
+    async getFreeAgents(game?: string, limit = 50, role?: string, nationality?: string): Promise<any[]> {
         const entity = this.getEntity('EsportsPlayersEntity');
         if (!entity) return [];
 
@@ -586,9 +594,28 @@ export class PlayersService {
             sort: 'ASC',
         };
         if (game && game !== 'all') queries.game = game;
+        if (role && role !== 'all') queries.role = role;
+        if (nationality && nationality !== 'all') queries.nationality = nationality.toUpperCase();
 
         const results = await Repository.findAll(entity, queries);
         return results?.data || [];
+    }
+
+    async getNationalities(game?: string): Promise<Array<{ code: string; count: number }>> {
+        const ds = Repository.getInstance().dataSource;
+        const params: any[] = [];
+        let gameFilter = '';
+        if (game && game !== 'all') {
+            gameFilter = ' AND game = ?';
+            params.push(game);
+        }
+        const rows = await ds.query(
+            `SELECT nationality as code, COUNT(*) as count FROM blog_esports_players
+             WHERE active = 1 AND nationality IS NOT NULL AND nationality != ''${gameFilter}
+             GROUP BY nationality ORDER BY count DESC`,
+            params,
+        );
+        return rows || [];
     }
 
     // ─── Liquipedia History Enrichment ────────────────────────────
@@ -914,6 +941,184 @@ export class PlayersService {
             PlayersService.logger.log(`[players] getPlayerTournaments ${externalId}: ${e.message}`);
             return [];
         }
+    }
+
+    // ─── Liquipedia Role Enrichment ─────────────────────────────
+
+    private static readonly ROLE_NORMALIZE: Record<string, string> = {
+        'rifler': 'rifler',
+        'awper': 'awper',
+        'in-game leader': 'igl',
+        'in-game_leader': 'igl',
+        'entry fragger': 'entry',
+        'entry_fragger': 'entry',
+        'lurker': 'lurker',
+        'support': 'support',
+        'coach': 'coach',
+        'analyst': 'analyst',
+        'carry': 'carry',
+        'mid': 'mid',
+        'offlane': 'offlane',
+        'offlaner': 'offlane',
+        'soft support': 'soft_support',
+        'hard support': 'hard_support',
+        'position 4': 'soft_support',
+        'position 5': 'hard_support',
+        'duelist': 'duelist',
+        'controller': 'controller',
+        'sentinel': 'sentinel',
+        'initiator': 'initiator',
+        'flex': 'flex',
+        'top': 'top',
+        'jungle': 'jungle',
+        'jungler': 'jungle',
+        'adc': 'adc',
+        'bot': 'adc',
+    };
+
+    async enrichRolesFromLiquipedia(limit = 10): Promise<{ enriched: number; skipped: number; errors: string[] }> {
+        const entity = this.getEntity('EsportsPlayersEntity');
+        if (!entity) return { enriched: 0, skipped: 0, errors: ['entity not found'] };
+
+        const players: any[] = [];
+        for (const game of SUPPORTED_GAMES) {
+            const wiki = PlayersService.GAME_WIKI[game];
+            if (!wiki) continue;
+
+            const result = await Repository.findAll(entity, {
+                game,
+                limit: String(limit * 3),
+                sortBy: 'updatedAt',
+                sort: 'ASC',
+            });
+
+            const raw: any[] = result?.data || (Array.isArray(result) ? result : []);
+            for (const p of raw) {
+                if (!p.role && p.roleSource !== 'liquipedia_checked') {
+                    players.push(p);
+                    if (players.length >= limit) break;
+                }
+            }
+            if (players.length >= limit) break;
+        }
+
+        if (players.length === 0) return { enriched: 0, skipped: 0, errors: [] };
+
+        let enriched = 0;
+        let skipped = 0;
+        const errors: string[] = [];
+
+        for (let i = 0; i < players.length; i++) {
+            const player = players[i];
+            try {
+                const wiki = PlayersService.GAME_WIKI[player.game];
+                if (!wiki) continue;
+
+                const pageName = player.nickname || player.slug;
+                if (!pageName) continue;
+
+                if (i > 0) await new Promise(r => setTimeout(r, 5000));
+
+                const roles = await this.fetchLiquipediaRoles(wiki, pageName);
+                if (roles === 'rate_limited') {
+                    PlayersService.logger.log(`[player-roles] Rate limited, stopping at ${i}/${players.length}`);
+                    break;
+                }
+
+                if (roles.length === 0) {
+                    await Repository.update(entity, { id: player.id }, {
+                        roleSource: 'liquipedia_checked',
+                        updatedAt: new Date().toISOString(),
+                    });
+                    skipped++;
+                    continue;
+                }
+
+                const primary = roles[0];
+                const secondary = roles.length > 1 ? roles[1] : '';
+
+                await Repository.update(entity, { id: player.id }, {
+                    role: primary,
+                    secondaryRole: secondary,
+                    roleSource: 'liquipedia',
+                    updatedAt: new Date().toISOString(),
+                });
+
+                PlayersService.logger.log(`[player-roles] ${player.nickname}: ${primary}${secondary ? ` / ${secondary}` : ''}`);
+                enriched++;
+            } catch (e: any) {
+                errors.push(`${player.nickname}: ${e.message}`);
+            }
+        }
+
+        return { enriched, skipped, errors };
+    }
+
+    private async fetchLiquipediaRoles(wiki: string, playerName: string): Promise<string[] | 'rate_limited'> {
+        const capitalized = playerName.charAt(0).toUpperCase() + playerName.slice(1);
+        const candidates = [capitalized];
+        if (playerName !== capitalized) candidates.push(playerName);
+
+        for (const pageName of candidates) {
+            const url = `https://liquipedia.net/${wiki}/api.php?action=parse&page=${encodeURIComponent(pageName)}&prop=wikitext&format=json`;
+
+            const res = await fetch(url, {
+                headers: {
+                    'User-Agent': 'ProPlayNews/1.0 (https://proplaynews.com.br; admin@proplaynews.com.br)',
+                    'Accept-Encoding': 'gzip',
+                    'Accept': 'application/json',
+                },
+                signal: AbortSignal.timeout(10000),
+            });
+
+            if (res.status === 429) return 'rate_limited';
+            if (!res.ok) continue;
+
+            const text = await res.text();
+            let data: any;
+            try {
+                data = JSON.parse(text);
+            } catch {
+                return 'rate_limited';
+            }
+
+            if (data.error) continue;
+
+            const wikitext: string = data.parse?.wikitext?.['*'] || '';
+            const roles = this.parseRolesFromWikitext(wikitext);
+            if (roles.length > 0) return roles;
+
+            if (candidates.indexOf(pageName) < candidates.length - 1) {
+                await new Promise(r => setTimeout(r, 3000));
+            }
+        }
+
+        return [];
+    }
+
+    private parseRolesFromWikitext(wikitext: string): string[] {
+        const roles: string[] = [];
+
+        const roleMatch = wikitext.match(/\|\s*role\s*=\s*([^\n|}{]+)/i);
+        if (roleMatch) {
+            const rawRoles = roleMatch[1].trim();
+            const parts = rawRoles.split(/\s*,\s*|\s*&\s*|\s*\/\s*/);
+            for (const part of parts) {
+                const cleaned = part.replace(/\{\{[^}]*\}\}/g, '').replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2').trim().toLowerCase();
+                if (!cleaned) continue;
+                const normalized = PlayersService.ROLE_NORMALIZE[cleaned] || cleaned;
+                if (normalized && !roles.includes(normalized)) roles.push(normalized);
+            }
+        }
+
+        const role2Match = wikitext.match(/\|\s*role2\s*=\s*([^\n|}{]+)/i);
+        if (role2Match) {
+            const cleaned = role2Match[1].replace(/\{\{[^}]*\}\}/g, '').replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2').trim().toLowerCase();
+            const normalized = PlayersService.ROLE_NORMALIZE[cleaned] || cleaned;
+            if (normalized && !roles.includes(normalized)) roles.push(normalized);
+        }
+
+        return roles;
     }
 
     private getEntity(name: string): any {
