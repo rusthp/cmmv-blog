@@ -107,11 +107,118 @@ export class TournamentEnrichmentService {
             }
         }
 
+        const freshRecord = updated ? await this.getRecord(entity, t.id) : t;
+        if (!freshRecord.bannerUrl || !freshRecord.logoUrl) {
+            await this.delay(DELAY_BETWEEN_REQUESTS);
+            const imgUpdated = await this.enrichImages(entity, freshRecord);
+            if (imgUpdated) updated = true;
+        }
+
         if (!updated) {
             await this.markAsChecked(entity, t, 'none');
         }
 
         return updated;
+    }
+
+    private async getRecord(entity: any, id: string): Promise<any> {
+        try {
+            return await Repository.findOne(entity, { id } as any) || {};
+        } catch { return {}; }
+    }
+
+    private async enrichImages(entity: any, t: any): Promise<boolean> {
+        const updates: Record<string, any> = {};
+
+        if (!t.bannerUrl) {
+            const banner = await this.fetchBo3ggBanner(t.name, t.game);
+            if (banner) updates.bannerUrl = banner;
+        }
+
+        if (!t.logoUrl) {
+            const logo = await this.fetchRdyggLogo(t.name, t.game);
+            if (logo) updates.logoUrl = logo;
+        }
+
+        if (Object.keys(updates).length === 0) return false;
+
+        await Repository.update(entity, { id: t.id }, updates);
+        TournamentEnrichmentService.logger.log(
+            `[tournament-enrich] images for "${t.name}": ${Object.keys(updates).join(', ')}`,
+        );
+        return true;
+    }
+
+    private async fetchBo3ggBanner(name: string, game: string): Promise<string | null> {
+        const gameMap: Record<string, string> = {
+            csgo: 'cs2', valorant: 'valorant', lol: 'lol', dota2: 'dota2', r6siege: 'r6',
+        };
+        const bo3Game = gameMap[game] || game;
+        const bo3Slug = name.toLowerCase()
+            .replace(/[łŁ]/g, 'l').replace(/[źŹżŻ]/g, 'z').replace(/[ąĄ]/g, 'a')
+            .replace(/[ćĆ]/g, 'c').replace(/[ęĘ]/g, 'e').replace(/[ńŃ]/g, 'n')
+            .replace(/[óÓ]/g, 'o').replace(/[śŚ]/g, 's')
+            .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+        const url = `https://bo3.gg/pt/tournaments/${bo3Slug}`;
+        try {
+            const html = await this.fetchPage(url);
+            if (!html) return null;
+
+            const ogMatch = html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]+)"/i)
+                || html.match(/<meta[^>]*content="([^"]+)"[^>]*property="og:image"/i);
+            if (ogMatch && ogMatch[1] && !ogMatch[1].includes('og-image.')) {
+                return ogMatch[1];
+            }
+        } catch {}
+        return null;
+    }
+
+    private async fetchRdyggLogo(name: string, game: string): Promise<string | null> {
+        const gameMap: Record<string, string> = {
+            csgo: 'cs2', valorant: 'valorant', lol: 'lol', dota2: 'dota2', r6siege: 'r6',
+        };
+        const rdyGame = gameMap[game] || game;
+
+        const rdySlug = name.toLowerCase()
+            .replace(/[łŁ]/g, 'l').replace(/[źŹżŻ]/g, 'z').replace(/[ąĄ]/g, 'a')
+            .replace(/[ćĆ]/g, 'c').replace(/[ęĘ]/g, 'e').replace(/[ńŃ]/g, 'n')
+            .replace(/[óÓ]/g, 'o').replace(/[śŚ]/g, 's')
+            .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+        try {
+            const searchUrl = `https://rdy.gg/pt/${rdyGame}/tournaments`;
+            const html = await this.fetchPage(searchUrl);
+            if (!html) return null;
+
+            const slugParts = rdySlug.split('-').filter(p => p.length > 2);
+            const linkPattern = /href="\/pt\/[^"]*\/tournaments\/(\d+)(?:[^"]*)"[^>]*>[^<]*<[^>]*>[^<]*<img[^>]*src="([^"]+)"/gi;
+            let match;
+            while ((match = linkPattern.exec(html)) !== null) {
+                const href = match[0].toLowerCase();
+                const matchCount = slugParts.filter(p => href.includes(p)).length;
+                if (matchCount >= Math.ceil(slugParts.length * 0.4)) {
+                    const imgSrc = match[2];
+                    if (imgSrc.includes('cdn.rdy.gg')) {
+                        const cleanUrl = imgSrc.replace(/\/_next\/image\?url=/, '').split('&')[0];
+                        return decodeURIComponent(cleanUrl) || imgSrc;
+                    }
+                    return imgSrc;
+                }
+            }
+
+            const imgPattern = new RegExp(
+                `<img[^>]*src="(https://cdn\\.rdy\\.gg/assets/tournaments/icons/[^"]+)"`, 'gi'
+            );
+            while ((match = imgPattern.exec(html)) !== null) {
+                const normalizedSrc = match[1].toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                const matchCount = slugParts.filter(p => normalizedSrc.includes(p)).length;
+                if (matchCount >= Math.ceil(slugParts.length * 0.3)) {
+                    return match[1];
+                }
+            }
+        } catch {}
+        return null;
     }
 
     private async applyEnrichment(
