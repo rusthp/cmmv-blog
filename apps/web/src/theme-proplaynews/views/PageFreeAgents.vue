@@ -158,10 +158,10 @@
                 <span class="fc-detail" v-if="p.nationality">{{ countryName(p.nationality) }}</span>
               </div>
               <div class="fc-socials" v-if="p.twitterUrl || p.twitchUrl || p.steamUrl || p.instagramUrl">
-                <a v-if="p.twitterUrl" :href="p.twitterUrl" target="_blank" @click.stop class="social-link" title="Twitter/X">𝕏</a>
-                <a v-if="p.twitchUrl" :href="p.twitchUrl" target="_blank" @click.stop class="social-link twitch" title="Twitch">▶</a>
-                <a v-if="p.steamUrl" :href="p.steamUrl" target="_blank" @click.stop class="social-link steam" title="Steam">🎮</a>
-                <a v-if="p.instagramUrl" :href="p.instagramUrl" target="_blank" @click.stop class="social-link ig" title="Instagram">📷</a>
+                <a v-if="p.twitterUrl" :href="p.twitterUrl" target="_blank" rel="noopener noreferrer" @click.stop class="social-link" title="Twitter/X">𝕏</a>
+                <a v-if="p.twitchUrl" :href="p.twitchUrl" target="_blank" rel="noopener noreferrer" @click.stop class="social-link twitch" title="Twitch">▶</a>
+                <a v-if="p.steamUrl" :href="p.steamUrl" target="_blank" rel="noopener noreferrer" @click.stop class="social-link steam" title="Steam">🎮</a>
+                <a v-if="p.instagramUrl" :href="p.instagramUrl" target="_blank" rel="noopener noreferrer" @click.stop class="social-link ig" title="Instagram">📷</a>
               </div>
             </a>
           </div>
@@ -226,9 +226,9 @@
                   </td>
                   <td class="col-links">
                     <div class="row-socials">
-                      <a v-if="p.twitterUrl" :href="p.twitterUrl" target="_blank" @click.stop class="row-soc" title="X">𝕏</a>
-                      <a v-if="p.twitchUrl" :href="p.twitchUrl" target="_blank" @click.stop class="row-soc twitch" title="Twitch">▶</a>
-                      <a v-if="p.steamUrl" :href="p.steamUrl" target="_blank" @click.stop class="row-soc steam" title="Steam">🎮</a>
+                      <a v-if="p.twitterUrl" :href="p.twitterUrl" target="_blank" rel="noopener noreferrer" @click.stop class="row-soc" title="X">𝕏</a>
+                      <a v-if="p.twitchUrl" :href="p.twitchUrl" target="_blank" rel="noopener noreferrer" @click.stop class="row-soc twitch" title="Twitch">▶</a>
+                      <a v-if="p.steamUrl" :href="p.steamUrl" target="_blank" rel="noopener noreferrer" @click.stop class="row-soc steam" title="Steam">🎮</a>
                     </div>
                   </td>
                 </tr>
@@ -506,15 +506,32 @@ async function loadPlayers() {
   }
 }
 
+const SOCIAL_HOSTS: Record<string, string[]> = {
+  twitter: ['x.com', 'twitter.com', 'www.twitter.com'],
+  twitch: ['twitch.tv', 'www.twitch.tv'],
+  steam: ['steamcommunity.com'],
+  instagram: ['instagram.com', 'www.instagram.com'],
+  youtube: ['youtube.com', 'www.youtube.com', 'youtu.be'],
+};
+function safeSocialUrl(val: string, field: string): string {
+  if (!val) return '';
+  try {
+    const u = new URL(val);
+    if (u.protocol !== 'https:') return '';
+    const allowed = SOCIAL_HOSTS[field];
+    if (!allowed || !allowed.includes(u.hostname)) return '';
+    return val;
+  } catch { return ''; }
+}
 function hydrateSocials(p: any): any {
   if (p.socialJson) {
     try {
       const s = typeof p.socialJson === 'string' ? JSON.parse(p.socialJson) : p.socialJson;
-      p.twitterUrl = s.twitter || '';
-      p.twitchUrl = s.twitch || '';
-      p.steamUrl = s.steam || '';
-      p.instagramUrl = s.instagram || '';
-      p.youtubeUrl = s.youtube || '';
+      p.twitterUrl = safeSocialUrl(s.twitter || '', 'twitter');
+      p.twitchUrl = safeSocialUrl(s.twitch || '', 'twitch');
+      p.steamUrl = safeSocialUrl(s.steam || '', 'steam');
+      p.instagramUrl = safeSocialUrl(s.instagram || '', 'instagram');
+      p.youtubeUrl = safeSocialUrl(s.youtube || '', 'youtube');
     } catch {}
   }
   return p;

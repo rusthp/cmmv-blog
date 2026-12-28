@@ -1240,8 +1240,26 @@ export class PlayersService {
         return result;
     }
 
+    private static readonly SOCIAL_HOSTS: Record<string, string[]> = {
+        twitter: ['x.com', 'twitter.com', 'www.twitter.com'],
+        twitch: ['twitch.tv', 'www.twitch.tv'],
+        instagram: ['instagram.com', 'www.instagram.com'],
+        youtube: ['youtube.com', 'www.youtube.com', 'youtu.be'],
+        steam: ['steamcommunity.com'],
+        facebook: ['facebook.com', 'www.facebook.com'],
+    };
+
     private buildSocialUrl(field: string, value: string): string {
-        if (value.startsWith('http://') || value.startsWith('https://')) return value;
+        if (value.startsWith('http://') || value.startsWith('https://')) {
+            try {
+                const u = new URL(value);
+                if (u.protocol !== 'https:') return '';
+                const allowed = PlayersService.SOCIAL_HOSTS[field];
+                if (!allowed || !allowed.includes(u.hostname)) return '';
+                return value;
+            } catch { return ''; }
+        }
+        if (!/^[A-Za-z0-9_.\-\/]+$/.test(value)) return '';
         switch (field) {
             case 'twitter': return `https://x.com/${value}`;
             case 'twitch': return `https://twitch.tv/${value}`;
@@ -1253,7 +1271,7 @@ export class PlayersService {
                 ? `https://steamcommunity.com/profiles/${value}`
                 : `https://steamcommunity.com/id/${value}`;
             case 'facebook': return `https://facebook.com/${value}`;
-            default: return value;
+            default: return '';
         }
     }
 
