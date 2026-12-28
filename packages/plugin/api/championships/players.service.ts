@@ -244,7 +244,22 @@ export class PlayersService {
         };
 
         if (existing) {
-            await Repository.update(entity, { id: (existing as any).id }, data);
+            const ex = existing as any;
+            const betterSources = ['manual', 'editorial', 'liquipedia', 'liquipedia_checked', 'hltv'];
+            const hasBetterRole = betterSources.includes(ex.roleSource);
+            if (hasBetterRole || (ex.role && !role)) {
+                delete data.role;
+            }
+            if (ex.socialJson && ex.socialJson !== '{}' && ex.socialJson !== '[]') {
+                delete (data as any).socialJson;
+            }
+            if (ex.nationality && !data.nationality) {
+                delete data.nationality;
+            }
+            if (ex.birthday && !data.birthday) {
+                delete data.birthday;
+            }
+            await Repository.update(entity, { id: ex.id }, data);
         } else {
             const result = await Repository.insert(entity, data);
             if (!result.success) {

@@ -1,6 +1,6 @@
 {
     "name": "cmmv-blog",
-    "version": "0.0.536",
+    "version": "0.0.537",
     "private": true,
     "description": "Blog package for CMMV",
     "type": "module",
