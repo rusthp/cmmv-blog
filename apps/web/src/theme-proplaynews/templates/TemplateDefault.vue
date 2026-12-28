@@ -568,7 +568,8 @@ const performSearch = async () => {
 
     try {
         const res = await fetch(`/api/esports/search?q=${encodeURIComponent(searchQuery.value)}&limit=8`);
-        const data = await res.json();
+        const json = await res.json();
+        const data = json.result || json;
         searchResults.value = {
             players: data.players || [],
             teams: data.teams || [],
