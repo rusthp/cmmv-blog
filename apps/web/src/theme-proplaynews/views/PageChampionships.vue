@@ -94,64 +94,83 @@
           </div>
         </div>
 
-        <!-- CAMPEONATOS EM DESTAQUE -->
-        <div v-if="featuredTournaments.length > 0 && activeStatus === 'all' && !searchQuery" class="section-block">
+        <!-- CAMPEONATOS EM DESTAQUE (CARROSSEL) -->
+        <div v-if="featuredByGame.length > 0 && activeStatus === 'all' && !searchQuery" class="section-block">
           <div class="section-header">
             <h2 class="section-title">
               <svg class="section-icon" width="18" height="18" viewBox="0 0 24 24" fill="#ECC94B" stroke="#ECC94B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Campeonatos em Destaque
             </h2>
-            <a href="#" class="section-link" @click.prevent="">Ver mais <span>&rarr;</span></a>
-          </div>
-          <a
-            :href="`/campeonatos/${featuredTournaments[0].slug}`"
-            class="featured-card-large"
-          >
-            <div class="featured-banner-large">
-              <img
-                v-if="featuredTournaments[0].bannerUrl && !featuredTournaments[0]._bannerFailed"
-                :src="featuredTournaments[0].bannerUrl"
-                :alt="featuredTournaments[0].name"
-                class="featured-banner-img"
-                loading="lazy"
-                @error="handleBannerError($event, featuredTournaments[0])"
-              />
-              <div
-                v-if="!featuredTournaments[0].bannerUrl || featuredTournaments[0]._bannerFailed"
-                class="featured-banner-fallback"
-                :class="`game-bg-${featuredTournaments[0].game}`"
+            <div class="carousel-nav">
+              <button
+                v-for="(ft, idx) in featuredByGame"
+                :key="ft.id"
+                class="carousel-dot"
+                :class="{ active: carouselIndex === idx }"
+                @click="goToSlide(idx)"
               >
-                <img
-                  v-if="(featuredTournaments[0].leagueLogo || featuredTournaments[0].logoUrl) && !featuredTournaments[0]._logoFallbackFailed"
-                  :src="featuredTournaments[0].leagueLogo || featuredTournaments[0].logoUrl"
-                  class="featured-fallback-logo"
-                  @error="handleLogoFallbackError($event, featuredTournaments[0])"
-                />
-                <img v-else :src="getGameIconSrc(featuredTournaments[0].game)" :alt="getGameLabel(featuredTournaments[0].game)" class="featured-fallback-game-icon" />
-              </div>
-              <div class="featured-overlay"></div>
-              <span class="featured-badge">DESTAQUE</span>
-              <div class="featured-info-overlay">
-                <h3 class="featured-title-large">{{ getCardTitle(featuredTournaments[0]) }}</h3>
-                <p class="featured-desc">O maior torneio de {{ getGameLabel(featuredTournaments[0].game) }} do ano, reunindo as melhores equipes do mundo.</p>
-                <div class="featured-meta-row">
-                  <span class="featured-meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-                    {{ formatCardDate(featuredTournaments[0].startDate, featuredTournaments[0].endDate) }}
-                  </span>
-                  <span v-if="featuredTournaments[0].location" class="featured-meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                    {{ featuredTournaments[0].location }}
-                  </span>
-                </div>
-              </div>
+                <img :src="getGameIconSrc(ft.game)" :alt="getGameLabel(ft.game)" width="14" height="14" />
+              </button>
             </div>
-          </a>
+          </div>
+          <div class="carousel-container">
+            <template v-for="(ft, idx) in featuredByGame" :key="ft.id">
+              <a
+                v-show="carouselIndex === idx"
+                :href="`/campeonatos/${ft.slug}`"
+                class="featured-card-large"
+              >
+                <div class="featured-banner-large" :class="`game-bg-${ft.game}`">
+                  <img
+                    v-if="ft.bannerUrl && !ft._bannerFailed"
+                    :src="ft.bannerUrl"
+                    :alt="ft.name"
+                    class="featured-banner-img"
+                    loading="lazy"
+                    @error="handleBannerError($event, ft)"
+                  />
+                  <div
+                    v-if="!ft.bannerUrl || ft._bannerFailed"
+                    class="featured-banner-fallback"
+                    :class="`game-bg-${ft.game}`"
+                  >
+                    <img
+                      v-if="(ft.leagueLogo || ft.logoUrl) && !ft._logoFallbackFailed"
+                      :src="ft.leagueLogo || ft.logoUrl"
+                      class="featured-fallback-logo"
+                      @error="handleLogoFallbackError($event, ft)"
+                    />
+                    <img v-else :src="getGameIconSrc(ft.game)" :alt="getGameLabel(ft.game)" class="featured-fallback-game-icon" />
+                  </div>
+                  <div class="featured-overlay"></div>
+                  <span class="featured-badge">{{ getGameLabel(ft.game).toUpperCase() }}</span>
+                  <div class="featured-info-overlay">
+                    <h3 class="featured-title-large">{{ getCardTitle(ft) }}</h3>
+                    <p class="featured-desc">{{ getFeaturedDesc(ft) }}</p>
+                    <div class="featured-meta-row">
+                      <span class="featured-meta-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                        {{ formatCardDate(ft.startDate, ft.endDate) }}
+                      </span>
+                      <span v-if="ft.prizePool" class="featured-meta-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                        {{ ft.prizePool }}
+                      </span>
+                      <span v-if="ft.location" class="featured-meta-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        {{ ft.location }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </a>
+            </template>
+          </div>
         </div>
 
         <!-- ALL TOURNAMENTS GRID (when filters active or scrolled down) -->
         <div v-if="activeStatus !== 'all' || searchQuery || activeTier !== 'all' || activeFormat !== 'all' || activeRegion !== 'all'" class="section-block">
           <div class="section-header">
-            <h2 class="section-title">Resultados</h2>
+            <h2 class="section-title">Resultados <span class="results-count">({{ displayTournaments.length }})</span></h2>
           </div>
 
           <div v-if="loading" class="cards-grid">
@@ -174,7 +193,7 @@
 
           <div v-else class="cards-grid">
             <a
-              v-for="t in displayTournaments"
+              v-for="t in paginatedTournaments"
               :key="t.id"
               :href="`/campeonatos/${t.slug}`"
               class="tournament-card"
@@ -224,6 +243,16 @@
                 </div>
               </div>
             </a>
+          </div>
+
+          <!-- PAGINAÇÃO -->
+          <div v-if="totalPages > 1" class="pagination">
+            <button class="page-btn" :disabled="currentPage <= 1" @click="currentPage--">&laquo; Anterior</button>
+            <template v-for="p in paginationRange" :key="p">
+              <span v-if="p === '...'" class="page-ellipsis">...</span>
+              <button v-else class="page-btn" :class="{ active: currentPage === p }" @click="currentPage = p as number">{{ p }}</button>
+            </template>
+            <button class="page-btn" :disabled="currentPage >= totalPages" @click="currentPage++">Próxima &raquo;</button>
           </div>
         </div>
 
@@ -305,7 +334,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onServerPrefetch, watch, reactive } from 'vue';
+import { ref, computed, onMounted, onUnmounted, onServerPrefetch, watch, reactive } from 'vue';
 import { useHead } from '@unhead/vue';
 
 const isSSR_seo = import.meta.env.SSR;
@@ -401,7 +430,64 @@ const featuredTournaments = computed(() =>
   tournaments.value.filter((t: any) => t.featured && (t.status === 'ongoing' || t.status === 'upcoming' || t.status === 'finished'))
 );
 
+const featuredByGame = computed(() => {
+  const tierOrder: Record<string, number> = { s: 0, a: 1, b: 2, c: 3, d: 4 };
+  const statusOrder: Record<string, number> = { ongoing: 0, upcoming: 1, finished: 2 };
+  const gameKeys = ['csgo', 'valorant', 'lol', 'dota2', 'r6siege'];
+  const result: any[] = [];
+  for (const game of gameKeys) {
+    const candidates = tournaments.value
+      .filter((t: any) => t.game === game && (t.status === 'ongoing' || t.status === 'upcoming'))
+      .sort((a: any, b: any) => {
+        const sd = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9);
+        if (sd !== 0) return sd;
+        const td = (tierOrder[(a.tier || 'd').toLowerCase()] ?? 9) - (tierOrder[(b.tier || 'd').toLowerCase()] ?? 9);
+        if (td !== 0) return td;
+        return new Date(a.startDate || '9999').getTime() - new Date(b.startDate || '9999').getTime();
+      });
+    if (candidates.length > 0) result.push(candidates[0]);
+  }
+  return result;
+});
+
+const carouselIndex = ref(0);
+let carouselTimer: ReturnType<typeof setInterval> | null = null;
+const currentPage = ref(1);
+const pageSize = 50;
+
+function startCarousel() {
+  stopCarousel();
+  carouselTimer = setInterval(() => {
+    if (featuredByGame.value.length > 1) {
+      carouselIndex.value = (carouselIndex.value + 1) % featuredByGame.value.length;
+    }
+  }, 5000);
+}
+function stopCarousel() {
+  if (carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; }
+}
+function goToSlide(i: number) {
+  carouselIndex.value = i;
+  startCarousel();
+}
+
 const displayTournaments = computed(() => filteredTournaments.value);
+const totalPages = computed(() => Math.ceil(displayTournaments.value.length / pageSize));
+const paginatedTournaments = computed(() => {
+  const start = (currentPage.value - 1) * pageSize;
+  return displayTournaments.value.slice(start, start + pageSize);
+});
+const paginationRange = computed((): (number | string)[] => {
+  const total = totalPages.value;
+  const cur = currentPage.value;
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages: (number | string)[] = [1];
+  if (cur > 3) pages.push('...');
+  for (let i = Math.max(2, cur - 1); i <= Math.min(total - 1, cur + 1); i++) pages.push(i);
+  if (cur < total - 2) pages.push('...');
+  pages.push(total);
+  return pages;
+});
 
 const gameCounts = computed(() => {
   const counts = gameCountsRaw.value;
@@ -425,7 +511,11 @@ function applyFilters() {
 }
 
 watch([activeGame, activeStatus, activeRegion], () => {
+  currentPage.value = 1;
   load();
+});
+watch([activeTier, activeFormat, searchQuery], () => {
+  currentPage.value = 1;
 });
 
 async function load() {
@@ -573,6 +663,13 @@ function getTeamCount(t: any): number {
   return 0;
 }
 
+function getFeaturedDesc(t: any): string {
+  const game = getGameLabel(t.game);
+  if (t.status === 'ongoing') return `Acompanhe ao vivo o principal torneio de ${game}.`;
+  if (t.tier === 's') return `O maior campeonato de ${game}, reunindo as melhores equipes do mundo.`;
+  return `Próximo grande torneio de ${game} no calendário competitivo.`;
+}
+
 function getGameWatermark(game: string): string {
   const icon = gameIcons[game];
   if (!icon) return '';
@@ -698,7 +795,9 @@ onServerPrefetch(async () => {
 onMounted(() => {
   if (tournaments.value.length === 0) load();
   else loading.value = false;
+  startCarousel();
 });
+onUnmounted(() => stopCarousel());
 </script>
 
 <style scoped>
@@ -1014,6 +1113,31 @@ onMounted(() => {
 .upcoming-card:hover .upcoming-cta { color: #B9F34A; }
 
 /* ─── FEATURED LARGE CARD ─── */
+/* ─── CAROUSEL ─── */
+.carousel-nav {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+.carousel-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #293241;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s, background 0.2s;
+  padding: 0;
+}
+.carousel-dot img { opacity: 0.4; transition: opacity 0.2s; }
+.carousel-dot.active { border-color: #B9F34A; background: rgba(185,243,74,0.08); }
+.carousel-dot.active img { opacity: 1; }
+.carousel-dot:hover { border-color: #3A4555; }
+.carousel-container { position: relative; }
+
 .featured-card-large {
   display: block;
   text-decoration: none;
@@ -1617,6 +1741,31 @@ onMounted(() => {
   background: #293241;
   border-color: #B9F34A40;
 }
+
+/* ─── PAGINATION ─── */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  margin-top: 1.5rem;
+  padding: 1rem 0;
+}
+.page-btn {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #293241;
+  border-radius: 8px;
+  background: transparent;
+  color: #A2ADBA;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.page-btn:hover:not(:disabled) { border-color: #3A4555; color: #fff; }
+.page-btn.active { background: #B9F34A; color: #0B0E13; border-color: #B9F34A; font-weight: 700; }
+.page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.page-ellipsis { color: #4A5568; padding: 0 0.25rem; }
+.results-count { font-weight: 400; color: #4A5568; font-size: 0.875rem; }
 
 /* ─── RESPONSIVE ─── */
 @media (max-width: 1024px) {
