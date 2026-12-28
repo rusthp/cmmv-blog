@@ -2,18 +2,28 @@
   <div class="championships-page">
     <!-- HEADER -->
     <div class="page-header">
-      <div class="header-icon">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="header-left">
+        <div class="header-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
+        </div>
+        <div>
+          <span class="header-label">COMPETIÇÕES</span>
+          <h1 class="page-title">Campeonatos</h1>
+          <p class="page-subtitle">Acompanhe os principais torneios e competições de e-Sports ao redor do mundo.</p>
+        </div>
+      </div>
+      <div class="header-trophy-bg">
+        <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.06">
           <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
           <path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
           <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
           <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
         </svg>
-      </div>
-      <div>
-        <span class="header-label">COMPETIÇÕES</span>
-        <h1 class="page-title">Campeonatos</h1>
-        <p class="page-subtitle">Acompanhe os principais torneios e competições de esports ao redor do mundo.</p>
       </div>
     </div>
 
@@ -25,217 +35,269 @@
         class="game-tab"
         :class="{ active: activeGame === g.value }"
         @click="setGame(g.value)"
-      >{{ g.label }}</button>
-    </div>
-
-    <!-- SEARCH + FILTERS ROW -->
-    <div class="filters-row">
-      <div class="search-box">
-        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-        </svg>
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Buscar campeonato..."
-          class="search-input"
-        />
-      </div>
-      <div class="filter-selects">
-        <select v-model="activeRegion" class="filter-select" @change="onFilterChange">
-          <option v-for="r in regions" :key="r.value" :value="r.value">{{ r.label }}</option>
-        </select>
-        <select v-model="activeTier" class="filter-select">
-          <option v-for="t in tiers" :key="t.value" :value="t.value">{{ t.label }}</option>
-        </select>
-        <select v-model="activeFormat" class="filter-select">
-          <option value="all">Formato: Todos</option>
-          <option value="lan">LAN</option>
-          <option value="online">Online</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- STATUS TABS -->
-    <div class="status-tabs-container">
-      <div class="status-tabs">
-        <button
-          v-for="tab in statusTabs"
-          :key="tab.value"
-          class="status-tab"
-          :class="{ active: activeStatus === tab.value }"
-          @click="setStatus(tab.value)"
-        >
-          {{ tab.label }}
-          <span class="tab-count" :class="{ active: activeStatus === tab.value }">{{ getCount(tab.value) }}</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- FEATURED SECTION -->
-    <div v-if="featuredTournaments.length > 0 && activeStatus === 'all' && !searchQuery" class="featured-section">
-      <h2 class="section-heading">Campeonatos em Destaque</h2>
-      <div class="featured-grid">
-        <a
-          v-for="ft in featuredTournaments.slice(0, 3)"
-          :key="ft.id"
-          :href="`/campeonatos/${ft.slug}`"
-          class="featured-card"
-        >
-          <div class="featured-banner">
-            <img
-              v-if="ft.bannerUrl"
-              :src="ft.bannerUrl"
-              :alt="ft.name"
-              class="featured-banner-img"
-              loading="lazy"
-              @error="handleBannerError($event, ft)"
-            />
-            <div
-              v-if="!ft.bannerUrl || ft._bannerFailed"
-              class="featured-banner-fallback"
-              :class="`game-bg-${ft.game}`"
-            >
-              <img
-                v-if="(ft.leagueLogo || ft.logoUrl) && !ft._logoFallbackFailed"
-                :src="ft.leagueLogo || ft.logoUrl"
-                class="featured-fallback-logo"
-                @error="handleLogoFallbackError($event, ft)"
-              />
-              <span v-else class="featured-fallback-initials">{{ getInitials(ft.name) }}</span>
-            </div>
-            <div class="featured-overlay"></div>
-            <div class="featured-badges">
-              <span class="badge-status" :class="`status-${ft.status}`">{{ statusLabel(ft.status) }}</span>
-              <span v-if="ft.tier" class="badge-tier" :class="`tier-${ft.tier.toLowerCase()}`">Tier {{ ft.tier.toUpperCase() }}</span>
-            </div>
-            <div class="featured-info-overlay">
-              <span class="featured-game-tag">{{ getGameLabel(ft.game) }}</span>
-              <h3 class="featured-title">{{ getCardTitle(ft) }}</h3>
-              <div class="featured-meta">
-                <span v-if="ft.leagueName" class="featured-org">{{ ft.leagueName }}</span>
-                <span class="featured-date">{{ formatCardDate(ft.startDate, ft.endDate) }}</span>
-              </div>
-              <div class="featured-stats">
-                <span v-if="ft.prizePool" class="featured-prize">{{ formatPrizePool(ft.prizePool) }}</span>
-                <span v-if="getTeamCount(ft) > 0" class="featured-teams">{{ getTeamCount(ft) }} equipes</span>
-                <span class="featured-format">{{ ft.online ? 'Online' : 'LAN' }}</span>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-
-    <!-- LOADING -->
-    <div v-if="loading" class="cards-grid-loading">
-      <div v-for="n in 9" :key="n" class="skeleton-card">
-        <div class="skeleton-banner"></div>
-        <div class="skeleton-body">
-          <div class="skeleton-line w60"></div>
-          <div class="skeleton-line w80"></div>
-          <div class="skeleton-line w40"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- EMPTY STATE -->
-    <div v-else-if="displayTournaments.length === 0" class="empty-state">
-      <svg class="empty-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-        <path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-      </svg>
-      <h3>Nenhum campeonato encontrado</h3>
-      <p>Nenhum campeonato encontrado com os filtros selecionados.</p>
-      <button v-if="hasActiveFilters" class="clear-filters-btn" @click="clearAllFilters">Limpar filtros</button>
-    </div>
-
-    <!-- CARDS GRID -->
-    <div v-else class="cards-grid">
-      <a
-        v-for="t in displayTournaments"
-        :key="t.id"
-        :href="`/campeonatos/${t.slug}`"
-        class="tournament-card"
       >
-        <!-- Banner -->
-        <div class="card-banner">
-          <img
-            v-if="t.bannerUrl && !t._bannerFailed"
-            :src="t.bannerUrl"
-            :alt="t.name"
-            class="banner-image"
-            loading="lazy"
-            @error="handleBannerError($event, t)"
-          />
-          <div
-            v-if="!t.bannerUrl || t._bannerFailed"
-            class="banner-fallback"
-            :class="`game-bg-${t.game}`"
+        <span class="game-icon" v-html="g.icon"></span>
+        {{ g.label }}
+      </button>
+    </div>
+
+    <!-- MAIN LAYOUT: CONTENT + SIDEBAR -->
+    <div class="main-layout">
+      <!-- LEFT: CONTENT -->
+      <div class="content-area">
+
+        <!-- PRÓXIMOS CAMPEONATOS -->
+        <div v-if="upcomingTournaments.length > 0" class="section-block">
+          <div class="section-header">
+            <h2 class="section-title">
+              <span class="section-emoji">&#128293;</span> Próximos Campeonatos
+            </h2>
+            <a href="#" class="section-link" @click.prevent="setStatus('upcoming')">Ver todos os campeonatos <span>&rarr;</span></a>
+          </div>
+          <div class="upcoming-grid">
+            <a
+              v-for="t in upcomingTournaments.slice(0, 3)"
+              :key="t.id"
+              :href="`/campeonatos/${t.slug}`"
+              class="upcoming-card"
+            >
+              <div class="upcoming-logo">
+                <img
+                  v-if="t.logoUrl && !t._cardLogoFailed"
+                  :src="t.logoUrl"
+                  :alt="t.name"
+                  @error="handleCardLogoError($event, t)"
+                />
+                <span v-else class="logo-initials">{{ getInitials(t.name) }}</span>
+              </div>
+              <div class="upcoming-info">
+                <h3 class="upcoming-name">{{ getCardTitle(t) }}</h3>
+                <p class="upcoming-meta">{{ getGameLabel(t.game) }} <span v-if="t.leagueName">&middot; {{ t.leagueName }}</span></p>
+                <div class="upcoming-details">
+                  <span class="upcoming-detail">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                    {{ formatCardDate(t.startDate, t.endDate) }}
+                  </span>
+                  <span v-if="t.location" class="upcoming-detail">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    {{ t.location }}
+                  </span>
+                </div>
+              </div>
+              <div class="upcoming-right">
+                <span class="upcoming-badge" :class="`status-${t.status}`">{{ statusBadgeLabel(t) }}</span>
+                <span class="upcoming-cta">Detalhes <span>&rarr;</span></span>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- CAMPEONATOS EM DESTAQUE -->
+        <div v-if="featuredTournaments.length > 0 && activeStatus === 'all' && !searchQuery" class="section-block">
+          <div class="section-header">
+            <h2 class="section-title">
+              <span class="section-emoji">&#11088;</span> Campeonatos em Destaque
+            </h2>
+            <a href="#" class="section-link" @click.prevent="">Ver mais <span>&rarr;</span></a>
+          </div>
+          <a
+            :href="`/campeonatos/${featuredTournaments[0].slug}`"
+            class="featured-card-large"
           >
-            <img
-              v-if="(t.leagueLogo || t.logoUrl) && !t._logoFallbackFailed"
-              :src="t.leagueLogo || t.logoUrl"
-              class="banner-fallback-logo"
-              loading="lazy"
-              @error="handleLogoFallbackError($event, t)"
-            />
-            <span v-else class="banner-fallback-initials">{{ getInitials(t.name) }}</span>
-          </div>
-
-          <!-- Status badge (top-left) -->
-          <span class="card-badge-status" :class="`status-${t.status}`">{{ statusLabel(t.status) }}</span>
-
-          <!-- Tier badge (top-right) -->
-          <span v-if="t.tier" class="card-badge-tier" :class="`tier-${t.tier.toLowerCase()}`">{{ t.tier.toUpperCase() }}</span>
-
-          <!-- Progress bar for ongoing -->
-          <div v-if="t.status === 'ongoing'" class="progress-bar">
-            <div class="progress-fill" :style="{ width: getProgress(t) + '%' }"></div>
-          </div>
-        </div>
-
-        <!-- Info -->
-        <div class="card-info">
-          <div class="card-info-top">
-            <div class="card-logo">
+            <div class="featured-banner-large">
               <img
-                v-if="t.logoUrl && !t._cardLogoFailed"
-                :src="t.logoUrl"
-                :alt="t.name"
-                @error="handleCardLogoError($event, t)"
+                v-if="featuredTournaments[0].bannerUrl && !featuredTournaments[0]._bannerFailed"
+                :src="featuredTournaments[0].bannerUrl"
+                :alt="featuredTournaments[0].name"
+                class="featured-banner-img"
+                loading="lazy"
+                @error="handleBannerError($event, featuredTournaments[0])"
               />
-              <span v-else class="logo-initials">{{ getInitials(t.name) }}</span>
+              <div
+                v-if="!featuredTournaments[0].bannerUrl || featuredTournaments[0]._bannerFailed"
+                class="featured-banner-fallback"
+                :class="`game-bg-${featuredTournaments[0].game}`"
+              >
+                <img
+                  v-if="(featuredTournaments[0].leagueLogo || featuredTournaments[0].logoUrl) && !featuredTournaments[0]._logoFallbackFailed"
+                  :src="featuredTournaments[0].leagueLogo || featuredTournaments[0].logoUrl"
+                  class="featured-fallback-logo"
+                  @error="handleLogoFallbackError($event, featuredTournaments[0])"
+                />
+                <span v-else class="featured-fallback-initials">{{ getInitials(featuredTournaments[0].name) }}</span>
+              </div>
+              <div class="featured-overlay"></div>
+              <span class="featured-badge">DESTAQUE</span>
+              <div class="featured-info-overlay">
+                <h3 class="featured-title-large">{{ getCardTitle(featuredTournaments[0]) }}</h3>
+                <p class="featured-desc">O maior torneio de {{ getGameLabel(featuredTournaments[0].game) }} do ano, reunindo as melhores equipes do mundo.</p>
+                <div class="featured-meta-row">
+                  <span class="featured-meta-item">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                    {{ formatCardDate(featuredTournaments[0].startDate, featuredTournaments[0].endDate) }}
+                  </span>
+                  <span v-if="featuredTournaments[0].location" class="featured-meta-item">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    {{ featuredTournaments[0].location }}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div class="card-title-area">
-              <h3 class="card-title">{{ getCardTitle(t) }}</h3>
-              <p class="card-subtitle">
-                <span class="card-game">{{ getGameLabel(t.game) }}</span>
-                <span v-if="t.leagueName" class="card-org"> &middot; {{ t.leagueName }}</span>
-              </p>
+          </a>
+        </div>
+
+        <!-- ALL TOURNAMENTS GRID (when filters active or scrolled down) -->
+        <div v-if="activeStatus !== 'all' || searchQuery || activeTier !== 'all' || activeFormat !== 'all' || activeRegion !== 'all'" class="section-block">
+          <div class="section-header">
+            <h2 class="section-title">Resultados</h2>
+          </div>
+
+          <div v-if="loading" class="cards-grid">
+            <div v-for="n in 6" :key="n" class="skeleton-card">
+              <div class="skeleton-banner"></div>
+              <div class="skeleton-body">
+                <div class="skeleton-line w60"></div>
+                <div class="skeleton-line w80"></div>
+                <div class="skeleton-line w40"></div>
+              </div>
             </div>
           </div>
 
-          <div class="card-details">
-            <div class="card-date-row">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>
-              <span>{{ formatCardDate(t.startDate, t.endDate) }}</span>
-            </div>
-            <div v-if="t.location" class="card-location-row">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-              <span>{{ t.location }}</span>
-            </div>
+          <div v-else-if="displayTournaments.length === 0" class="empty-state">
+            <svg class="empty-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <h3>Nenhum campeonato encontrado</h3>
+            <p>Tente ajustar os filtros para encontrar campeonatos.</p>
+            <button class="clear-filters-btn" @click="clearAllFilters">Limpar filtros</button>
           </div>
 
-          <div class="card-footer">
-            <span v-if="t.prizePool" class="card-prize" :class="getPrizeClass(t.prizePool)">{{ formatPrizePool(t.prizePool) }}</span>
-            <span v-if="getTeamCount(t) > 0" class="card-teams">{{ getTeamCount(t) }} equipes</span>
-            <span class="card-format" :class="t.online ? 'format-online' : 'format-lan'">{{ t.online ? 'Online' : 'LAN' }}</span>
+          <div v-else class="cards-grid">
+            <a
+              v-for="t in displayTournaments"
+              :key="t.id"
+              :href="`/campeonatos/${t.slug}`"
+              class="tournament-card"
+            >
+              <div class="card-banner">
+                <img
+                  v-if="t.bannerUrl && !t._bannerFailed"
+                  :src="t.bannerUrl"
+                  :alt="t.name"
+                  class="banner-image"
+                  loading="lazy"
+                  @error="handleBannerError($event, t)"
+                />
+                <div v-if="!t.bannerUrl || t._bannerFailed" class="banner-fallback" :class="`game-bg-${t.game}`">
+                  <img v-if="(t.leagueLogo || t.logoUrl) && !t._logoFallbackFailed" :src="t.leagueLogo || t.logoUrl" class="banner-fallback-logo" loading="lazy" @error="handleLogoFallbackError($event, t)" />
+                  <span v-else class="banner-fallback-initials">{{ getInitials(t.name) }}</span>
+                </div>
+                <span class="card-badge-status" :class="`status-${t.status}`">{{ statusLabel(t.status) }}</span>
+                <span v-if="t.tier" class="card-badge-tier" :class="`tier-${t.tier.toLowerCase()}`">{{ t.tier.toUpperCase() }}</span>
+                <div v-if="t.status === 'ongoing'" class="progress-bar"><div class="progress-fill" :style="{ width: getProgress(t) + '%' }"></div></div>
+              </div>
+              <div class="card-info">
+                <div class="card-info-top">
+                  <div class="card-logo">
+                    <img v-if="t.logoUrl && !t._cardLogoFailed" :src="t.logoUrl" :alt="t.name" @error="handleCardLogoError($event, t)" />
+                    <span v-else class="logo-initials-sm">{{ getInitials(t.name) }}</span>
+                  </div>
+                  <div class="card-title-area">
+                    <h3 class="card-title">{{ getCardTitle(t) }}</h3>
+                    <p class="card-subtitle"><span class="card-game">{{ getGameLabel(t.game) }}</span><span v-if="t.leagueName" class="card-org"> &middot; {{ t.leagueName }}</span></p>
+                  </div>
+                </div>
+                <div class="card-details">
+                  <div class="card-date-row">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                    <span>{{ formatCardDate(t.startDate, t.endDate) }}</span>
+                  </div>
+                  <div v-if="t.location" class="card-location-row">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>{{ t.location }}</span>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span v-if="t.prizePool" class="card-prize" :class="getPrizeClass(t.prizePool)">{{ formatPrizePool(t.prizePool) }}</span>
+                  <span v-if="getTeamCount(t) > 0" class="card-teams">{{ getTeamCount(t) }} equipes</span>
+                  <span class="card-format" :class="t.online ? 'format-online' : 'format-lan'">{{ t.online ? 'Online' : 'LAN' }}</span>
+                </div>
+              </div>
+            </a>
           </div>
         </div>
-      </a>
+
+      </div>
+
+      <!-- RIGHT: SIDEBAR -->
+      <aside class="sidebar">
+        <!-- FILTROS -->
+        <div class="sidebar-panel">
+          <h3 class="sidebar-panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18l-7 10.5V21l-4-2v-5.5L3 3z"/></svg>
+            Filtros
+          </h3>
+
+          <div class="filter-group">
+            <label class="filter-label">Jogo</label>
+            <select v-model="activeGame" class="sidebar-select" @change="load()">
+              <option v-for="g in games" :key="g.value" :value="g.value">{{ g.value === 'all' ? 'Todos os jogos' : g.label }}</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">Status</label>
+            <div class="status-radios">
+              <label
+                v-for="tab in statusTabs"
+                :key="tab.value"
+                class="status-radio"
+                :class="{ active: activeStatus === tab.value }"
+              >
+                <input type="radio" :value="tab.value" v-model="activeStatus" class="sr-only" />
+                <span class="radio-dot" :class="{ active: activeStatus === tab.value }"></span>
+                {{ tab.label }}
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">Período</label>
+            <select v-model="activeRegion" class="sidebar-select" @change="load()">
+              <option value="all">Todos os períodos</option>
+              <option v-for="r in regions.slice(1)" :key="r.value" :value="r.value">{{ r.label }}</option>
+            </select>
+          </div>
+
+          <button class="apply-filters-btn" @click="applyFilters">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            Aplicar filtros
+          </button>
+        </div>
+
+        <!-- TORNEIOS POR JOGO -->
+        <div class="sidebar-panel">
+          <div class="sidebar-panel-header">
+            <h3 class="sidebar-panel-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M7 2h10"/><path d="M12 2v6"/><path d="M9 22h6"/><path d="M12 18v4"/></svg>
+              Torneios por Jogo
+            </h3>
+            <a href="#" class="panel-link" @click.prevent="setGame('all')">Ver todos <span>&rarr;</span></a>
+          </div>
+          <div class="game-counts">
+            <a
+              v-for="gc in gameCounts"
+              :key="gc.value"
+              href="#"
+              class="game-count-row"
+              @click.prevent="setGame(gc.value)"
+            >
+              <span class="gc-icon" v-html="gc.icon"></span>
+              <span class="gc-label">{{ gc.label }}</span>
+              <span class="gc-count">{{ gc.count }}</span>
+              <span class="gc-arrow">&rsaquo;</span>
+            </a>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
@@ -248,7 +310,7 @@ const isSSR_seo = import.meta.env.SSR;
 useHead({
   title: 'Campeonatos — ProPlay News',
   meta: [
-    { name: 'description', content: 'Calendario completo de campeonatos e torneios de esports: CS2, Valorant, League of Legends, Dota 2 e Rainbow 6.' },
+    { name: 'description', content: 'Calendário completo de campeonatos e torneios de esports: CS2, Valorant, League of Legends, Dota 2 e Rainbow 6.' },
     { property: 'og:type', content: 'website' },
     { property: 'og:title', content: 'Campeonatos — ProPlay News' },
     { property: 'og:description', content: 'Torneios e campeonatos de esports ao vivo e futuros.' },
@@ -260,13 +322,23 @@ useHead({
 const isSSR = import.meta.env.SSR;
 const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000') : '';
 
+const gameIcons: Record<string, string> = {
+  all: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  csgo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
+  valorant: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12 12 2l10 10-10 10z"/></svg>',
+  lol: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6v12"/><path d="M6 12h12"/></svg>',
+  dota2: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>',
+  r6siege: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>',
+};
+
 const games = [
-  { label: 'Todos', value: 'all' },
-  { label: 'CS2', value: 'csgo' },
-  { label: 'Valorant', value: 'valorant' },
-  { label: 'LoL', value: 'lol' },
-  { label: 'Dota 2', value: 'dota2' },
-  { label: 'R6', value: 'r6siege' },
+  { label: 'Todos', value: 'all', icon: gameIcons.all },
+  { label: 'CS2', value: 'csgo', icon: gameIcons.csgo },
+  { label: 'Valorant', value: 'valorant', icon: gameIcons.valorant },
+  { label: 'LoL', value: 'lol', icon: gameIcons.lol },
+  { label: 'R6', value: 'r6siege', icon: gameIcons.r6siege },
+  { label: 'Dota 2', value: 'dota2', icon: gameIcons.dota2 },
+  { label: 'Rainbow 6', value: 'r6siege', icon: gameIcons.r6siege },
 ];
 
 const statusTabs = [
@@ -285,15 +357,6 @@ const regions = [
   { label: 'Ásia-Pacífico', value: 'APAC' },
 ];
 
-const tiers = [
-  { label: 'Tier: Todos', value: 'all' },
-  { label: 'Tier S', value: 's' },
-  { label: 'Tier A', value: 'a' },
-  { label: 'Tier B', value: 'b' },
-  { label: 'Tier C', value: 'c' },
-  { label: 'Tier D', value: 'd' },
-];
-
 const activeGame = ref('all');
 const activeStatus = ref('all');
 const activeRegion = ref('all');
@@ -304,52 +367,61 @@ const searchQuery = ref('');
 const tournaments = ref<any[]>([]);
 const loading = ref(!import.meta.env.SSR);
 const statusCounts = ref<Record<string, number>>({ all: 0, ongoing: 0, upcoming: 0, finished: 0 });
-
-const hasActiveFilters = computed(() =>
-  activeGame.value !== 'all' ||
-  activeStatus.value !== 'all' ||
-  activeRegion.value !== 'all' ||
-  activeTier.value !== 'all' ||
-  activeFormat.value !== 'all' ||
-  searchQuery.value.length > 0
-);
+const gameCountsRaw = ref<Record<string, number>>({});
 
 const filteredTournaments = computed(() => {
   let list = tournaments.value;
 
-  if (activeTier.value !== 'all') {
+  if (activeTier.value !== 'all')
     list = list.filter((t: any) => (t.tier || '').toLowerCase() === activeTier.value);
-  }
 
-  if (activeFormat.value !== 'all') {
-    list = list.filter((t: any) =>
-      activeFormat.value === 'online' ? t.online : !t.online
-    );
-  }
+  if (activeFormat.value !== 'all')
+    list = list.filter((t: any) => activeFormat.value === 'online' ? t.online : !t.online);
 
   if (searchQuery.value.trim()) {
     const q = searchQuery.value.trim().toLowerCase();
-    list = list.filter((t: any) =>
-      (t.name || '').toLowerCase().includes(q) ||
-      (t.leagueName || '').toLowerCase().includes(q)
-    );
+    list = list.filter((t: any) => (t.name || '').toLowerCase().includes(q) || (t.leagueName || '').toLowerCase().includes(q));
   }
 
   return list;
 });
 
+const upcomingTournaments = computed(() =>
+  tournaments.value
+    .filter((t: any) => t.status === 'upcoming' || t.status === 'ongoing')
+    .sort((a: any, b: any) => {
+      if (a.status === 'ongoing' && b.status !== 'ongoing') return -1;
+      if (a.status !== 'ongoing' && b.status === 'ongoing') return 1;
+      return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
+    })
+);
+
 const featuredTournaments = computed(() =>
-  tournaments.value.filter((t: any) => t.featured && (t.status === 'ongoing' || t.status === 'upcoming'))
+  tournaments.value.filter((t: any) => t.featured && (t.status === 'ongoing' || t.status === 'upcoming' || t.status === 'finished'))
 );
 
 const displayTournaments = computed(() => filteredTournaments.value);
+
+const gameCounts = computed(() => {
+  const counts = gameCountsRaw.value;
+  const list = [
+    { label: 'CS2', value: 'csgo', icon: gameIcons.csgo, count: counts['csgo'] || 0 },
+    { label: 'Valorant', value: 'valorant', icon: gameIcons.valorant, count: counts['valorant'] || 0 },
+    { label: 'Dota 2', value: 'dota2', icon: gameIcons.dota2, count: counts['dota2'] || 0 },
+    { label: 'R6', value: 'r6siege', icon: gameIcons.r6siege, count: counts['r6siege'] || 0 },
+    { label: 'LoL', value: 'lol', icon: gameIcons.lol, count: counts['lol'] || 0 },
+  ];
+  return list.sort((a, b) => b.count - a.count);
+});
 
 function getCount(status: string): number {
   if (status === 'all') return statusCounts.value.all || 0;
   return statusCounts.value[status] || 0;
 }
 
-function onFilterChange() {}
+function applyFilters() {
+  load();
+}
 
 watch([activeGame, activeStatus, activeRegion], () => {
   load();
@@ -374,6 +446,7 @@ async function load() {
     tournaments.value = (json.data || json.result?.data || []).map((t: any) => reactive({ ...t, _bannerFailed: false, _logoFallbackFailed: false, _cardLogoFailed: false }));
 
     await updateAllStatusCounts();
+    await updateGameCounts();
   } catch (error) {
     console.error('[Championships] Error loading tournaments:', error);
     tournaments.value = [];
@@ -402,6 +475,25 @@ async function updateAllStatusCounts() {
     };
   } catch (error) {
     console.error('[Championships] Error fetching status counts:', error);
+  }
+}
+
+async function updateGameCounts() {
+  try {
+    const base = isSSR ? `${apiBase}/esports` : '/api/esports';
+    const gameKeys = ['csgo', 'valorant', 'dota2', 'r6siege', 'lol'];
+    const counts: Record<string, number> = {};
+    for (const g of gameKeys) {
+      try {
+        const res = await fetch(`${base}/tournaments/counts?game=${g}`);
+        const json = await res.json();
+        const c = json.result || json;
+        counts[g] = c.all || 0;
+      } catch { counts[g] = 0; }
+    }
+    gameCountsRaw.value = counts;
+  } catch (error) {
+    console.error('[Championships] Error fetching game counts:', error);
   }
 }
 
@@ -494,6 +586,19 @@ function statusLabel(status: string): string {
   return map[status] || status;
 }
 
+function statusBadgeLabel(t: any): string {
+  if (t.status === 'ongoing') return 'AO VIVO';
+  if (t.status === 'upcoming') {
+    const now = new Date();
+    const start = new Date(t.startDate);
+    const diff = start.getTime() - now.getTime();
+    const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+    if (days <= 7) return 'EM BREVE';
+    return 'PRÓXIMO';
+  }
+  return statusLabel(t.status).toUpperCase();
+}
+
 function formatCardDate(startStr: string, endStr: string): string {
   if (!startStr) return 'Data a definir';
   const s = parseLocalDate(startStr);
@@ -509,9 +614,13 @@ function formatCardDate(startStr: string, endStr: string): string {
   const eMonth = e.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
   const eYear = e.getFullYear();
 
-  if (sYear === eYear && sMonth === eMonth) return `${sDay}\u2013${eDay} ${sMonth} ${sYear}`;
-  if (sYear === eYear) return `${sDay} ${sMonth} \u2013 ${eDay} ${eMonth} ${sYear}`;
-  return `${sDay} ${sMonth} ${sYear} \u2013 ${eDay} ${eMonth} ${eYear}`;
+  if (sYear === eYear && sMonth === eMonth) return `${sDay} \u2013 ${eDay} ${capitalize(sMonth)} ${sYear}`;
+  if (sYear === eYear) return `${sDay} ${capitalize(sMonth)} \u2013 ${eDay} ${capitalize(eMonth)} ${sYear}`;
+  return `${sDay} ${capitalize(sMonth)} ${sYear} \u2013 ${eDay} ${capitalize(eMonth)} ${eYear}`;
+}
+
+function capitalize(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
 function parseLocalDate(dateStr: string): Date {
@@ -541,9 +650,8 @@ function getCardTitle(t: any): string {
   if (!t) return '';
   const league = t.leagueName || '';
   const name = t.name || '';
-  if (['playoffs', 'group stage', 'regular season'].includes(name.toLowerCase())) {
+  if (['playoffs', 'group stage', 'regular season'].includes(name.toLowerCase()))
     return league ? `${league} \u2014 ${name}` : name;
-  }
   return name;
 }
 
@@ -586,9 +694,28 @@ onMounted(() => {
 .page-header {
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 2rem;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
   padding: 1.5rem 0 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.header-trophy-bg {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #B9F34A;
+  pointer-events: none;
 }
 
 .header-icon {
@@ -631,11 +758,14 @@ onMounted(() => {
 .games-nav {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
   flex-wrap: wrap;
 }
 
 .game-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.5rem 1.125rem;
   border-radius: 8px;
   background: #131923;
@@ -659,165 +789,181 @@ onMounted(() => {
   color: #0B0E13;
 }
 
-/* ─── FILTERS ROW ─── */
-.filters-row {
-  display: flex;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
-  align-items: center;
-  flex-wrap: wrap;
+.game-icon { display: flex; align-items: center; }
+
+/* ─── MAIN LAYOUT ─── */
+.main-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.5rem;
+  align-items: start;
 }
 
-.search-box {
-  position: relative;
-  flex: 1;
-  min-width: 200px;
-}
-
-.search-icon {
-  position: absolute;
-  left: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #A2ADBA;
-  pointer-events: none;
-}
-
-.search-input {
-  width: 100%;
-  padding: 0.5rem 0.75rem 0.5rem 2.25rem;
-  border-radius: 8px;
-  background: #131923;
-  border: 1px solid #293241;
-  color: #F2F5F8;
-  font-size: 0.875rem;
-  outline: none;
-  transition: border-color 0.15s;
-}
-
-.search-input::placeholder { color: #4a5568; }
-.search-input:focus { border-color: #B9F34A; }
-
-.filter-selects {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.filter-select {
-  padding: 0.5rem 2rem 0.5rem 0.75rem;
-  border-radius: 8px;
-  background: #131923;
-  border: 1px solid #293241;
-  color: #A2ADBA;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  outline: none;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A2ADBA' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.6rem center;
-  transition: border-color 0.15s;
-}
-
-.filter-select:focus { border-color: #B9F34A; }
-.filter-select option { background: #131923; color: #F2F5F8; }
-
-/* ─── STATUS TABS ─── */
-.status-tabs-container {
-  border-bottom: 1px solid #293241;
+/* ─── SECTION BLOCKS ─── */
+.section-block {
   margin-bottom: 1.5rem;
 }
 
-.status-tabs {
+.section-header {
   display: flex;
-  gap: 0;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
 }
 
-.status-tab {
-  background: transparent;
-  border: none;
-  color: #A2ADBA;
-  font-weight: 600;
-  font-size: 0.8125rem;
-  cursor: pointer;
-  padding: 0.75rem 1.25rem;
-  position: relative;
+.section-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #F2F5F8;
+  margin: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.section-emoji { font-size: 1.125rem; }
+
+.section-link {
+  font-size: 0.8125rem;
+  color: #A2ADBA;
+  text-decoration: none;
+  font-weight: 500;
   transition: color 0.15s;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
-.status-tab:hover { color: #F2F5F8; }
+.section-link:hover { color: #B9F34A; }
 
-.status-tab.active { color: #B9F34A; }
-
-.status-tab.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #B9F34A;
+/* ─── UPCOMING CARDS (horizontal) ─── */
+.upcoming-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
-.tab-count {
+.upcoming-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #131923;
+  border: 1px solid #293241;
+  border-radius: 10px;
+  padding: 1rem;
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+.upcoming-card:hover {
+  border-color: #3A4555;
+  transform: translateX(2px);
+}
+
+.upcoming-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
   background: #192230;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.upcoming-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+}
+
+.logo-initials {
+  font-size: 0.875rem;
+  font-weight: 700;
   color: #A2ADBA;
-  font-size: 0.6875rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  font-weight: 600;
 }
 
-.tab-count.active {
-  background: rgba(185, 243, 74, 0.15);
-  color: #B9F34A;
+.upcoming-info {
+  flex: 1;
+  min-width: 0;
 }
 
-/* ─── SECTION HEADING ─── */
-.section-heading {
-  font-size: 1rem;
+.upcoming-name {
+  font-size: 0.9375rem;
   font-weight: 700;
   color: #F2F5F8;
-  margin: 0 0 1rem;
+  margin: 0 0 0.25rem;
+  line-height: 1.3;
 }
 
-/* ─── FEATURED SECTION ─── */
-.featured-section {
-  margin-bottom: 2rem;
+.upcoming-meta {
+  font-size: 0.75rem;
+  color: #A2ADBA;
+  margin: 0 0 0.375rem;
 }
 
-.featured-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.upcoming-meta span { color: #A2ADBA; }
+
+.upcoming-details {
+  display: flex;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
-.featured-card {
+.upcoming-detail {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #A2ADBA;
+}
+
+.upcoming-detail svg { color: #4a5568; flex-shrink: 0; }
+
+.upcoming-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.upcoming-badge {
+  font-size: 0.625rem;
+  font-weight: 700;
+  padding: 0.25rem 0.625rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.upcoming-cta {
+  font-size: 0.8125rem;
+  color: #A2ADBA;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.upcoming-card:hover .upcoming-cta { color: #B9F34A; }
+
+/* ─── FEATURED LARGE CARD ─── */
+.featured-card-large {
   display: block;
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid #293241;
-  transition: border-color 0.2s, transform 0.2s;
+  transition: border-color 0.2s;
 }
 
-.featured-card:hover {
+.featured-card-large:hover {
   border-color: #B9F34A40;
-  transform: translateY(-2px);
 }
 
-.featured-banner {
+.featured-banner-large {
   position: relative;
   width: 100%;
-  height: 200px;
+  height: 280px;
   overflow: hidden;
 }
 
@@ -836,32 +982,37 @@ onMounted(() => {
 }
 
 .featured-fallback-logo {
-  max-width: 50%;
-  max-height: 50%;
+  max-width: 40%;
+  max-height: 40%;
   object-fit: contain;
   opacity: 0.85;
   filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));
 }
 
 .featured-fallback-initials {
-  font-size: 2.5rem;
+  font-size: 3rem;
   font-weight: 900;
   color: rgba(255,255,255,0.08);
-  letter-spacing: 0.1em;
 }
 
 .featured-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(11,14,19,0.95) 0%, rgba(11,14,19,0.4) 50%, transparent 100%);
+  background: linear-gradient(to top, rgba(11,14,19,0.95) 0%, rgba(11,14,19,0.5) 40%, transparent 100%);
 }
 
-.featured-badges {
+.featured-badge {
   position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  display: flex;
-  gap: 0.375rem;
+  top: 1rem;
+  left: 1rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  background: #B9F34A;
+  color: #0B0E13;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .featured-info-overlay {
@@ -869,55 +1020,237 @@ onMounted(() => {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 1rem;
+  padding: 1.5rem;
 }
 
-.featured-game-tag {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: #B9F34A;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.featured-title-large {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #F2F5F8;
+  margin: 0 0 0.5rem;
+  line-height: 1.2;
 }
 
-.featured-title {
-  font-size: 1.0625rem;
+.featured-desc {
+  font-size: 0.875rem;
+  color: #A2ADBA;
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.featured-meta-row {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.featured-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: #A2ADBA;
+}
+
+.featured-meta-item svg { color: #4a5568; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.sidebar-panel {
+  background: #131923;
+  border: 1px solid #293241;
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.sidebar-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.sidebar-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: #F2F5F8;
-  margin: 0.25rem 0 0.375rem;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin: 0 0 1rem;
 }
 
-.featured-meta {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+.sidebar-panel-title svg { color: #A2ADBA; }
+
+.sidebar-panel-header .sidebar-panel-title { margin-bottom: 0; }
+
+.panel-link {
   font-size: 0.75rem;
   color: #A2ADBA;
-  margin-bottom: 0.5rem;
+  text-decoration: none;
+  font-weight: 500;
 }
 
-.featured-org { font-weight: 600; }
+.panel-link:hover { color: #B9F34A; }
 
-.featured-stats {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
+/* ─── FILTER GROUPS ─── */
+.filter-group {
+  margin-bottom: 1rem;
+}
+
+.filter-label {
   font-size: 0.75rem;
+  font-weight: 600;
+  color: #A2ADBA;
+  margin-bottom: 0.5rem;
+  display: block;
 }
 
-.featured-prize { color: #ECC94B; font-weight: 700; }
-.featured-teams { color: #A2ADBA; }
-.featured-format { color: #A2ADBA; opacity: 0.7; }
+.sidebar-select {
+  width: 100%;
+  padding: 0.5rem 2rem 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: #192230;
+  border: 1px solid #293241;
+  color: #F2F5F8;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A2ADBA' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  transition: border-color 0.15s;
+}
+
+.sidebar-select:focus { border-color: #B9F34A; }
+.sidebar-select option { background: #192230; color: #F2F5F8; }
+
+/* ─── STATUS RADIOS ─── */
+.status-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.status-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: #A2ADBA;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  transition: color 0.15s;
+}
+
+.status-radio:hover { color: #F2F5F8; }
+
+.status-radio.active { color: #F2F5F8; font-weight: 600; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  border: 0;
+}
+
+.radio-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #4a5568;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.radio-dot.active {
+  border-color: #B9F34A;
+  background: #B9F34A;
+  box-shadow: 0 0 0 2px rgba(185,243,74,0.2);
+}
+
+.apply-filters-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: 8px;
+  background: #B9F34A;
+  color: #0B0E13;
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  margin-top: 0.25rem;
+}
+
+.apply-filters-btn:hover { background: #a8e033; }
+.apply-filters-btn:active { transform: scale(0.98); }
+
+/* ─── GAME COUNTS ─── */
+.game-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.game-count-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.game-count-row:hover { background: #19223080; }
+
+.gc-icon {
+  display: flex;
+  align-items: center;
+  color: #A2ADBA;
+}
+
+.gc-label {
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #F2F5F8;
+}
+
+.gc-count {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #A2ADBA;
+}
+
+.gc-arrow {
+  font-size: 1.25rem;
+  color: #4a5568;
+  font-weight: 300;
+}
 
 /* ─── CARDS GRID ─── */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 1rem;
 }
 
@@ -938,20 +1271,15 @@ onMounted(() => {
   transform: translateY(-2px);
 }
 
-/* ─── CARD BANNER ─── */
 .card-banner {
   position: relative;
   width: 100%;
-  height: 140px;
+  height: 120px;
   overflow: hidden;
   background: #0B0E13;
 }
 
-.banner-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.banner-image { width: 100%; height: 100%; object-fit: cover; }
 
 .banner-fallback {
   width: 100%;
@@ -973,22 +1301,19 @@ onMounted(() => {
   font-size: 2rem;
   font-weight: 900;
   color: rgba(255,255,255,0.08);
-  letter-spacing: 0.1em;
 }
 
-/* Game-specific banner backgrounds */
 .game-bg-csgo { background: linear-gradient(135deg, #131923 0%, #1a2540 100%); }
 .game-bg-valorant { background: linear-gradient(135deg, #131923 0%, #2d1b4e 100%); }
 .game-bg-lol { background: linear-gradient(135deg, #0f1d23 0%, #1a3040 100%); }
 .game-bg-dota2 { background: linear-gradient(135deg, #131923 0%, #3d1f1f 100%); }
 .game-bg-r6siege { background: linear-gradient(135deg, #131923 0%, #2e3d1f 100%); }
 
-/* ─── CARD BADGES ─── */
 .card-badge-status {
   position: absolute;
-  top: 0.625rem;
-  left: 0.625rem;
-  font-size: 0.625rem;
+  top: 0.5rem;
+  left: 0.5rem;
+  font-size: 0.6rem;
   font-weight: 700;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
@@ -999,30 +1324,28 @@ onMounted(() => {
 
 .card-badge-tier {
   position: absolute;
-  top: 0.625rem;
-  right: 0.625rem;
-  font-size: 0.625rem;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-size: 0.6rem;
   font-weight: 800;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
   z-index: 1;
   backdrop-filter: blur(4px);
 }
 
-.badge-status, .status-ongoing { background: #DC2626; color: #fff; }
+.status-ongoing { background: #DC2626; color: #fff; }
 .status-upcoming { background: #2563EB; color: #fff; }
 .status-finished { background: #4a5568; color: #cbd5e0; }
 .status-cancelled { background: #374151; color: #9CA3AF; }
 
-.badge-tier, .tier-s { background: rgba(236,201,75,0.2); color: #ECC94B; border: 1px solid rgba(236,201,75,0.3); }
+.tier-s { background: rgba(236,201,75,0.2); color: #ECC94B; border: 1px solid rgba(236,201,75,0.3); }
 .tier-a { background: rgba(183,148,244,0.2); color: #B794F4; border: 1px solid rgba(183,148,244,0.3); }
 .tier-b { background: rgba(99,179,237,0.2); color: #63B3ED; border: 1px solid rgba(99,179,237,0.3); }
 .tier-c { background: rgba(104,211,145,0.2); color: #68D391; border: 1px solid rgba(104,211,145,0.3); }
 .tier-d { background: rgba(160,174,192,0.15); color: #A0AEC0; border: 1px solid rgba(160,174,192,0.2); }
 
-/* ─── PROGRESS BAR ─── */
 .progress-bar {
   position: absolute;
   bottom: 0;
@@ -1038,24 +1361,23 @@ onMounted(() => {
   transition: width 0.3s ease;
 }
 
-/* ─── CARD INFO ─── */
 .card-info {
-  padding: 0.875rem;
+  padding: 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.5rem;
   flex: 1;
 }
 
 .card-info-top {
   display: flex;
   align-items: flex-start;
-  gap: 0.625rem;
+  gap: 0.5rem;
 }
 
 .card-logo {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
   background: #192230;
   overflow: hidden;
@@ -1065,25 +1387,14 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-.card-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
+.card-logo img { width: 100%; height: 100%; object-fit: contain; }
 
-.logo-initials {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: #A2ADBA;
-}
+.logo-initials-sm { font-size: 0.625rem; font-weight: 700; color: #A2ADBA; }
 
-.card-title-area {
-  flex: 1;
-  min-width: 0;
-}
+.card-title-area { flex: 1; min-width: 0; }
 
 .card-title {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #F2F5F8;
   margin: 0;
@@ -1095,7 +1406,7 @@ onMounted(() => {
 }
 
 .card-subtitle {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   color: #A2ADBA;
   margin: 0.125rem 0 0;
   overflow: hidden;
@@ -1106,7 +1417,6 @@ onMounted(() => {
 .card-game { font-weight: 600; color: #B9F34A; }
 .card-org { color: #A2ADBA; }
 
-/* ─── CARD DETAILS ─── */
 .card-details {
   display: flex;
   flex-direction: column;
@@ -1117,77 +1427,44 @@ onMounted(() => {
 .card-location-row {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
   color: #A2ADBA;
 }
 
 .card-date-row svg,
-.card-location-row svg {
-  color: #4a5568;
-  flex-shrink: 0;
-}
+.card-location-row svg { color: #4a5568; flex-shrink: 0; }
 
-.card-location-row span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.card-location-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ─── CARD FOOTER ─── */
 .card-footer {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
   padding-top: 0.5rem;
   border-top: 1px solid #293241;
   margin-top: auto;
 }
 
-.card-prize {
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
+.card-prize { font-size: 0.75rem; font-weight: 700; }
 .card-prize.prize-money { color: #ECC94B; }
 .card-prize.prize-slot { color: #63B3ED; }
-
-.card-teams {
-  font-size: 0.75rem;
-  color: #A2ADBA;
-  font-weight: 500;
-}
+.card-teams { font-size: 0.6875rem; color: #A2ADBA; }
 
 .card-format {
-  font-size: 0.625rem;
+  font-size: 0.5625rem;
   font-weight: 700;
-  padding: 0.15rem 0.4rem;
+  padding: 0.125rem 0.375rem;
   border-radius: 3px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
   margin-left: auto;
 }
 
-.format-lan {
-  background: rgba(185,243,74,0.1);
-  color: #B9F34A;
-  border: 1px solid rgba(185,243,74,0.2);
-}
+.format-lan { background: rgba(185,243,74,0.1); color: #B9F34A; border: 1px solid rgba(185,243,74,0.2); }
+.format-online { background: rgba(99,179,237,0.1); color: #63B3ED; border: 1px solid rgba(99,179,237,0.2); }
 
-.format-online {
-  background: rgba(99,179,237,0.1);
-  color: #63B3ED;
-  border: 1px solid rgba(99,179,237,0.2);
-}
-
-/* ─── LOADING ─── */
-.cards-grid-loading {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-}
-
+/* ─── SKELETON ─── */
 .skeleton-card {
   border-radius: 10px;
   overflow: hidden;
@@ -1196,14 +1473,14 @@ onMounted(() => {
 }
 
 .skeleton-banner {
-  height: 140px;
+  height: 120px;
   background: linear-gradient(90deg, #192230 25%, #293241 50%, #192230 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
 
 .skeleton-body {
-  padding: 0.875rem;
+  padding: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -1229,14 +1506,11 @@ onMounted(() => {
 /* ─── EMPTY STATE ─── */
 .empty-state {
   text-align: center;
-  padding: 4rem 2rem;
+  padding: 3rem 2rem;
   color: #A2ADBA;
 }
 
-.empty-icon {
-  color: #293241;
-  margin-bottom: 1rem;
-}
+.empty-icon { color: #293241; margin-bottom: 1rem; }
 
 .empty-state h3 {
   color: #F2F5F8;
@@ -1245,10 +1519,7 @@ onMounted(() => {
   font-weight: 700;
 }
 
-.empty-state p {
-  margin: 0 0 1.25rem;
-  font-size: 0.875rem;
-}
+.empty-state p { margin: 0 0 1rem; font-size: 0.875rem; }
 
 .clear-filters-btn {
   padding: 0.5rem 1.5rem;
@@ -1268,25 +1539,25 @@ onMounted(() => {
 }
 
 /* ─── RESPONSIVE ─── */
-@media (max-width: 899px) {
-  .cards-grid,
-  .cards-grid-loading,
-  .featured-grid {
+@media (max-width: 1024px) {
+  .main-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    display: grid;
     grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
   }
 }
 
 @media (max-width: 767px) {
-  .championships-page {
-    padding: 0 0 1.5rem;
-  }
+  .championships-page { padding: 0 0 1.5rem; }
 
-  .page-header {
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem 0;
-  }
-
+  .page-header { padding: 1rem 0; }
+  .header-left { flex-direction: column; gap: 0.75rem; }
+  .header-trophy-bg { display: none; }
   .page-title { font-size: 1.5rem; }
 
   .games-nav {
@@ -1297,38 +1568,30 @@ onMounted(() => {
     scrollbar-width: none;
   }
   .games-nav::-webkit-scrollbar { display: none; }
-  .game-tab { flex-shrink: 0; }
+  .game-tab { flex-shrink: 0; font-size: 0.8125rem; padding: 0.4375rem 0.875rem; }
 
-  .filters-row {
+  .upcoming-card {
     flex-direction: column;
-    gap: 0.5rem;
+    align-items: flex-start;
+    gap: 0.75rem;
   }
 
-  .search-box { min-width: unset; }
-
-  .filter-selects {
+  .upcoming-right {
+    flex-direction: row;
     width: 100%;
+    justify-content: space-between;
+    align-items: center;
   }
 
-  .filter-select {
-    flex: 1;
-    min-width: 0;
-  }
+  .featured-banner-large { height: 200px; }
+  .featured-title-large { font-size: 1.125rem; }
 
-  .status-tabs {
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .status-tabs::-webkit-scrollbar { display: none; }
-  .status-tab { flex-shrink: 0; }
+  .cards-grid { grid-template-columns: 1fr; }
 
-  .cards-grid,
-  .cards-grid-loading,
-  .featured-grid {
+  .sidebar {
     grid-template-columns: 1fr;
   }
 
-  .featured-banner { height: 160px; }
+  .section-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
 }
 </style>
