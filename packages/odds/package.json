@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/odds",
-    "version": "0.1.508",
+    "version": "0.1.509",
     "description": "Odds package for CMMV",
     "scripts": {
         "build": "tsup",

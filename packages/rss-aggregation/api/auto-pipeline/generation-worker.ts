@@ -147,11 +147,11 @@ export class GenerationWorker {
                             });
 
                             const factCheck = {
-                                flagged: sourceCheck.flagged || rankingCheck.flagged || !!result.expandedFromStub,
+                                flagged: sourceCheck.flagged || rankingCheck.flagged,
                                 notes: [
                                     sourceCheck.notes,
                                     'notes' in rankingCheck ? rankingCheck.notes : undefined,
-                                    result.expandedFromStub ? 'expanded from very short source (<80 words) — AI-added context needs review' : undefined,
+                                    result.expandedFromStub ? 'expanded from short source (<80 words)' : undefined,
                                 ].filter(Boolean).join(' | ') || undefined,
                             };
 

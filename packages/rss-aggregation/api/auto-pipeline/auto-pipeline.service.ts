@@ -74,7 +74,7 @@ export class AutoPipelineService {
     // CRON TRIGGERS
     // ═══════════════════════════════════════════════════════════
 
-    @Cron(CronExpression.EVERY_2_HOURS)
+    @Cron("0,30 * * * *")
     async classifyWorkerCron() {
         try {
             if (!AutoPipelineService.isEnabled()) return;
