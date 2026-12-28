@@ -33,6 +33,24 @@
         </div>
       </div>
 
+      <!-- Nacionalidade -->
+      <div class="filter-pill" @click.stop="toggleMenu('nationality')" ref="nationalityDropdownRef">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        <span>{{ activeNationality ? countryName(activeNationality) : 'País' }}</span>
+        <svg class="chevron" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div v-if="openMenu === 'nationality'" class="dropdown-menu dropdown-wide" @click.stop>
+          <input v-model="nationalitySearch" type="text" class="dropdown-search" placeholder="Buscar país..." @input.stop />
+          <button class="dropdown-item" :class="{ active: activeNationality === '' }" @click="activeNationality = ''; openMenu = ''; currentPage = 1; loadPlayers()">
+            Todos os países
+          </button>
+          <button v-for="n in filteredNationalities" :key="n.code" class="dropdown-item"
+            :class="{ active: activeNationality === n.code }" @click="activeNationality = n.code; openMenu = ''; currentPage = 1; loadPlayers()">
+            <img :src="`https://flagcdn.com/20x15/${n.code.toLowerCase()}.png`" :alt="n.code" class="flag-icon-sm" loading="lazy" />
+            {{ countryName(n.code) }} <span style="color:#6b7280;font-size:0.75rem">({{ n.count }})</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Região -->
       <div class="filter-pill" @click.stop="toggleMenu('region')" ref="regionDropdownRef">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
@@ -56,9 +74,10 @@
           <button class="dropdown-item" :class="{ active: activeTeam === '' }" @click="activeTeam = ''; openMenu = ''; currentPage = 1; loadPlayers()">
             Todas
           </button>
-          <button v-for="t in filteredTeams" :key="t" class="dropdown-item"
-            :class="{ active: activeTeam === t }" @click="activeTeam = t; openMenu = ''; currentPage = 1; loadPlayers()">
-            {{ t }}
+          <div v-if="tier1Teams.length > 0 && !teamSearch" class="dropdown-divider-label">Tier 1</div>
+          <button v-for="t in filteredTeams" :key="t.name" class="dropdown-item"
+            :class="{ active: activeTeam === t.name }" @click="activeTeam = t.name; openMenu = ''; currentPage = 1; loadPlayers()">
+            {{ t.name }} <span style="color:#6b7280;font-size:0.75rem">({{ t.count }})</span>
           </button>
         </div>
       </div>
@@ -98,6 +117,9 @@
       </span>
       <span v-if="activeRegion" class="chip" @click="activeRegion = ''; currentPage = 1; loadPlayers()">
         Região: {{ regionOptions.find(r => r.value === activeRegion)?.label }} <span class="chip-x">×</span>
+      </span>
+      <span v-if="activeNationality" class="chip" @click="activeNationality = ''; currentPage = 1; loadPlayers()">
+        País: {{ countryName(activeNationality) }} <span class="chip-x">×</span>
       </span>
       <span v-if="activeTeam" class="chip" @click="activeTeam = ''; currentPage = 1; loadPlayers()">
         Equipe: {{ activeTeam }} <span class="chip-x">×</span>
@@ -313,6 +335,7 @@ const route = useRoute();
 const activeGame = ref((route.query.game as string) || 'csgo');
 const activeRole = ref((route.query.role as string) || 'all');
 const activeRegion = ref((route.query.region as string) || '');
+const activeNationality = ref((route.query.nationality as string) || '');
 const activeTeam = ref((route.query.team as string) || '');
 const activeStatus = ref((route.query.status as string) || '');
 const searchQuery = ref((route.query.search as string) || '');
@@ -324,22 +347,31 @@ const totalResults = ref(0);
 const totalPages = ref(1);
 const openMenu = ref('');
 const teamSearch = ref('');
+const nationalitySearch = ref('');
 const sortField = ref('');
 const sortDir = ref<'asc' | 'desc'>('asc');
-const knownTeams = ref<string[]>([]);
+const knownTeams = ref<Array<{ name: string; count: number; tier1: boolean }>>([]);
+const nationalities = ref<Array<{ code: string; count: number }>>([]);
 
 const isGameFiltered = computed(() => activeGame.value !== '');
 
-const gamesWithRoles = ref<Set<string>>(new Set(['lol', 'dota2']));
+const gamesWithRoles = ref<Set<string>>(new Set(['lol', 'dota2', 'csgo', 'valorant', 'r6siege']));
 const hasRoles = computed(() => gamesWithRoles.value.has(activeGame.value));
 
 const hasActiveFilters = computed(() =>
-  activeRole.value !== 'all' || activeRegion.value !== '' || activeTeam.value !== '' || activeStatus.value !== ''
+  activeRole.value !== 'all' || activeRegion.value !== '' || activeNationality.value !== '' || activeTeam.value !== '' || activeStatus.value !== ''
 );
 
+const tier1Teams = computed(() => knownTeams.value.filter(t => t.tier1));
 const filteredTeams = computed(() => {
   const q = teamSearch.value.toLowerCase();
-  return q ? knownTeams.value.filter(t => t.toLowerCase().includes(q)).slice(0, 15) : knownTeams.value.slice(0, 15);
+  if (q) return knownTeams.value.filter(t => t.name.toLowerCase().includes(q)).slice(0, 20);
+  return knownTeams.value.slice(0, 30);
+});
+const filteredNationalities = computed(() => {
+  const q = nationalitySearch.value.toLowerCase();
+  if (q) return nationalities.value.filter(n => countryName(n.code).toLowerCase().includes(q) || n.code.toLowerCase().includes(q)).slice(0, 20);
+  return nationalities.value.slice(0, 30);
 });
 
 const roleTabs = computed(() => {
@@ -352,6 +384,28 @@ const roleTabs = computed(() => {
   };
   return roles[activeGame.value] || ['all'];
 });
+
+const COUNTRY_NAMES: Record<string, string> = {
+  BR: 'Brasil', US: 'EUA', RU: 'Rússia', UA: 'Ucrânia', DK: 'Dinamarca', SE: 'Suécia',
+  KZ: 'Cazaquistão', TR: 'Turquia', RO: 'Romênia', MN: 'Mongólia', CN: 'China',
+  AR: 'Argentina', CA: 'Canadá', FR: 'França', FI: 'Finlândia', AU: 'Austrália',
+  PL: 'Polônia', BY: 'Belarus', DE: 'Alemanha', BA: 'Bósnia', NO: 'Noruega',
+  LV: 'Letônia', ES: 'Espanha', CZ: 'Tchéquia', IL: 'Israel', BG: 'Bulgária',
+  GB: 'Reino Unido', SK: 'Eslováquia', RS: 'Sérvia', ID: 'Indonésia', PH: 'Filipinas',
+  KR: 'Coreia do Sul', JP: 'Japão', CL: 'Chile', CO: 'Colômbia', MX: 'México',
+  PT: 'Portugal', IT: 'Itália', NL: 'Holanda', HU: 'Hungria', GR: 'Grécia',
+  PE: 'Peru', UY: 'Uruguai', PY: 'Paraguai', VE: 'Venezuela', EC: 'Equador',
+  SG: 'Singapura', MY: 'Malásia', TH: 'Tailândia', VN: 'Vietnã', TW: 'Taiwan',
+  HK: 'Hong Kong', IN: 'Índia', PK: 'Paquistão', NZ: 'Nova Zelândia',
+  LT: 'Lituânia', EE: 'Estônia', HR: 'Croácia', ME: 'Montenegro',
+  GE: 'Geórgia', AM: 'Armênia', AZ: 'Azerbaijão', UZ: 'Uzbequistão',
+  SA: 'Arábia Saudita', AE: 'Emirados Árabes', JO: 'Jordânia', LB: 'Líbano',
+  BE: 'Bélgica', CH: 'Suíça', AT: 'Áustria', IE: 'Irlanda',
+  ZA: 'África do Sul', MA: 'Marrocos', EG: 'Egito',
+};
+function countryName(code: string): string {
+  return COUNTRY_NAMES[code?.toUpperCase()] || code || '';
+}
 
 function roleLabel(role: string): string {
   const map: Record<string, string> = {
@@ -431,15 +485,18 @@ function sortIndicator(field: string) {
 function switchGame(game: string) {
   activeGame.value = game;
   activeRole.value = 'all';
+  activeNationality.value = '';
   activeTeam.value = '';
   currentPage.value = 1;
   loadPlayers();
   loadTeams();
+  loadNationalities();
 }
 
 function clearFilters() {
   activeRole.value = 'all';
   activeRegion.value = '';
+  activeNationality.value = '';
   activeTeam.value = '';
   activeStatus.value = '';
   searchQuery.value = '';
@@ -465,12 +522,25 @@ async function loadTeams() {
   }
 }
 
+async function loadNationalities() {
+  try {
+    const url = isSSR ? `${apiBase}/esports/players/nationalities?game=${activeGame.value}` : `/api/esports/players/nationalities?game=${activeGame.value}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const result = json.result || json;
+    nationalities.value = result.data || [];
+  } catch {
+    nationalities.value = [];
+  }
+}
+
 function updateUrl() {
   if (isSSR) return;
   const params = new URLSearchParams();
   if (activeGame.value !== 'csgo') params.set('game', activeGame.value);
   if (activeRole.value !== 'all') params.set('role', activeRole.value);
   if (activeRegion.value) params.set('region', activeRegion.value);
+  if (activeNationality.value) params.set('nationality', activeNationality.value);
   if (activeTeam.value) params.set('team', activeTeam.value);
   if (activeStatus.value) params.set('status', activeStatus.value);
   if (searchQuery.value) params.set('search', searchQuery.value);
@@ -486,6 +556,7 @@ async function loadPlayers() {
     params.set('game', activeGame.value);
     if (activeRole.value !== 'all') params.set('role', activeRole.value);
     if (activeRegion.value) params.set('region', activeRegion.value);
+    if (activeNationality.value) params.set('nationality', activeNationality.value);
     if (activeTeam.value) params.set('team', activeTeam.value);
     if (activeStatus.value) params.set('status', activeStatus.value);
     if (searchQuery.value) params.set('search', searchQuery.value);
@@ -560,8 +631,8 @@ if (!isSSR) {
   document.addEventListener('click', () => { openMenu.value = ''; });
 }
 
-onServerPrefetch(async () => { await loadPlayers(); await loadTeams(); });
-onMounted(() => { if (players.value.length === 0) loadPlayers(); if (knownTeams.value.length === 0) loadTeams(); });
+onServerPrefetch(async () => { await loadPlayers(); await loadTeams(); await loadNationalities(); });
+onMounted(() => { if (players.value.length === 0) loadPlayers(); if (knownTeams.value.length === 0) loadTeams(); if (nationalities.value.length === 0) loadNationalities(); });
 </script>
 
 <style scoped>
@@ -618,6 +689,7 @@ onMounted(() => { if (players.value.length === 0) loadPlayers(); if (knownTeams.
 }
 .dropdown-item:hover { background: #192230; color: #F2F5F8; }
 .dropdown-item.active { color: #B9F34A; font-weight: 700; }
+.dropdown-divider-label { padding: 0.375rem 0.75rem; font-size: 0.6875rem; font-weight: 700; color: #B9F34A; text-transform: uppercase; letter-spacing: 0.05em; }
 
 .search-box {
   display: flex; align-items: center; gap: 0.4rem;
