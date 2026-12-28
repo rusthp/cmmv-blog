@@ -1,25 +1,28 @@
 <template>
   <div class="matches-page">
-    <!-- Hero Header -->
+    <!-- Hero Header with BG image -->
     <div class="hero-header">
-      <div class="hero-badge">CENTRAL DE COMPETICOES</div>
-      <h1 class="hero-title">Partidas</h1>
-      <p class="hero-subtitle">Acompanhe o calendario completo das principais competicoes de CS2, Valorant, LoL e muito mais.</p>
+      <div class="hero-bg"></div>
+      <div class="hero-content">
+        <div class="hero-badge">CENTRAL DE COMPETIÇÕES</div>
+        <h1 class="hero-title">Partidas</h1>
+        <p class="hero-subtitle">Acompanhe o calendário completo das principais competições de CS2, Valorant, LoL e muito mais.</p>
+      </div>
     </div>
 
-    <!-- View Tabs + Filters -->
+    <!-- Controls Bar -->
     <div class="controls-bar">
       <div class="view-tabs">
         <button class="view-tab" :class="{ active: viewMode === 'month' }" @click="viewMode = 'month'">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          Mes
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Mês
         </button>
         <button class="view-tab" :class="{ active: viewMode === 'week' }" @click="viewMode = 'week'">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M10 4v18"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M10 4v18"/></svg>
           Semana
         </button>
         <button class="view-tab" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
           Lista
         </button>
       </div>
@@ -28,9 +31,12 @@
         <select v-model="activeGame" class="filter-select" @change="loadAll()">
           <option v-for="g in gameTabs" :key="g.value" :value="g.value">{{ g.label }}</option>
         </select>
+        <select v-model="activeTournament" class="filter-select" @change="loadAll()">
+          <option value="all">Todos os Campeonatos</option>
+        </select>
         <label class="live-toggle">
           <input type="checkbox" v-model="onlyLive" @change="loadAll()" />
-          <span class="toggle-dot"></span>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
           Somente ao vivo
         </label>
       </div>
@@ -39,10 +45,10 @@
         <button class="today-btn" @click="goToday()">Hoje</button>
         <div class="month-nav">
           <button class="nav-arrow" @click="navPrev()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
           <button class="nav-arrow" @click="navNext()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
       </div>
@@ -59,24 +65,32 @@
         <!-- MONTH VIEW -->
         <div v-if="viewMode === 'month'" class="calendar-view">
           <div class="calendar-header">
+            <div class="cal-nav-inline" v-if="viewMode !== 'list'">
+              <button class="nav-arrow-sm" @click="navPrev()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button class="nav-arrow-sm" @click="navNext()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
             <span class="month-label">{{ currentMonthLabel }}</span>
           </div>
           <div class="cal-grid">
             <div class="cal-day-name" v-for="d in weekDays" :key="d">{{ d }}</div>
             <div v-for="(cell, i) in calendarCells" :key="i"
-              class="cal-cell" :class="{ 'other-month': !cell.currentMonth, 'is-today': cell.isToday, 'has-matches': cell.matches.length > 0 }"
+              class="cal-cell" :class="{ 'other-month': !cell.currentMonth, 'is-today': cell.isToday, 'has-matches': cell.matches.length > 0, 'has-live': cell.liveCount > 0 }"
               @click="cell.matches.length && selectDay(cell.date)">
               <span class="cal-date">{{ cell.day }}</span>
               <div class="cal-badges" v-if="cell.matches.length > 0">
+                <span v-if="cell.liveCount > 0" class="cal-badge badge-live-cell">
+                  <span class="live-dot"></span> AO VIVO · {{ cell.liveCount }}
+                </span>
                 <template v-for="(count, game) in cell.gameCounts" :key="game">
                   <span class="cal-badge" :class="'badge-' + game">
                     <span class="gi" v-html="gameIconSvg(game as string)"></span>
-                    {{ count }}
+                    {{ gameShort(game as string) }} · {{ count }}
                   </span>
                 </template>
-                <span v-if="cell.liveCount > 0" class="cal-badge badge-live">
-                  <span class="live-dot-sm"></span> AO VIVO {{ cell.liveCount }}
-                </span>
               </div>
             </div>
           </div>
@@ -85,6 +99,14 @@
         <!-- WEEK VIEW -->
         <div v-if="viewMode === 'week'" class="week-view">
           <div class="calendar-header">
+            <div class="cal-nav-inline">
+              <button class="nav-arrow-sm" @click="navPrev()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button class="nav-arrow-sm" @click="navNext()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
             <span class="month-label">{{ weekLabel }}</span>
           </div>
           <div class="week-grid">
@@ -100,7 +122,7 @@
                   <div class="wm-header">
                     <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
                     <span class="wm-time" v-if="m.status === 'running'">
-                      <span class="live-dot-sm"></span> AO VIVO
+                      <span class="live-dot"></span> AO VIVO
                     </span>
                     <span class="wm-time" v-else>{{ formatTime(m.scheduledAt) }}</span>
                   </div>
@@ -135,7 +157,7 @@
                 <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
                 <span class="lm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
                 <span class="lm-time" v-if="m.status === 'running'">
-                  <span class="live-dot-sm"></span> AO VIVO
+                  <span class="live-dot"></span> AO VIVO
                 </span>
                 <span class="lm-time" v-else>{{ formatTime(m.scheduledAt || m.startedAt) }}</span>
               </div>
@@ -159,7 +181,7 @@
           </template>
           <div v-if="allMatches.length === 0" class="empty-state">
             <h3>Nenhuma partida encontrada</h3>
-            <p>Aguarde a sincronizacao ou altere os filtros.</p>
+            <p>Aguarde a sincronização ou altere os filtros.</p>
           </div>
         </div>
       </div>
@@ -167,27 +189,28 @@
       <!-- Sidebar -->
       <aside class="sidebar">
         <!-- Live Now -->
-        <div class="sidebar-section" v-if="liveMatches.length > 0">
+        <div class="sidebar-section sb-live" v-if="liveMatches.length > 0">
           <div class="sidebar-header">
-            <span class="live-dot-sm"></span>
+            <span class="live-dot lg"></span>
             <span class="sidebar-title live-title">AO VIVO AGORA</span>
-            <a href="/partidas?view=list&live=1" class="sidebar-link">Ver todas</a>
+            <a href="/partidas?view=list&live=1" class="sidebar-link">Ver todas →</a>
           </div>
           <a v-for="m in liveMatches.slice(0, 3)" :key="m.id" :href="`/partida/${m.id}`" class="sidebar-match sidebar-match-live">
             <div class="sm-header">
-              <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
-              <span class="sm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
-              <span class="sm-live-timer"><span class="live-dot-sm"></span></span>
+              <span class="sm-game-info">{{ gameLabel(m.game) }} · Bo{{ m.numberOfGames || '?' }}</span>
+              <span class="sm-live-badge">
+                <span class="live-dot"></span> {{ formatElapsed(m.startedAt) }}
+              </span>
             </div>
             <div class="sm-row">
               <img v-if="m.team1Logo" :src="m.team1Logo" class="sm-logo" loading="lazy" @error="m.team1Logo = ''" />
               <span class="sm-name">{{ m.team1Name || 'TBD' }}</span>
-              <span class="sm-score" :class="{ 'sc-lead': m.team1Score > m.team2Score }">{{ m.team1Score }}</span>
+              <span class="sm-score lg" :class="{ 'sc-lead': m.team1Score > m.team2Score }">{{ m.team1Score }}</span>
             </div>
             <div class="sm-row">
               <img v-if="m.team2Logo" :src="m.team2Logo" class="sm-logo" loading="lazy" @error="m.team2Logo = ''" />
               <span class="sm-name">{{ m.team2Name || 'TBD' }}</span>
-              <span class="sm-score" :class="{ 'sc-lead': m.team2Score > m.team1Score }">{{ m.team2Score }}</span>
+              <span class="sm-score lg" :class="{ 'sc-lead': m.team2Score > m.team1Score }">{{ m.team2Score }}</span>
             </div>
           </a>
         </div>
@@ -195,13 +218,12 @@
         <!-- Upcoming -->
         <div class="sidebar-section">
           <div class="sidebar-header">
-            <span class="sidebar-title">PROXIMAS PARTIDAS</span>
-            <a href="/partidas?view=list" class="sidebar-link">Ver todas</a>
+            <span class="sidebar-title">PRÓXIMAS PARTIDAS</span>
+            <a href="/partidas?view=list" class="sidebar-link">Ver todas →</a>
           </div>
           <a v-for="m in upcomingSidebar" :key="m.id" :href="`/partida/${m.id}`" class="sidebar-match">
             <div class="sm-header">
-              <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
-              <span class="sm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
+              <span class="sm-game-info">{{ gameLabel(m.game) }} · Bo{{ m.numberOfGames || '?' }}</span>
               <span class="sm-time">{{ formatTime(m.scheduledAt) }}</span>
             </div>
             <div class="sm-row">
@@ -226,17 +248,17 @@
         <span class="day-detail-title">{{ formatSelectedDay }}</span>
         <span class="day-detail-count">{{ selectedDayMatches.length }} partida{{ selectedDayMatches.length > 1 ? 's' : '' }}</span>
         <button class="day-detail-close" @click="selectedDay = null">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <div class="day-detail-list">
-        <div v-for="m in selectedDayMatches" :key="m.id" class="day-match" :class="{ 'dm-live': m.status === 'running' }">
+        <a v-for="m in selectedDayMatches" :key="m.id" :href="`/partida/${m.id}`" class="day-match" :class="{ 'dm-live': m.status === 'running' }">
           <div class="dm-meta">
             <span class="game-badge-mini" :class="'badge-' + m.game">{{ gameLabel(m.game) }}</span>
             <span class="dm-bo" v-if="m.numberOfGames">Bo{{ m.numberOfGames }}</span>
             <span class="dm-tournament" v-if="m.tournamentName || m.serieName">{{ m.tournamentName || m.serieName }}</span>
             <span class="dm-time" v-if="m.status === 'running'">
-              <span class="live-dot-sm"></span> AO VIVO
+              <span class="live-dot"></span> AO VIVO
             </span>
             <span class="dm-time" v-else>{{ formatTime(m.scheduledAt || m.startedAt) }}</span>
           </div>
@@ -255,17 +277,20 @@
               <img v-if="m.team2Logo" :src="m.team2Logo" class="dm-logo" loading="lazy" @error="m.team2Logo = ''" />
             </div>
           </div>
-        </div>
+        </a>
       </div>
     </div>
 
     <!-- Game Legend -->
     <div class="game-legend">
       <span v-for="g in gameTabs.filter(x => x.value !== 'all')" :key="g.value" class="legend-item">
-        <span class="legend-dot" :class="'badge-' + g.value" v-html="gameIconSvg(g.value)"></span>
+        <span class="legend-icon" :class="'badge-' + g.value" v-html="gameIconSvg(g.value, 16)"></span>
         {{ g.label }}
       </span>
-      <span class="legend-tz">Horarios exibidos no fuso de Brasilia (BRT)</span>
+      <span class="legend-tz">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Horários exibidos no fuso de Brasília (BRT)
+      </span>
     </div>
   </div>
 </template>
@@ -280,7 +305,7 @@ const apiBase = isSSR ? (import.meta.env.VITE_API_URL || 'http://localhost:5000'
 useHead({
   title: 'Partidas — ProPlay News',
   meta: [
-    { name: 'description', content: 'Acompanhe partidas ao vivo, resultados e calendario de jogos de CS2, Valorant, LoL, R6 e Dota 2.' },
+    { name: 'description', content: 'Acompanhe partidas ao vivo, resultados e calendário de jogos de CS2, Valorant, LoL, R6 e Dota 2.' },
     { property: 'og:type', content: 'website' },
     { property: 'og:title', content: 'Partidas — ProPlay News' },
     { property: 'og:description', content: 'Partidas ao vivo e resultados de esports.' },
@@ -298,10 +323,11 @@ const gameTabs = [
   { label: 'Dota 2', value: 'dota2' },
 ];
 
-const weekDays = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB', 'DOM'];
+const weekDays = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
 
 const viewMode = ref('month');
 const activeGame = ref('all');
+const activeTournament = ref('all');
 const onlyLive = ref(false);
 const loading = ref(true);
 const upcoming = ref<any[]>([]);
@@ -323,7 +349,7 @@ const upcomingSidebar = computed(() =>
 
 const currentMonthLabel = computed(() => {
   const d = currentDate.value;
-  const months = ['Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   return `${months[d.getMonth()]} ${d.getFullYear()}`;
 });
 
@@ -380,7 +406,7 @@ const weekDayCells = computed(() => {
   const today = new Date();
   const todayStr = dateStr(today);
   const days: any[] = [];
-  const dayNames = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom'];
+  const dayNames = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
   for (let i = 0; i < 7; i++) {
     const d = new Date(start);
     d.setDate(d.getDate() + i);
@@ -452,9 +478,7 @@ function dateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function goToday() {
-  currentDate.value = new Date();
-}
+function goToday() { currentDate.value = new Date(); }
 
 function navPrev() {
   const d = new Date(currentDate.value);
@@ -470,9 +494,7 @@ function navNext() {
   currentDate.value = d;
 }
 
-function selectDay(ds: string) {
-  selectedDay.value = ds;
-}
+function selectDay(ds: string) { selectedDay.value = ds; }
 
 function isWinner(m: any, team: number): boolean {
   if (m.status !== 'finished') return false;
@@ -485,12 +507,16 @@ function isLoser(m: any, team: number): boolean {
 }
 
 function gameLabel(game: string): string {
+  const map: Record<string, string> = { csgo: 'CS2', valorant: 'VALORANT', lol: 'LOL', dota2: 'DOTA', r6siege: 'R6' };
+  return map[game] || game || '';
+}
+
+function gameShort(game: string): string {
   const map: Record<string, string> = { csgo: 'CS2', valorant: 'VAL', lol: 'LOL', dota2: 'DOTA', r6siege: 'R6' };
   return map[game] || game || '';
 }
 
-function gameIconSvg(game: string): string {
-  const s = 12;
+function gameIconSvg(game: string, s: number = 14): string {
   const icons: Record<string, string> = {
     csgo: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>`,
     valorant: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M2 17L10 5v7h4L6 24v-7H2z" fill="currentColor"/><path d="M14 5l8 12h-4v7l-8-12h4V5z" fill="currentColor" opacity="0.5"/></svg>`,
@@ -499,6 +525,15 @@ function gameIconSvg(game: string): string {
     r6siege: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="10" font-weight="bold">6</text></svg>`,
   };
   return icons[game] || '';
+}
+
+function formatElapsed(startedAt: string): string {
+  if (!startedAt) return '';
+  const diff = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
+  if (diff < 0) return '';
+  const m = Math.floor(diff / 60);
+  const s = diff % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 const selectedDayMatches = computed(() => {
@@ -526,7 +561,7 @@ function formatGroupDate(d: string): string {
   const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
   if (date.toDateString() === today.toDateString()) return 'Hoje';
   if (date.toDateString() === yesterday.toDateString()) return 'Ontem';
-  if (date.toDateString() === tomorrow.toDateString()) return 'Amanha';
+  if (date.toDateString() === tomorrow.toDateString()) return 'Amanhã';
   return date.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 }
 
@@ -535,306 +570,358 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 </script>
 
 <style scoped>
-.matches-page { max-width: 1920px; margin: 0 auto; padding: 0 2.5rem 3rem; }
+.matches-page { width: 100%; padding: 0 0 3rem; }
 
 /* Hero */
-.hero-header { margin-bottom: 1.5rem; }
-.hero-badge {
-  display: inline-block; padding: 4px 12px; border-radius: 4px;
-  background: rgba(124,58,237,0.2); border: 1px solid rgba(124,58,237,0.3);
-  font-size: 0.625rem; font-weight: 700; color: #c4b5fd; letter-spacing: 0.08em;
-  margin-bottom: 0.5rem;
+.hero-header {
+  position: relative; overflow: hidden; margin-bottom: 1.5rem;
+  padding: 3rem 3rem 2.5rem; min-height: 200px;
+  background: linear-gradient(135deg, #1a0a2e 0%, #0d1117 50%, #1a1035 100%);
 }
-.hero-title { font-size: 2rem; font-weight: 900; color: #fff; margin: 0 0 0.35rem; }
-.hero-subtitle { font-size: 0.8rem; color: #9ca3af; margin: 0; max-width: 600px; }
+.hero-bg {
+  position: absolute; inset: 0;
+  background: url('https://cdn.cloudflare.steamstatic.com/apps/csgo/images/csgo_react/social/cs2.jpg') center/cover no-repeat;
+  opacity: 0.15; pointer-events: none;
+}
+.hero-content { position: relative; z-index: 1; max-width: 700px; }
+.hero-badge {
+  display: inline-block; padding: 6px 14px; border-radius: 6px;
+  background: rgba(124,58,237,0.25); border: 1px solid rgba(124,58,237,0.4);
+  font-size: 0.7rem; font-weight: 800; color: #c4b5fd; letter-spacing: 0.1em;
+  margin-bottom: 0.75rem;
+}
+.hero-title { font-size: 3rem; font-weight: 900; color: #fff; margin: 0 0 0.5rem; line-height: 1.1; }
+.hero-subtitle { font-size: 1rem; color: #9ca3af; margin: 0; line-height: 1.5; }
 
 /* Controls */
 .controls-bar {
-  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
-  margin-bottom: 1.25rem; padding-bottom: 0.75rem;
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  margin: 0 2.5rem 1.5rem; padding-bottom: 1rem;
   border-bottom: 1px solid rgba(124,58,237,0.15);
 }
-.view-tabs { display: flex; gap: 2px; }
+.view-tabs { display: flex; gap: 4px; }
 .view-tab {
-  display: flex; align-items: center; gap: 5px; padding: 6px 14px; border-radius: 4px;
+  display: flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 6px;
   border: 1px solid rgba(124,58,237,0.2); background: rgba(124,58,237,0.08);
-  color: #87ceeb; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  color: #c4b5fd; font-size: 0.85rem; font-weight: 600; cursor: pointer;
   font-family: inherit; transition: all 0.15s;
 }
-.view-tab:hover { border-color: rgba(124,58,237,0.4); }
-.view-tab.active { background: #ffcc00; color: #333; border-color: #ffcc00; font-weight: 700; }
-.view-tab.active svg { stroke: #333; }
+.view-tab:hover { border-color: rgba(124,58,237,0.4); background: rgba(124,58,237,0.15); }
+.view-tab.active { background: #7c3aed; color: #fff; border-color: #7c3aed; font-weight: 700; }
+.view-tab.active svg { stroke: #fff; }
 
-.filters-group { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.filters-group { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 .filter-select {
-  padding: 6px 28px 6px 10px; border-radius: 4px; font-size: 0.75rem;
+  padding: 8px 32px 8px 14px; border-radius: 8px; font-size: 0.85rem;
   background: rgba(124,58,237,0.08); border: 1px solid rgba(124,58,237,0.2);
   color: #fff; font-family: inherit; cursor: pointer;
   appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 8px center;
+  background-repeat: no-repeat; background-position: right 10px center;
 }
 .filter-select option { background: #1a1a2e; color: #fff; }
 .live-toggle {
-  display: flex; align-items: center; gap: 6px; font-size: 0.6875rem;
+  display: flex; align-items: center; gap: 8px; font-size: 0.85rem;
   color: #9ca3af; cursor: pointer; user-select: none;
 }
 .live-toggle input { display: none; }
-.toggle-dot {
-  width: 32px; height: 18px; border-radius: 9px; position: relative;
-  background: rgba(124,58,237,0.2); transition: background 0.2s;
+.toggle-track {
+  width: 36px; height: 20px; border-radius: 10px; position: relative;
+  background: rgba(124,58,237,0.2); transition: background 0.2s; display: inline-block;
 }
-.toggle-dot::after {
-  content: ''; position: absolute; top: 2px; left: 2px;
-  width: 14px; height: 14px; border-radius: 50%; background: #9ca3af;
-  transition: all 0.2s;
+.toggle-thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%; background: #9ca3af;
+  transition: all 0.2s; display: block;
 }
-.live-toggle input:checked + .toggle-dot { background: #22c55e; }
-.live-toggle input:checked + .toggle-dot::after { left: 16px; background: #fff; }
+.live-toggle input:checked + .toggle-track { background: #22c55e; }
+.live-toggle input:checked + .toggle-track .toggle-thumb { left: 18px; background: #fff; }
 
 .nav-controls { display: flex; align-items: center; gap: 0.5rem; }
 .today-btn {
-  padding: 5px 12px; border-radius: 4px; font-size: 0.6875rem; font-weight: 600;
-  background: none; border: 1px solid rgba(124,58,237,0.3); color: #87ceeb;
-  cursor: pointer; font-family: inherit;
+  padding: 7px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600;
+  background: rgba(124,58,237,0.12); border: 1px solid rgba(124,58,237,0.3); color: #c4b5fd;
+  cursor: pointer; font-family: inherit; transition: all 0.15s;
 }
-.today-btn:hover { border-color: #7c3aed; color: #fff; }
-.month-nav { display: flex; gap: 2px; }
+.today-btn:hover { border-color: #7c3aed; color: #fff; background: rgba(124,58,237,0.25); }
+.month-nav { display: flex; gap: 4px; }
 .nav-arrow {
-  width: 28px; height: 28px; border-radius: 4px; display: flex; align-items: center;
+  width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center;
   justify-content: center; background: rgba(124,58,237,0.08);
-  border: 1px solid rgba(124,58,237,0.2); color: #87ceeb; cursor: pointer;
+  border: 1px solid rgba(124,58,237,0.2); color: #c4b5fd; cursor: pointer;
 }
 .nav-arrow:hover { border-color: #7c3aed; color: #fff; }
 
 /* Main Layout */
-.main-layout { display: grid; grid-template-columns: 1fr 380px; gap: 2rem; }
+.main-layout { display: grid; grid-template-columns: 1fr 400px; gap: 2rem; padding: 0 2.5rem; }
 
 /* Calendar Month View */
-.calendar-view { background: rgba(124,58,237,0.06); border-radius: 10px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
-.calendar-header { padding: 1rem 1.25rem; border-bottom: 1px solid rgba(124,58,237,0.15); }
-.month-label { font-size: 1.4rem; font-weight: 800; color: #fff; }
+.calendar-view { background: rgba(15,10,30,0.6); border-radius: 12px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
+.calendar-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 1rem 1.5rem; border-bottom: 1px solid rgba(124,58,237,0.15);
+}
+.cal-nav-inline { display: flex; gap: 4px; }
+.nav-arrow-sm {
+  width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center;
+  justify-content: center; background: rgba(124,58,237,0.1);
+  border: 1px solid rgba(124,58,237,0.2); color: #c4b5fd; cursor: pointer;
+}
+.nav-arrow-sm:hover { border-color: #7c3aed; color: #fff; }
+.month-label { font-size: 1.5rem; font-weight: 800; color: #fff; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
 .cal-day-name {
-  padding: 14px 10px; text-align: center; font-size: 0.85rem; font-weight: 700;
-  color: #9ca3af; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 14px 8px; text-align: center; font-size: 0.85rem; font-weight: 700;
+  color: #64748b; text-transform: uppercase; letter-spacing: 0.1em;
   border-bottom: 1px solid rgba(124,58,237,0.1);
 }
 .cal-cell {
-  min-height: 140px; padding: 12px; border-right: 1px solid rgba(124,58,237,0.08);
-  border-bottom: 1px solid rgba(124,58,237,0.08); cursor: default;
+  min-height: 120px; padding: 10px 8px; border-right: 1px solid rgba(124,58,237,0.06);
+  border-bottom: 1px solid rgba(124,58,237,0.06); cursor: default;
   transition: background 0.15s;
 }
 .cal-cell:nth-child(7n) { border-right: none; }
-.cal-cell.other-month { opacity: 0.3; }
-.cal-cell.is-today { background: rgba(124,58,237,0.12); }
+.cal-cell.other-month { opacity: 0.25; }
+.cal-cell.is-today { background: rgba(124,58,237,0.1); }
+.cal-cell.has-live { background: rgba(34,197,94,0.06); }
 .cal-cell.has-matches { cursor: pointer; }
-.cal-cell.has-matches:hover { background: rgba(124,58,237,0.1); }
-.cal-date { font-size: 1rem; font-weight: 700; color: #fff; display: block; margin-bottom: 8px; }
+.cal-cell.has-matches:hover { background: rgba(124,58,237,0.12); }
+.cal-date { font-size: 1.1rem; font-weight: 800; color: #e2e8f0; display: block; margin-bottom: 6px; }
 .cal-cell.is-today .cal-date {
-  background: #7c3aed; color: #fff; width: 30px; height: 30px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+  background: #7c3aed; color: #fff; width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 1rem;
 }
-.cal-badges { display: flex; flex-direction: column; gap: 4px; }
+.cal-badges { display: flex; flex-direction: column; gap: 3px; }
 .cal-badge {
-  display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem;
-  font-weight: 700; padding: 3px 8px; border-radius: 4px;
+  display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem;
+  font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap;
 }
-.gi { display: inline-flex; align-items: center; line-height: 0; }
-.badge-csgo { color: #87ceeb; background: rgba(135,206,235,0.1); }
-.badge-valorant { color: #FF4654; background: rgba(255,70,84,0.1); }
-.badge-lol { color: #C084FC; background: rgba(192,132,252,0.1); }
-.badge-dota2 { color: #ef4444; background: rgba(239,68,68,0.1); }
-.badge-r6siege { color: #34d399; background: rgba(52,211,153,0.1); }
-.badge-live {
-  color: #22c55e; background: rgba(34,197,94,0.1);
+.badge-live-cell {
+  color: #22c55e; background: rgba(34,197,94,0.15); font-size: 0.68rem;
   animation: livePulse 2s infinite;
 }
-.live-dot-sm {
-  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+.gi { display: inline-flex; align-items: center; line-height: 0; }
+.badge-csgo { color: #60a5fa; background: rgba(96,165,250,0.12); }
+.badge-valorant { color: #FF4654; background: rgba(255,70,84,0.12); }
+.badge-lol { color: #C084FC; background: rgba(192,132,252,0.12); }
+.badge-dota2 { color: #ef4444; background: rgba(239,68,68,0.12); }
+.badge-r6siege { color: #34d399; background: rgba(52,211,153,0.12); }
+
+.live-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   background: #22c55e; animation: livePulse 1.5s infinite;
 }
-@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.live-dot.lg { width: 10px; height: 10px; }
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
 /* Week View */
-.week-view { background: rgba(124,58,237,0.06); border-radius: 10px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
+.week-view { background: rgba(15,10,30,0.6); border-radius: 12px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
 .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
-.week-col { border-right: 1px solid rgba(124,58,237,0.08); min-height: 240px; }
+.week-col { border-right: 1px solid rgba(124,58,237,0.06); min-height: 240px; }
 .week-col:last-child { border-right: none; }
 .week-col.is-today { background: rgba(124,58,237,0.08); }
-.week-col-header {
-  padding: 10px; text-align: center; border-bottom: 1px solid rgba(124,58,237,0.1);
-}
-.week-day-name { display: block; font-size: 0.7rem; font-weight: 600; color: #9ca3af; text-transform: uppercase; }
-.week-day-num { display: block; font-size: 1.15rem; font-weight: 800; color: #fff; }
-.week-col.is-today .week-day-num { color: #ffcc00; }
-.week-matches { padding: 6px; }
-.week-empty { text-align: center; color: #475569; font-size: 0.75rem; padding: 10px; }
+.week-col-header { padding: 12px; text-align: center; border-bottom: 1px solid rgba(124,58,237,0.1); }
+.week-day-name { display: block; font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase; }
+.week-day-num { display: block; font-size: 1.2rem; font-weight: 800; color: #fff; }
+.week-col.is-today .week-day-num { color: #7c3aed; }
+.week-matches { padding: 8px; }
+.week-empty { text-align: center; color: #334155; font-size: 0.8rem; padding: 12px; }
 .week-match-card {
   display: block; text-decoration: none; color: inherit;
-  background: rgba(124,58,237,0.1); border-radius: 6px; padding: 8px;
+  background: rgba(124,58,237,0.08); border-radius: 8px; padding: 10px;
   margin-bottom: 6px; border-left: 3px solid rgba(124,58,237,0.3);
+  transition: background 0.15s;
 }
-.week-match-card.wm-live { border-left-color: #22c55e; }
-.wm-header { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+.week-match-card:hover { background: rgba(124,58,237,0.15); }
+.week-match-card.wm-live { border-left-color: #22c55e; background: rgba(34,197,94,0.06); }
+.wm-header { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
 .game-badge-mini {
-  font-size: 0.6rem; font-weight: 700; padding: 2px 6px; border-radius: 3px;
+  font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 4px;
   letter-spacing: 0.03em;
 }
-.wm-time { font-size: 0.65rem; color: #9ca3af; margin-left: auto; display: flex; align-items: center; gap: 3px; }
-.wm-teams { display: flex; flex-direction: column; gap: 3px; }
-.wm-team { display: flex; align-items: center; gap: 5px; }
-.wm-logo { width: 18px; height: 18px; object-fit: contain; border-radius: 3px; }
-.wm-name { font-size: 0.7rem; font-weight: 600; color: #fff; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wm-name.wm-winner { color: #ffcc00; }
-.wm-score { font-size: 0.75rem; font-weight: 800; color: #87ceeb; }
+.wm-time { font-size: 0.7rem; color: #9ca3af; margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.wm-teams { display: flex; flex-direction: column; gap: 4px; }
+.wm-team { display: flex; align-items: center; gap: 6px; }
+.wm-logo { width: 20px; height: 20px; object-fit: contain; border-radius: 3px; }
+.wm-name { font-size: 0.75rem; font-weight: 600; color: #e2e8f0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-name.wm-winner { color: #fbbf24; }
+.wm-score { font-size: 0.85rem; font-weight: 800; color: #c4b5fd; }
 
 /* List View */
 .list-view { }
-.date-separator { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0 0.75rem; }
+.date-separator { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0 0.75rem; }
 .date-separator:first-child { margin-top: 0; }
 .date-line { flex: 1; height: 1px; background: rgba(148,163,184,0.08); }
-.date-label { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+.date-label { font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
 .list-match {
-  display: flex; align-items: center; gap: 12px; padding: 10px 16px;
-  background: rgba(124,58,237,0.08); border-radius: 6px; margin-bottom: 6px;
-  border: 1px solid rgba(124,58,237,0.1); transition: border-color 0.15s;
+  display: flex; align-items: center; gap: 14px; padding: 12px 18px;
+  background: rgba(15,10,30,0.5); border-radius: 8px; margin-bottom: 6px;
+  border: 1px solid rgba(124,58,237,0.1); transition: all 0.15s;
   text-decoration: none; color: inherit;
 }
-.list-match:hover { border-color: rgba(124,58,237,0.3); }
+.list-match:hover { border-color: rgba(124,58,237,0.3); background: rgba(124,58,237,0.08); }
 .list-match.lm-live { border-left: 3px solid #22c55e; }
-.lm-left { display: flex; align-items: center; gap: 6px; min-width: 120px; }
-.lm-bo { font-size: 0.625rem; font-weight: 600; color: #87ceeb; }
-.lm-time { font-size: 0.6875rem; color: #9ca3af; display: flex; align-items: center; gap: 4px; }
-.lm-teams { display: flex; align-items: center; gap: 10px; flex: 1; justify-content: center; }
-.lm-team { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lm-left { display: flex; align-items: center; gap: 8px; min-width: 140px; }
+.lm-bo { font-size: 0.7rem; font-weight: 600; color: #c4b5fd; }
+.lm-time { font-size: 0.8rem; color: #9ca3af; display: flex; align-items: center; gap: 5px; }
+.lm-teams { display: flex; align-items: center; gap: 12px; flex: 1; justify-content: center; }
+.lm-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lm-team-right { flex-direction: row-reverse; }
-.lm-logo { width: 20px; height: 20px; object-fit: contain; border-radius: 3px; flex-shrink: 0; }
-.lm-name { font-size: 0.8125rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lm-name.lm-winner { color: #ffcc00; }
+.lm-logo { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; flex-shrink: 0; }
+.lm-name { font-size: 0.9rem; font-weight: 700; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-name.lm-winner { color: #fbbf24; }
 .lm-name.lm-loser { color: #475569; }
-.lm-score-wrap { display: flex; align-items: center; gap: 4px; }
-.lm-score { font-size: 1rem; font-weight: 900; color: #64748b; min-width: 16px; text-align: center; }
-.lm-score.sc-win { color: #ffcc00; }
-.lm-score-sep { color: #475569; font-size: 0.75rem; }
-.lm-tournament { font-size: 0.625rem; color: #9ca3af; min-width: 100px; text-align: right; }
+.lm-score-wrap { display: flex; align-items: center; gap: 5px; }
+.lm-score { font-size: 1.1rem; font-weight: 900; color: #64748b; min-width: 18px; text-align: center; }
+.lm-score.sc-win { color: #fbbf24; }
+.lm-score-sep { color: #475569; font-size: 0.85rem; }
+.lm-tournament { font-size: 0.7rem; color: #64748b; min-width: 120px; text-align: right; }
 
 /* Sidebar */
-.sidebar { display: flex; flex-direction: column; gap: 1rem; }
+.sidebar { display: flex; flex-direction: column; gap: 1.25rem; }
 .sidebar-section {
-  background: rgba(124,58,237,0.06); border-radius: 10px;
+  background: rgba(15,10,30,0.6); border-radius: 12px;
   border: 1px solid rgba(124,58,237,0.15); overflow: hidden;
 }
+.sb-live { border-color: rgba(34,197,94,0.2); }
 .sidebar-header {
-  display: flex; align-items: center; gap: 8px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 10px; padding: 14px 18px;
   border-bottom: 1px solid rgba(124,58,237,0.1);
 }
-.sidebar-title { font-size: 0.8rem; font-weight: 800; color: #fff; letter-spacing: 0.04em; flex: 1; }
+.sidebar-title { font-size: 0.85rem; font-weight: 800; color: #e2e8f0; letter-spacing: 0.04em; flex: 1; }
 .live-title { color: #22c55e; }
-.sidebar-link { font-size: 0.7rem; color: #87ceeb; text-decoration: none; font-weight: 600; }
+.sidebar-link { font-size: 0.75rem; color: #c4b5fd; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .sidebar-link:hover { color: #fff; }
-.sidebar-match { display: block; text-decoration: none; color: inherit; padding: 12px 14px; border-bottom: 1px solid rgba(124,58,237,0.08); transition: background 0.15s; }
+.sidebar-match {
+  display: block; text-decoration: none; color: inherit;
+  padding: 14px 18px; border-bottom: 1px solid rgba(124,58,237,0.06);
+  transition: background 0.15s;
+}
 .sidebar-match:hover { background: rgba(124,58,237,0.08); }
 .sidebar-match:last-child { border-bottom: none; }
 .sidebar-match-live { background: rgba(34,197,94,0.04); }
-.sm-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.sm-bo { font-size: 0.65rem; color: #87ceeb; font-weight: 600; }
-.sm-time { font-size: 0.7rem; color: #9ca3af; margin-left: auto; }
-.sm-live-timer { margin-left: auto; }
-.sm-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
-.sm-logo { width: 22px; height: 22px; object-fit: contain; border-radius: 3px; }
-.sm-name { font-size: 0.8rem; font-weight: 600; color: #fff; flex: 1; }
-.sm-score { font-size: 1rem; font-weight: 900; color: #fff; min-width: 18px; text-align: right; }
-.sm-score.sc-lead { color: #ffcc00; }
-.sm-score-dash { font-size: 0.8rem; color: #475569; min-width: 18px; text-align: right; }
-.sidebar-empty { padding: 20px 14px; text-align: center; color: #475569; font-size: 0.8rem; }
+.sm-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sm-game-info { font-size: 0.8rem; color: #94a3b8; font-weight: 600; }
+.sm-time { font-size: 0.8rem; color: #9ca3af; margin-left: auto; font-weight: 600; }
+.sm-live-badge {
+  margin-left: auto; font-size: 0.8rem; font-weight: 700; color: #22c55e;
+  display: flex; align-items: center; gap: 5px;
+}
+.sm-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.sm-logo { width: 28px; height: 28px; object-fit: contain; border-radius: 4px; }
+.sm-name { font-size: 0.9rem; font-weight: 700; color: #e2e8f0; flex: 1; }
+.sm-score { font-size: 1.1rem; font-weight: 900; color: #e2e8f0; min-width: 20px; text-align: right; }
+.sm-score.lg { font-size: 1.5rem; }
+.sm-score.sc-lead { color: #fbbf24; }
+.sm-score-dash { font-size: 1rem; color: #334155; min-width: 20px; text-align: right; font-weight: 700; }
+.sidebar-empty { padding: 24px 18px; text-align: center; color: #334155; font-size: 0.85rem; }
 
 /* Day Detail Panel */
 .day-detail-panel {
-  margin-top: 1.5rem; background: rgba(124,58,237,0.06); border-radius: 8px;
+  margin: 1.5rem 2.5rem 0; background: rgba(15,10,30,0.6); border-radius: 12px;
   border: 1px solid rgba(124,58,237,0.2); overflow: hidden;
 }
 .day-detail-header {
-  display: flex; align-items: center; gap: 0.75rem; padding: 12px 16px;
+  display: flex; align-items: center; gap: 1rem; padding: 14px 20px;
   border-bottom: 1px solid rgba(124,58,237,0.15);
 }
-.day-detail-title { font-size: 0.9rem; font-weight: 800; color: #fff; text-transform: capitalize; }
-.day-detail-count { font-size: 0.75rem; color: #9ca3af; font-weight: 600; }
+.day-detail-title { font-size: 1rem; font-weight: 800; color: #fff; text-transform: capitalize; }
+.day-detail-count { font-size: 0.8rem; color: #9ca3af; font-weight: 600; }
 .day-detail-close {
   margin-left: auto; background: none; border: none; color: #9ca3af;
-  cursor: pointer; padding: 4px; border-radius: 4px; display: flex;
+  cursor: pointer; padding: 4px; border-radius: 6px; display: flex;
 }
 .day-detail-close:hover { color: #fff; background: rgba(124,58,237,0.2); }
-.day-detail-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.day-detail-list { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
 .day-match {
-  display: flex; align-items: center; gap: 12px; padding: 10px 14px;
-  background: rgba(124,58,237,0.08); border-radius: 6px;
-  border: 1px solid rgba(124,58,237,0.1); transition: border-color 0.15s;
+  display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  background: rgba(124,58,237,0.06); border-radius: 8px;
+  border: 1px solid rgba(124,58,237,0.1); transition: all 0.15s;
+  text-decoration: none; color: inherit;
 }
 .day-match:hover { border-color: rgba(124,58,237,0.3); }
 .day-match.dm-live { border-left: 3px solid #22c55e; }
-.dm-meta { display: flex; align-items: center; gap: 6px; min-width: 160px; }
-.dm-bo { font-size: 0.625rem; font-weight: 600; color: #87ceeb; }
-.dm-tournament { font-size: 0.625rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
-.dm-time { font-size: 0.6875rem; color: #9ca3af; display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.dm-teams { display: flex; align-items: center; gap: 10px; flex: 1; justify-content: center; }
-.dm-team { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dm-meta { display: flex; align-items: center; gap: 8px; min-width: 180px; }
+.dm-bo { font-size: 0.7rem; font-weight: 600; color: #c4b5fd; }
+.dm-tournament { font-size: 0.7rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.dm-time { font-size: 0.8rem; color: #9ca3af; display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.dm-teams { display: flex; align-items: center; gap: 12px; flex: 1; justify-content: center; }
+.dm-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dm-team-right { flex-direction: row-reverse; }
-.dm-logo { width: 22px; height: 22px; object-fit: contain; border-radius: 3px; flex-shrink: 0; }
-.dm-name { font-size: 0.8125rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dm-name.dm-winner { color: #ffcc00; }
+.dm-logo { width: 26px; height: 26px; object-fit: contain; border-radius: 4px; flex-shrink: 0; }
+.dm-name { font-size: 0.9rem; font-weight: 700; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-name.dm-winner { color: #fbbf24; }
 .dm-name.dm-loser { color: #475569; }
-.dm-score-wrap { display: flex; align-items: center; gap: 4px; }
-.dm-score { font-size: 1.1rem; font-weight: 900; color: #64748b; min-width: 18px; text-align: center; }
-.dm-score.sc-win { color: #ffcc00; }
-.dm-score-sep { color: #475569; font-size: 0.75rem; }
+.dm-score-wrap { display: flex; align-items: center; gap: 5px; }
+.dm-score { font-size: 1.2rem; font-weight: 900; color: #64748b; min-width: 20px; text-align: center; }
+.dm-score.sc-win { color: #fbbf24; }
+.dm-score-sep { color: #475569; font-size: 0.85rem; }
 
 /* Game Legend */
 .game-legend {
-  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-  margin-top: 1.5rem; padding-top: 1rem;
+  display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+  margin: 1.5rem 2.5rem 0; padding-top: 1.25rem;
   border-top: 1px solid rgba(124,58,237,0.1);
 }
-.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #9ca3af; font-weight: 600; }
-.legend-dot { display: inline-flex; align-items: center; padding: 3px 6px; border-radius: 3px; }
-.legend-tz { margin-left: auto; font-size: 0.5625rem; color: #475569; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #9ca3af; font-weight: 600; }
+.legend-icon { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 4px; }
+.legend-tz {
+  margin-left: auto; font-size: 0.75rem; color: #475569; font-weight: 500;
+  display: flex; align-items: center; gap: 5px;
+}
 
 /* Loading */
-.loading-state { display: flex; flex-direction: column; gap: 8px; }
-.skeleton-row { height: 60px; border-radius: 6px; background: rgba(124,58,237,0.06); animation: pulse 1.5s infinite; }
+.loading-state { display: flex; flex-direction: column; gap: 8px; padding: 0 2.5rem; }
+.skeleton-row { height: 60px; border-radius: 8px; background: rgba(124,58,237,0.06); animation: pulse 1.5s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
 
 /* Empty */
 .empty-state { text-align: center; padding: 3rem 1rem; }
-.empty-state h3 { color: #fff; font-size: 1rem; margin: 0 0 0.25rem; }
-.empty-state p { color: #9ca3af; font-size: 0.8125rem; margin: 0; }
+.empty-state h3 { color: #fff; font-size: 1.1rem; margin: 0 0 0.35rem; }
+.empty-state p { color: #9ca3af; font-size: 0.9rem; margin: 0; }
 
 /* Responsive */
-@media (max-width: 1200px) {
-  .matches-page { padding: 0 1.5rem 3rem; }
-  .main-layout { grid-template-columns: 1fr 320px; gap: 1.5rem; }
-  .cal-cell { min-height: 110px; padding: 8px; }
+@media (max-width: 1400px) {
+  .main-layout { grid-template-columns: 1fr 350px; }
+}
+@media (max-width: 1100px) {
+  .main-layout { grid-template-columns: 1fr 320px; gap: 1.5rem; padding: 0 1.5rem; }
+  .hero-header { padding: 2rem 1.5rem; }
+  .controls-bar { margin: 0 1.5rem 1rem; }
+  .day-detail-panel { margin: 1.5rem 1.5rem 0; }
+  .game-legend { margin: 1.5rem 1.5rem 0; }
+  .loading-state { padding: 0 1.5rem; }
+  .cal-cell { min-height: 100px; }
 }
 @media (max-width: 900px) {
-  .main-layout { grid-template-columns: 1fr; }
+  .main-layout { grid-template-columns: 1fr; padding: 0 1rem; }
   .sidebar { order: -1; }
+  .hero-header { padding: 1.5rem 1rem; min-height: auto; }
+  .hero-title { font-size: 2rem; }
+  .controls-bar { margin: 0 1rem 1rem; }
+  .day-detail-panel { margin: 1rem 1rem 0; }
+  .game-legend { margin: 1rem 1rem 0; }
+  .loading-state { padding: 0 1rem; }
   .week-grid { grid-template-columns: repeat(3, 1fr); }
-  .cal-cell { min-height: 90px; }
+  .cal-cell { min-height: 80px; }
+  .filters-group { flex-wrap: wrap; }
 }
 @media (max-width: 640px) {
-  .hero-title { font-size: 1.5rem; }
+  .hero-title { font-size: 1.75rem; }
+  .hero-subtitle { font-size: 0.85rem; }
   .controls-bar { gap: 0.5rem; }
   .view-tabs { width: 100%; }
-  .view-tab { flex: 1; justify-content: center; }
-  .filters-group { width: 100%; }
-  .filter-select { flex: 1; }
+  .view-tab { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.8rem; }
+  .filters-group { width: 100%; margin-left: 0; }
+  .filter-select { flex: 1; font-size: 0.8rem; }
   .nav-controls { width: 100%; justify-content: space-between; }
-  .cal-cell { min-height: 70px; padding: 5px; }
-  .cal-date { font-size: 0.85rem; margin-bottom: 4px; }
-  .cal-badge { font-size: 0.6rem; padding: 2px 5px; }
+  .cal-cell { min-height: 65px; padding: 6px 4px; }
+  .cal-date { font-size: 0.9rem; margin-bottom: 3px; }
+  .cal-badge { font-size: 0.6rem; padding: 1px 4px; }
   .week-grid { grid-template-columns: 1fr; }
   .week-col { min-height: auto; border-right: none; border-bottom: 1px solid rgba(124,58,237,0.08); }
-  .list-match { flex-wrap: wrap; }
+  .list-match { flex-wrap: wrap; padding: 10px 12px; }
   .lm-left { min-width: auto; }
   .lm-tournament { min-width: auto; text-align: left; width: 100%; }
+  .sm-score.lg { font-size: 1.2rem; }
 }
 </style>
