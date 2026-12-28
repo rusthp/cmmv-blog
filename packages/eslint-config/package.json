@@ -1,6 +1,6 @@
 {
     "name": "@repo/eslint-config",
-    "version": "0.0.503",
+    "version": "0.0.504",
     "type": "module",
     "main": "index.js",
     "exports": {

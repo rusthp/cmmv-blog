@@ -256,15 +256,31 @@ export class PlayersService {
         if (!entity) return;
 
         const teamExternalId = String(team.id);
+        const teamNameLower = (team.name || '').toLowerCase();
 
-        const existing = await Repository.findOne(entity, {
+        // Check if any record already exists for this player+team (any source, any leaveDate)
+        const allForTeam = await Repository.findAll(entity, {
             playerExternalId,
-            teamExternalId,
             game,
-            leaveDate: '',
+            limit: '200',
         });
 
-        if (existing) return;
+        const matchingTeam = (allForTeam?.data as any[] || []).find((h: any) =>
+            h.teamExternalId === teamExternalId ||
+            (h.teamName || '').toLowerCase() === teamNameLower
+        );
+
+        if (matchingTeam) {
+            // If Draft5 or another source already has this team, just ensure it's open (current)
+            if (matchingTeam.leaveDate) {
+                await Repository.update(entity, { id: matchingTeam.id }, {
+                    leaveDate: '',
+                    eventType: 'joined',
+                    teamLogo: team.image_url || matchingTeam.teamLogo || '',
+                });
+            }
+            return;
+        }
 
         const openStints = await Repository.findAll(entity, {
             playerExternalId,
