@@ -1076,7 +1076,15 @@ const relatedCandidates = computed(() => {
         ? postsStore.getPosts
         : fallbackPosts.value;
     const categoryIds = new Set((post.value.categories || []).map((c: any) => c.id));
-    const others = (pool || []).filter((p: any) => p.id !== post.value.id);
+    const seenIds = new Set<string>();
+    const seenSlugs = new Set<string>();
+    const others = (pool || []).filter((p: any) => {
+        if (!p.id || p.id === post.value.id || seenIds.has(p.id)) return false;
+        if (p.slug && seenSlugs.has(p.slug)) return false;
+        seenIds.add(p.id);
+        if (p.slug) seenSlugs.add(p.slug);
+        return true;
+    });
     const sameCategory = others.filter((p: any) => (p.categories || []).some((c: any) => categoryIds.has(c.id)));
 
     return [...sameCategory, ...others.filter((p: any) => !sameCategory.includes(p))];
