@@ -535,7 +535,7 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 </script>
 
 <style scoped>
-.matches-page { max-width: 1600px; margin: 0 auto; padding: 0 1.5rem 3rem; }
+.matches-page { max-width: 1920px; margin: 0 auto; padding: 0 2.5rem 3rem; }
 
 /* Hero */
 .hero-header { margin-bottom: 1.5rem; }
@@ -607,7 +607,7 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .nav-arrow:hover { border-color: #7c3aed; color: #fff; }
 
 /* Main Layout */
-.main-layout { display: grid; grid-template-columns: 1fr 360px; gap: 1.5rem; }
+.main-layout { display: grid; grid-template-columns: 1fr 380px; gap: 2rem; }
 
 /* Calendar Month View */
 .calendar-view { background: rgba(124,58,237,0.06); border-radius: 10px; border: 1px solid rgba(124,58,237,0.15); overflow: hidden; }
@@ -615,12 +615,12 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .month-label { font-size: 1.4rem; font-weight: 800; color: #fff; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
 .cal-day-name {
-  padding: 12px 8px; text-align: center; font-size: 0.8rem; font-weight: 700;
-  color: #9ca3af; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 14px 10px; text-align: center; font-size: 0.85rem; font-weight: 700;
+  color: #9ca3af; text-transform: uppercase; letter-spacing: 0.08em;
   border-bottom: 1px solid rgba(124,58,237,0.1);
 }
 .cal-cell {
-  min-height: 130px; padding: 10px; border-right: 1px solid rgba(124,58,237,0.08);
+  min-height: 140px; padding: 12px; border-right: 1px solid rgba(124,58,237,0.08);
   border-bottom: 1px solid rgba(124,58,237,0.08); cursor: default;
   transition: background 0.15s;
 }
@@ -809,8 +809,9 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
 .empty-state p { color: #9ca3af; font-size: 0.8125rem; margin: 0; }
 
 /* Responsive */
-@media (max-width: 1100px) {
-  .main-layout { grid-template-columns: 1fr 300px; }
+@media (max-width: 1200px) {
+  .matches-page { padding: 0 1.5rem 3rem; }
+  .main-layout { grid-template-columns: 1fr 320px; gap: 1.5rem; }
   .cal-cell { min-height: 110px; padding: 8px; }
 }
 @media (max-width: 900px) {
