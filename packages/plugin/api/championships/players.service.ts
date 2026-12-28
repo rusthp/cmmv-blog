@@ -1017,12 +1017,37 @@ export class PlayersService {
                 const pageName = player.nickname || player.slug;
                 if (!pageName) continue;
 
-                if (i > 0) await new Promise(r => setTimeout(r, 5000));
+                if (i > 0) await new Promise(r => setTimeout(r, 10000));
 
                 const roles = await this.fetchLiquipediaRoles(wiki, pageName);
                 if (roles === 'rate_limited') {
-                    PlayersService.logger.log(`[player-roles] Rate limited, stopping at ${i}/${players.length}`);
-                    break;
+                    PlayersService.logger.log(`[player-roles] Rate limited at ${i}/${players.length}, waiting 60s and retrying once`);
+                    await new Promise(r => setTimeout(r, 60000));
+                    const retry = await this.fetchLiquipediaRoles(wiki, pageName);
+                    if (retry === 'rate_limited') {
+                        PlayersService.logger.log(`[player-roles] Still rate limited, stopping batch`);
+                        break;
+                    }
+                    // Use retry result
+                    if (Array.isArray(retry) && retry.length > 0) {
+                        const primary = retry[0];
+                        const secondary = retry.length > 1 ? retry[1] : '';
+                        await Repository.update(entity, { id: player.id }, {
+                            role: primary,
+                            secondaryRole: secondary,
+                            roleSource: 'liquipedia',
+                            updatedAt: new Date().toISOString(),
+                        });
+                        PlayersService.logger.log(`[player-roles] ${player.nickname}: ${primary}${secondary ? ` / ${secondary}` : ''} (after retry)`);
+                        enriched++;
+                    } else {
+                        await Repository.update(entity, { id: player.id }, {
+                            roleSource: 'liquipedia_checked',
+                            updatedAt: new Date().toISOString(),
+                        });
+                        skipped++;
+                    }
+                    continue;
                 }
 
                 if (roles.length === 0) {
@@ -1060,40 +1085,97 @@ export class PlayersService {
         if (playerName !== capitalized) candidates.push(playerName);
 
         for (const pageName of candidates) {
-            const url = `https://liquipedia.net/${wiki}/api.php?action=parse&page=${encodeURIComponent(pageName)}&prop=wikitext&format=json`;
-
-            const res = await fetch(url, {
-                headers: {
-                    'User-Agent': 'ProPlayNews/1.0 (https://proplaynews.com.br; admin@proplaynews.com.br)',
-                    'Accept-Encoding': 'gzip',
-                    'Accept': 'application/json',
-                },
-                signal: AbortSignal.timeout(10000),
-            });
-
-            if (res.status === 429) return 'rate_limited';
-            if (!res.ok) continue;
-
-            const text = await res.text();
-            let data: any;
+            // Try wikitext API first
+            const apiUrl = `https://liquipedia.net/${wiki}/api.php?action=parse&page=${encodeURIComponent(pageName)}&prop=wikitext&format=json`;
             try {
-                data = JSON.parse(text);
+                const res = await fetch(apiUrl, {
+                    headers: {
+                        'User-Agent': 'ProPlayNews/1.0 (https://proplaynews.com.br; admin@proplaynews.com.br)',
+                        'Accept-Encoding': 'gzip',
+                        'Accept': 'application/json',
+                    },
+                    signal: AbortSignal.timeout(10000),
+                });
+
+                if (res.status === 429) {
+                    // Fallback: try HTML scraping
+                    const htmlRoles = await this.fetchRolesFromHtml(wiki, pageName);
+                    if (htmlRoles === 'rate_limited') return 'rate_limited';
+                    if (htmlRoles.length > 0) return htmlRoles;
+                    continue;
+                }
+                if (!res.ok) continue;
+
+                const text = await res.text();
+                let data: any;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    const htmlRoles = await this.fetchRolesFromHtml(wiki, pageName);
+                    if (htmlRoles === 'rate_limited') return 'rate_limited';
+                    if (htmlRoles.length > 0) return htmlRoles;
+                    continue;
+                }
+
+                if (data.error) continue;
+
+                const wikitext: string = data.parse?.wikitext?.['*'] || '';
+                const roles = this.parseRolesFromWikitext(wikitext);
+                if (roles.length > 0) return roles;
             } catch {
-                return 'rate_limited';
+                // Network error, try HTML fallback
+                const htmlRoles = await this.fetchRolesFromHtml(wiki, pageName);
+                if (htmlRoles === 'rate_limited') return 'rate_limited';
+                if (htmlRoles.length > 0) return htmlRoles;
             }
 
-            if (data.error) continue;
-
-            const wikitext: string = data.parse?.wikitext?.['*'] || '';
-            const roles = this.parseRolesFromWikitext(wikitext);
-            if (roles.length > 0) return roles;
-
             if (candidates.indexOf(pageName) < candidates.length - 1) {
-                await new Promise(r => setTimeout(r, 3000));
+                await new Promise(r => setTimeout(r, 5000));
             }
         }
 
         return [];
+    }
+
+    private async fetchRolesFromHtml(wiki: string, pageName: string): Promise<string[] | 'rate_limited'> {
+        await new Promise(r => setTimeout(r, 3000));
+        const url = `https://liquipedia.net/${wiki}/${encodeURIComponent(pageName)}`;
+        try {
+            const res = await fetch(url, {
+                headers: {
+                    'User-Agent': 'ProPlayNews/1.0 (https://proplaynews.com.br; admin@proplaynews.com.br)',
+                    'Accept': 'text/html',
+                },
+                signal: AbortSignal.timeout(15000),
+            });
+            if (res.status === 429) return 'rate_limited';
+            if (!res.ok) return [];
+            const html = await res.text();
+            if (html.includes('Rate Limited')) return 'rate_limited';
+            return this.parseRolesFromHtml(html);
+        } catch {
+            return [];
+        }
+    }
+
+    private parseRolesFromHtml(html: string): string[] {
+        const roles: string[] = [];
+        // Liquipedia HTML pattern: Category links like /Category:Riflers, /Category:AWPers, /Category:In-game_leaders
+        const categoryRegex = /Category:([A-Za-z_-]+?)s?"[^>]*>([^<]+)</g;
+        let m: RegExpExecArray | null;
+        const roleCategories = new Set(['Rifler', 'AWPer', 'In-game_leader', 'In-game leader', 'Entry_fragger',
+            'Lurker', 'Support', 'Coach', 'Analyst', 'Duelist', 'Controller', 'Sentinel', 'Initiator',
+            'Carry', 'Offlaner', 'Jungler', 'Top', 'Mid', 'ADC', 'Bot']);
+
+        while ((m = categoryRegex.exec(html)) !== null) {
+            const catName = m[1].replace(/_/g, ' ');
+            const linkText = m[2].trim();
+            if (roleCategories.has(catName) || roleCategories.has(linkText)) {
+                const normalized = PlayersService.ROLE_NORMALIZE[linkText.toLowerCase()] || linkText.toLowerCase();
+                if (normalized && !roles.includes(normalized)) roles.push(normalized);
+            }
+        }
+        return roles;
     }
 
     private parseRolesFromWikitext(wikitext: string): string[] {
