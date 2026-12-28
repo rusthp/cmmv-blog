@@ -918,18 +918,27 @@ export class PostingWorker {
         extraData?: Record<string, any>,
     ): Promise<boolean> {
         const FeedRawEntity = Repository.getEntity("FeedRawEntity");
-        const raw = await Repository.findOne(FeedRawEntity, { id: rawId, pipelineState: fromState });
+        const ds = Repository.getInstance().dataSource;
 
-        if (!raw) {
-            this.pipelineError(rawId, `State transition failed: expected '${fromState}' but item not found in that state`);
+        const extra = extraData || {};
+        const setClauses = ['pipelineState = ?'];
+        const params: any[] = [toState];
+        for (const [k, v] of Object.entries(extra)) {
+            setClauses.push(`${k} = ?`);
+            params.push(v);
+        }
+        params.push(rawId, fromState);
+
+        await ds.query(
+            `UPDATE rss_aggregation_feed_raw SET ${setClauses.join(', ')}, updatedAt = datetime('now') WHERE id = ? AND pipelineState = ?`,
+            params,
+        );
+
+        const after = await Repository.findOne(FeedRawEntity, { id: rawId });
+        if (!after || after.pipelineState !== toState) {
+            this.pipelineError(rawId, `State transition failed: expected '${fromState}' but CAS did not match`);
             return false;
         }
-
-        await Repository.updateOne(
-            FeedRawEntity,
-            Repository.queryBuilder({ id: rawId }),
-            { pipelineState: toState, ...extraData }
-        );
 
         this.pipelineLog(rawId, `${fromState} → ${toState}`);
         return true;
