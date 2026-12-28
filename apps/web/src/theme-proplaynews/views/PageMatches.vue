@@ -807,7 +807,7 @@ onMounted(() => { if (upcoming.value.length === 0 && results.value.length === 0)
   display: flex; align-items: center; gap: 5px;
 }
 .sm-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
-.sm-logo { width: 28px; height: 28px; object-fit: contain; border-radius: 4px; }
+.sm-logo { width: 28px; height: 28px; object-fit: contain; border-radius: 4px; background: rgba(255,255,255,0.1); padding: 2px; }
 .sm-name { font-size: 0.9rem; font-weight: 700; color: #e2e8f0; flex: 1; }
 .sm-score { font-size: 1.1rem; font-weight: 900; color: #e2e8f0; min-width: 20px; text-align: right; }
 .sm-score.lg { font-size: 1.5rem; }

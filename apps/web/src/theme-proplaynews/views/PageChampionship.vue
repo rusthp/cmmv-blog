@@ -1310,11 +1310,11 @@ onMounted(() => {
 .bk-team.live { color: #fc8181; }
 
 .bk-logo {
-    width: 22px; height: 22px; border-radius: 3px; background: #293241;
+    width: 22px; height: 22px; border-radius: 3px; background: rgba(255,255,255,0.12);
     display: flex; align-items: center; justify-content: center;
     overflow: hidden; flex-shrink: 0;
 }
-.bk-logo img { width: 100%; height: 100%; object-fit: contain; }
+.bk-logo img { width: 100%; height: 100%; object-fit: contain; padding: 1px; }
 .bk-logo span { font-size: 0.5rem; font-weight: 700; color: #6b7a8d; }
 
 .bk-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1533,11 +1533,11 @@ onMounted(() => {
 
 /* ─── COMMON ─── */
 .team-icon-sm {
-    width: 24px; height: 24px; border-radius: 3px; background: #293241;
+    width: 24px; height: 24px; border-radius: 3px; background: rgba(255,255,255,0.12);
     display: flex; align-items: center; justify-content: center;
     overflow: hidden; flex-shrink: 0;
 }
-.team-icon-sm img { width: 100%; height: 100%; object-fit: contain; }
+.team-icon-sm img { width: 100%; height: 100%; object-fit: contain; padding: 1px; }
 .team-icon-sm span { font-size: 0.5625rem; font-weight: 700; color: #6b7a8d; }
 
 /* ─── EMPTY STATES ─── */

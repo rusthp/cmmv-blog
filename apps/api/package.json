@@ -1,6 +1,6 @@
 {
     "name": "cmmv-blog-api",
-    "version": "0.0.531",
+    "version": "0.0.532",
     "private": true,
     "description": "Blog API sample",
     "dev": {
