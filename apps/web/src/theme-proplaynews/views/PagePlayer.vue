@@ -236,9 +236,15 @@
                       <span class="tl-ev" :class="'ev-' + h.eventType">{{ eventLabel(h.eventType) }}</span>
                     </div>
                     <div class="tl-meta">
-                      {{ formatDate(h.joinDate) }}
-                      <template v-if="h.leaveDate"> — {{ formatDate(h.leaveDate) }}</template>
-                      <template v-else> — Presente</template>
+                      <template v-if="hasReliableDate(h)">
+                        {{ formatDate(h.joinDate) }}
+                        <template v-if="h.leaveDate"> — {{ formatDate(h.leaveDate) }}</template>
+                        <template v-else> — Presente</template>
+                      </template>
+                      <template v-else>
+                        <template v-if="h.leaveDate">{{ formatDate(h.leaveDate) }}</template>
+                        <template v-else>Presente</template>
+                      </template>
                       <span v-if="h.role" class="tl-role">{{ displayRole(player.game, h.role) }}</span>
                     </div>
                   </div>
@@ -310,9 +316,15 @@
                       <span class="tl-ev" :class="'ev-' + h.eventType">{{ eventLabel(h.eventType) }}</span>
                     </div>
                     <div class="tl-meta">
-                      {{ formatDate(h.joinDate) }}
-                      <template v-if="h.leaveDate"> — {{ formatDate(h.leaveDate) }}</template>
-                      <template v-else> — Presente</template>
+                      <template v-if="hasReliableDate(h)">
+                        {{ formatDate(h.joinDate) }}
+                        <template v-if="h.leaveDate"> — {{ formatDate(h.leaveDate) }}</template>
+                        <template v-else> — Presente</template>
+                      </template>
+                      <template v-else>
+                        <template v-if="h.leaveDate">{{ formatDate(h.leaveDate) }}</template>
+                        <template v-else>Presente</template>
+                      </template>
                       <span v-if="h.role" class="tl-role">{{ displayRole(player.game, h.role) }}</span>
                     </div>
                   </div>
@@ -990,6 +1002,10 @@ function formatDate(d: string): string {
   if (!d) return '';
   const safe = d.length === 10 ? d + 'T12:00:00' : d;
   return new Date(safe).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+}
+
+function hasReliableDate(h: any): boolean {
+  return h.dataSource !== 'pandascore' && h.dataSource !== 'draft5_checked';
 }
 
 function formatNewsDate(d: string): string {
