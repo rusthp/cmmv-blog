@@ -32,6 +32,7 @@ export interface GeneratedContent {
     metaTitle?: string;
     metaDescription?: string;
     slug?: string;
+    expandedFromStub?: boolean;
 }
 
 // ─── Posting priority ─────────────────────────────────────────────────────

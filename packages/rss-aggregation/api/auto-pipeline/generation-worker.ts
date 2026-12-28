@@ -147,9 +147,12 @@ export class GenerationWorker {
                             });
 
                             const factCheck = {
-                                flagged: sourceCheck.flagged || rankingCheck.flagged,
-                                notes: [sourceCheck.notes, 'notes' in rankingCheck ? rankingCheck.notes : undefined]
-                                    .filter(Boolean).join(' | ') || undefined,
+                                flagged: sourceCheck.flagged || rankingCheck.flagged || !!result.expandedFromStub,
+                                notes: [
+                                    sourceCheck.notes,
+                                    'notes' in rankingCheck ? rankingCheck.notes : undefined,
+                                    result.expandedFromStub ? 'expanded from very short source (<80 words) — AI-added context needs review' : undefined,
+                                ].filter(Boolean).join(' | ') || undefined,
                             };
 
                             const updatePayload: Record<string, any> = {
@@ -410,6 +413,7 @@ export class GenerationWorker {
             metaTitle,
             metaDescription,
             slug,
+            expandedFromStub: isVeryShortSource,
         };
     }
 
