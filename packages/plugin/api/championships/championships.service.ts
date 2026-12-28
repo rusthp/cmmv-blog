@@ -1226,24 +1226,34 @@ export class ChampionshipsService {
     const candidates: any[] = [];
     for (const t of tiers) {
       if (candidates.length >= batchSize) break;
-      const query: any = {
-        status: 'finished',
-        dataSource: 'pandascore',
-        limit: String(batchSize - candidates.length),
-      };
-      if (t) query.tier = t;
 
-      const result = await Repository.findAll(EsportsTournamentEntity, query);
-      const rows: any[] = result?.data || [];
+      let offset = 0;
+      const PAGE = 200;
+      while (candidates.length < batchSize) {
+        const query: any = {
+          status: 'finished',
+          dataSource: 'pandascore',
+          limit: String(PAGE),
+          offset: String(offset),
+        };
+        if (t) query.tier = t;
 
-      for (const row of rows) {
-        if (candidates.length >= batchSize) break;
-        const matchCheck = await Repository.findAll(EsportsMatchEntity, {
-          tournamentSlug: row.slug,
-          limit: '1',
-        });
-        const hasMatches = (matchCheck?.data || []).length > 0;
-        if (!hasMatches) candidates.push(row);
+        const result = await Repository.findAll(EsportsTournamentEntity, query);
+        const rows: any[] = result?.data || [];
+        if (rows.length === 0) break;
+
+        for (const row of rows) {
+          if (candidates.length >= batchSize) break;
+          const matchCheck = await Repository.findAll(EsportsMatchEntity, {
+            tournamentSlug: row.slug,
+            limit: '1',
+          });
+          const hasMatches = (matchCheck?.data || []).length > 0;
+          if (!hasMatches) candidates.push(row);
+        }
+
+        if (rows.length < PAGE) break;
+        offset += PAGE;
       }
     }
 
