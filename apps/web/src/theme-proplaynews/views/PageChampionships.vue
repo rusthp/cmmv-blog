@@ -60,7 +60,9 @@
               :key="t.id"
               :href="`/campeonatos/${t.slug}`"
               class="upcoming-card"
+              :class="`game-bg-${t.game}`"
             >
+              <div class="upcoming-bg-icon" v-html="getGameWatermark(t.game)"></div>
               <div class="upcoming-logo">
                 <img
                   v-if="t.logoUrl && !t._cardLogoFailed"
@@ -571,6 +573,12 @@ function getTeamCount(t: any): number {
   return 0;
 }
 
+function getGameWatermark(game: string): string {
+  const icon = gameIcons[game];
+  if (!icon) return '';
+  return icon.replace(/width="16"/g, 'width="80"').replace(/height="16"/g, 'height="80"');
+}
+
 function getGameLabel(gameSlug: string): string {
   const map: Record<string, string> = {
     csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6',
@@ -833,7 +841,7 @@ onMounted(() => {
 
 .section-link:hover { color: #B9F34A; }
 
-/* ─── UPCOMING CARDS (horizontal) ─── */
+/* ─── UPCOMING CARDS (horizontal with game bg) ─── */
 .upcoming-grid {
   display: flex;
   flex-direction: column;
@@ -844,36 +852,73 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: #131923;
   border: 1px solid #293241;
   border-radius: 10px;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   text-decoration: none;
-  transition: border-color 0.2s, transform 0.15s;
+  transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
 }
+.upcoming-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 14, 19, 0.82);
+  z-index: 0;
+}
+.upcoming-card.game-bg-csgo { background-image: url('/assets/icons/games/cs2-bg.jpg'); }
+.upcoming-card.game-bg-valorant { background-image: url('/assets/icons/games/valorant-bg.jpg'); }
+.upcoming-card.game-bg-lol { background-image: url('/assets/icons/games/lol-bg.jpg'); }
+.upcoming-card.game-bg-dota2 { background-image: url('/assets/icons/games/dota2-bg.jpg'); }
+.upcoming-card.game-bg-r6siege { background-image: url('/assets/icons/games/r6siege-bg.jpg'); }
+
+.upcoming-bg-icon {
+  position: absolute;
+  right: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 1;
+  filter: grayscale(100%) brightness(2);
+}
+.upcoming-bg-icon img { width: 80px !important; height: 80px !important; }
 
 .upcoming-card:hover {
   border-color: #3A4555;
-  transform: translateX(2px);
+  transform: translateX(3px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.upcoming-card:hover::before {
+  background: rgba(11, 14, 19, 0.72);
 }
 
 .upcoming-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 10px;
-  background: #192230;
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   display: flex;
   align-items: center;
+  z-index: 1;
+  position: relative;
   justify-content: center;
   flex-shrink: 0;
+  z-index: 1;
+  border: 1px solid rgba(255,255,255,0.08);
 }
 
 .upcoming-logo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 4px;
+  padding: 6px;
 }
 
 .logo-initials {
@@ -885,6 +930,8 @@ onMounted(() => {
 .upcoming-info {
   flex: 1;
   min-width: 0;
+  z-index: 1;
+  position: relative;
 }
 
 .upcoming-name {
@@ -923,6 +970,8 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  z-index: 1;
+  position: relative;
   gap: 0.5rem;
   flex-shrink: 0;
 }
