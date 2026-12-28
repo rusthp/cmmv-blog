@@ -241,9 +241,10 @@ export class GenerationWorker {
             category: raw.category,
         };
 
-        // ── Detect short sources: translation-only mode (no creative additions) ──
+        // ── Detect short sources ──
         const sourceWordCount = (contentToProcess.content || '').split(/\s+/).filter(Boolean).length;
-        const isShortSource = sourceWordCount < 500;
+        const isVeryShortSource = sourceWordCount < 80;
+        const isShortSource = !isVeryShortSource && sourceWordCount < 500;
 
         // ── Inject keyword context if available ──
         const keywordContext = raw.seoMainKeyword
@@ -286,7 +287,16 @@ export class GenerationWorker {
               Team X merged with Sharks Esports. When in doubt, keep the source's exact framing.
             - Analysis, context, and opinion may be added, but never disguised as a new fact (result, ranking, score) not present
               in the source.
-            - Length follows the source: a short source makes a short article. Never pad with filler or repeated points.${isShortSource ? `
+            - Length follows the source: a short source makes a short article. Never pad with filler or repeated points.${isVeryShortSource ? `
+
+            VERY SHORT SOURCE MODE (< 80 words): This source is extremely short — likely just a headline and summary.
+            Translate it, then EXPAND to 3-5 paragraphs (150-300 words) by:
+            1. Explaining what this news means and why it matters to esports/gaming fans.
+            2. Adding relevant context that is COMMONLY KNOWN and verifiable (e.g. what the platform/company is, recent related events).
+            3. Discussing potential impact or what readers should expect next.
+            Do NOT invent specific facts, stats, quotes, dates, or names not in the source. Clearly frame added context
+            as background ("vale lembrar que...", "essa mudança acontece em um momento em que..."), not as new reporting.
+            The result must feel like a complete, informative short article — not a 2-line stub.` : isShortSource ? `
 
             SHORT SOURCE MODE (< 500 words): This source is short. Your job is TRANSLATION ONLY — do NOT add
             analysis, context, background, opinion, or any information not present in the source. Translate faithfully,
