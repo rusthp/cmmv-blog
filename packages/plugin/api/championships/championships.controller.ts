@@ -18,6 +18,7 @@ import { CitoStatsService } from './cito-stats.service';
 import { RiotLolStatsService } from './riot-lol-stats.service';
 import { OpenDotaStatsService } from './opendota-stats.service';
 import { VlrStatsService } from './vlr-stats.service';
+import { HltvStatsService } from './hltv-stats.service';
 
 // Manual sync/migration triggers hit third-party APIs (PandaScore quota, Liquipedia
 // rate limits) and write to the database — never callable anonymously.
@@ -48,6 +49,7 @@ export class ChampionshipsController {
     private readonly openDotaStatsService: OpenDotaStatsService,
     private readonly vlrStatsService: VlrStatsService,
     private readonly secondaryEnrichmentService: SecondaryEnrichmentService,
+    private readonly hltvStatsService: HltvStatsService,
   ) {}
 
   @Get('tournaments')
@@ -329,6 +331,17 @@ export class ChampionshipsController {
     return { success: true, stats };
   }
 
+  // ─── Global Search ───────────────────────────────────────────
+
+  @Get('search')
+  async globalSearch(
+    @Query('q') q?: string,
+    @Query('limit') limit?: string,
+  ) {
+    if (!q || q.trim().length < 2) return { players: [], teams: [], posts: [] };
+    return this.playersService.globalSearch(q.trim(), Math.min(parseInt(limit || '10'), 30));
+  }
+
   // ─── Players ────────────────────────────────────────────────
 
   @Get('players')
@@ -412,6 +425,13 @@ export class ChampionshipsController {
   async syncVlrStats(@Query('key') key: string) {
     if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
     const stats = await this.vlrStatsService.enrichAll();
+    return { success: true, ...stats };
+  }
+
+  @Get('players/stats/hltv-sync')
+  async syncHltvStats(@Query('key') key: string, @Query('limit') limit?: string) {
+    if (!ChampionshipsController.authorized(key)) return UNAUTHORIZED;
+    const stats = await this.hltvStatsService.enrichBatch(limit ? parseInt(limit, 10) : 30);
     return { success: true, ...stats };
   }
 

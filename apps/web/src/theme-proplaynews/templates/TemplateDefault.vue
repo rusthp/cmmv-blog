@@ -288,7 +288,7 @@
                                         v-model="searchQuery"
                                         @input="debouncedSearch"
                                         class="bg-[#0B0E13] border border-[#293241] text-white text-sm rounded-lg block w-full pl-10 p-2.5 placeholder-[#4a5568] focus:ring-[#B9F34A] focus:border-[#B9F34A]"
-                                        placeholder="Pesquisar posts..."
+                                        placeholder="Pesquisar jogadores, times, notícias..."
                                         autocomplete="off"
                                         ref="searchInput"
                                     />
@@ -299,41 +299,72 @@
                                         <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#B9F34A]"></div>
                                     </div>
 
-                                    <div v-else-if="searchResults.length === 0 && searchQuery.length > 1" class="py-8 text-center text-gray-400">
+                                    <div v-else-if="!hasSearchResults && searchQuery.length > 1" class="py-8 text-center text-gray-400">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         <p>Nenhum resultado encontrado para "{{ searchQuery }}"</p>
                                     </div>
 
-                                    <div v-else-if="searchQuery.length > 1" class="space-y-4">
-                                        <p v-if="searchResults.length > 0" class="text-sm text-gray-400 mb-2">
-                                            {{ searchResults.length }} resultado{{ searchResults.length !== 1 ? 's' : '' }} encontrado{{ searchResults.length !== 1 ? 's' : '' }}
-                                        </p>
-                                        <a
-                                            v-for="post in searchResults"
-                                            :key="post.id"
-                                            :href="`/post/${post.slug}`"
-                                            class="block bg-[#0B0E13] border border-[#293241] rounded-lg overflow-hidden hover:border-[#B9F34A]/40 transition-colors"
-                                        >
-                                            <div class="flex flex-col sm:flex-row">
-                                                <div v-if="post.featureImage" class="w-full sm:w-32 h-40 sm:h-24 flex-shrink-0">
-                                                    <img :src="post.featureImage" :alt="post.title" class="w-full h-full object-cover" loading="lazy" />
-                                                </div>
-                                                <div class="p-4 flex-grow">
-                                                    <h4 class="font-bold text-white mb-1">{{ post.title }}</h4>
-                                                    <p v-if="post.excerpt" class="text-sm text-gray-400 line-clamp-2">
-                                                        {{ post.excerpt }}
-                                                    </p>
-                                                    <div class="mt-2 text-xs text-gray-500 flex items-center">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                        </svg>
-                                                        {{ formatDate(post.publishedAt || post.updatedAt) }}
+                                    <div v-else-if="searchQuery.length > 1" class="space-y-5">
+                                        <!-- Players -->
+                                        <div v-if="searchResults.players.length > 0">
+                                            <h4 class="text-xs font-semibold text-[#B9F34A] uppercase tracking-wider mb-2">Jogadores</h4>
+                                            <div class="space-y-1">
+                                                <a v-for="p in searchResults.players" :key="p.slug"
+                                                   :href="`/jogador/${p.slug}`"
+                                                   @click="closeSearchModal"
+                                                   class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#1A1F2E] transition-colors">
+                                                    <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.nickname"
+                                                         class="w-8 h-8 rounded-full object-cover bg-[#293241]" loading="lazy" />
+                                                    <div v-else class="w-8 h-8 rounded-full bg-[#293241] flex items-center justify-center text-xs text-gray-400">
+                                                        {{ (p.nickname || '?')[0] }}
                                                     </div>
-                                                </div>
+                                                    <div class="flex-grow min-w-0">
+                                                        <span class="text-white font-medium text-sm">{{ p.nickname }}</span>
+                                                        <span v-if="p.currentTeamName" class="text-gray-400 text-xs ml-2">{{ p.currentTeamName }}</span>
+                                                    </div>
+                                                    <span class="text-[10px] uppercase text-gray-500 bg-[#293241] px-1.5 py-0.5 rounded">{{ p.game === 'csgo' ? 'CS2' : p.game }}</span>
+                                                </a>
                                             </div>
-                                        </a>
+                                        </div>
+
+                                        <!-- Teams -->
+                                        <div v-if="searchResults.teams.length > 0">
+                                            <h4 class="text-xs font-semibold text-[#B9F34A] uppercase tracking-wider mb-2">Times</h4>
+                                            <div class="space-y-1">
+                                                <a v-for="t in searchResults.teams" :key="t.slug"
+                                                   :href="`/time/${t.slug}`"
+                                                   @click="closeSearchModal"
+                                                   class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#1A1F2E] transition-colors">
+                                                    <img v-if="t.logoUrl" :src="t.logoUrl" :alt="t.name"
+                                                         class="w-8 h-8 object-contain bg-[#293241] rounded p-0.5" loading="lazy" />
+                                                    <div v-else class="w-8 h-8 rounded bg-[#293241] flex items-center justify-center text-xs text-gray-400">
+                                                        {{ (t.name || '?')[0] }}
+                                                    </div>
+                                                    <span class="text-white font-medium text-sm">{{ t.name }}</span>
+                                                    <span v-if="t.game" class="text-[10px] uppercase text-gray-500 bg-[#293241] px-1.5 py-0.5 rounded ml-auto">{{ t.game === 'csgo' ? 'CS2' : t.game }}</span>
+                                                </a>
+                                            </div>
+                                        </div>
+
+                                        <!-- Posts -->
+                                        <div v-if="searchResults.posts.length > 0">
+                                            <h4 class="text-xs font-semibold text-[#B9F34A] uppercase tracking-wider mb-2">Notícias</h4>
+                                            <div class="space-y-1">
+                                                <a v-for="post in searchResults.posts" :key="post.slug"
+                                                   :href="`/post/${post.slug}`"
+                                                   @click="closeSearchModal"
+                                                   class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#1A1F2E] transition-colors">
+                                                    <img v-if="post.image" :src="post.image" :alt="post.title"
+                                                         class="w-12 h-8 rounded object-cover bg-[#293241] flex-shrink-0" loading="lazy" />
+                                                    <div class="flex-grow min-w-0">
+                                                        <span class="text-white text-sm line-clamp-1">{{ post.title }}</span>
+                                                        <span v-if="post.publishDate" class="text-gray-500 text-xs">{{ formatDate(post.publishDate) }}</span>
+                                                    </div>
+                                                </a>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -443,11 +474,16 @@ const subscribeNewsletter = async () => {
 };
 
 const searchQuery = ref('');
-const searchResults = ref<any[]>([]);
+const searchResults = ref<{ players: any[]; teams: any[]; posts: any[] }>({ players: [], teams: [], posts: [] });
 const isSearching = ref(false);
 const searchTimeout = ref<any>(null);
 const searchInput = ref<HTMLInputElement | null>(null);
 const mobileMenuOpen = ref(false);
+const hasSearchResults = computed(() =>
+    searchResults.value.players.length > 0 ||
+    searchResults.value.teams.length > 0 ||
+    searchResults.value.posts.length > 0,
+);
 
 const categories = ref<any[]>(categoriesStore.getCategories || []);
 
@@ -509,7 +545,7 @@ const openSearchModal = () => {
 const closeSearchModal = () => {
     searchModalOpen.value = false;
     searchQuery.value = '';
-    searchResults.value = [];
+    searchResults.value = { players: [], teams: [], posts: [] };
 };
 
 const debouncedSearch = () => {
@@ -524,26 +560,23 @@ const debouncedSearch = () => {
 
 const performSearch = async () => {
     if (searchQuery.value.trim().length < 2) {
-        searchResults.value = [];
+        searchResults.value = { players: [], teams: [], posts: [] };
         return;
     }
 
     isSearching.value = true;
 
     try {
-        const response = await blogAPI.posts.search(searchQuery.value);
-
-        if (Array.isArray(response)) {
-            searchResults.value = response;
-        } else if (response && typeof response === 'object') {
-            const typedResponse = response as { posts?: any[] };
-            searchResults.value = Array.isArray(typedResponse.posts) ? typedResponse.posts : [];
-        } else {
-            searchResults.value = [];
-        }
+        const res = await fetch(`/api/esports/search?q=${encodeURIComponent(searchQuery.value)}&limit=8`);
+        const data = await res.json();
+        searchResults.value = {
+            players: data.players || [],
+            teams: data.teams || [],
+            posts: data.posts || [],
+        };
     } catch (error) {
         console.error('Search error:', error);
-        searchResults.value = [];
+        searchResults.value = { players: [], teams: [], posts: [] };
     } finally {
         isSearching.value = false;
     }

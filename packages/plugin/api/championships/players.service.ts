@@ -469,6 +469,51 @@ export class PlayersService {
         return { data, total, page, totalPages, limit };
     }
 
+    async globalSearch(q: string, limit: number = 10): Promise<{ players: any[]; teams: any[]; posts: any[] }> {
+        const ds = Repository.getInstance().dataSource;
+        const like = `%${q.replace(/[%_]/g, '')}%`;
+
+        const players = await ds.query(
+            `SELECT nickname, slug, game, imageUrl, currentTeamName, currentTeamLogo, role
+             FROM blog_esports_players
+             WHERE active = 1 AND (nickname LIKE ? OR firstName LIKE ? OR lastName LIKE ?)
+             ORDER BY
+               CASE WHEN LOWER(nickname) = LOWER(?) THEN 0
+                    WHEN LOWER(nickname) LIKE LOWER(? || '%') THEN 1
+                    ELSE 2 END,
+               nickname COLLATE NOCASE
+             LIMIT ?`,
+            [like, like, like, q, q, limit],
+        );
+
+        const teams = await ds.query(
+            `SELECT name, slug, game, logoUrl, region
+             FROM blog_esports_teams
+             WHERE name LIKE ? OR slug LIKE ?
+             ORDER BY
+               CASE WHEN LOWER(name) = LOWER(?) THEN 0
+                    WHEN LOWER(name) LIKE LOWER(? || '%') THEN 1
+                    ELSE 2 END,
+               name COLLATE NOCASE
+             LIMIT ?`,
+            [like, like, q, q, limit],
+        );
+
+        let posts: any[] = [];
+        try {
+            posts = await ds.query(
+                `SELECT title, slug, image, publishDate
+                 FROM blog_posts
+                 WHERE status = 'published' AND (title LIKE ? OR content LIKE ?)
+                 ORDER BY publishDate DESC
+                 LIMIT ?`,
+                [like, like, limit],
+            );
+        } catch {}
+
+        return { players, teams, posts };
+    }
+
     async getPlayerBySlug(slug: string): Promise<any | null> {
         const entity = this.getEntity('EsportsPlayersEntity');
         if (!entity) return null;
