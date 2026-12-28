@@ -158,33 +158,34 @@
                 <h2 class="card-title"><span class="card-icon">&#128302;</span> Perfil de Habilidades</h2>
               </div>
               <div class="radar-container">
-                <svg viewBox="0 0 300 280" class="radar-svg">
+                <svg viewBox="0 0 300 310" class="radar-svg">
                   <polygon v-for="level in [1, 0.75, 0.5, 0.25]" :key="level"
-                    :points="radarAxes.map((_, i) => radarPoint(150, 130, 110 * level, i, radarAxes.length)).map(p => p.join(',')).join(' ')"
+                    :points="radarAxes.map((_, i) => radarPoint(150, 150, 105 * level, i, radarAxes.length)).map(p => p.join(',')).join(' ')"
                     fill="none" stroke="#293241" stroke-width="1" />
                   <line v-for="(_, i) in radarAxes" :key="'axis-'+i"
-                    x1="150" y1="130"
-                    :x2="radarPoint(150, 130, 110, i, radarAxes.length)[0]"
-                    :y2="radarPoint(150, 130, 110, i, radarAxes.length)[1]"
+                    x1="150" y1="150"
+                    :x2="radarPoint(150, 150, 105, i, radarAxes.length)[0]"
+                    :y2="radarPoint(150, 150, 105, i, radarAxes.length)[1]"
                     stroke="#293241" stroke-width="1" />
                   <polygon
-                    :points="radarAxes.map((a, i) => radarPoint(150, 130, 110 * a.normalized, i, radarAxes.length)).map(p => p.join(',')).join(' ')"
+                    :points="radarAxes.map((a, i) => radarPoint(150, 150, 105 * a.normalized, i, radarAxes.length)).map(p => p.join(',')).join(' ')"
                     fill="rgba(185,243,74,0.15)" stroke="#B9F34A" stroke-width="2" />
                   <circle v-for="(a, i) in radarAxes" :key="'dot-'+i"
-                    :cx="radarPoint(150, 130, 110 * a.normalized, i, radarAxes.length)[0]"
-                    :cy="radarPoint(150, 130, 110 * a.normalized, i, radarAxes.length)[1]"
+                    :cx="radarPoint(150, 150, 105 * a.normalized, i, radarAxes.length)[0]"
+                    :cy="radarPoint(150, 150, 105 * a.normalized, i, radarAxes.length)[1]"
                     r="4" fill="#B9F34A" />
                   <text v-for="(a, i) in radarAxes" :key="'lbl-'+i"
-                    :x="radarPoint(150, 130, 130, i, radarAxes.length)[0]"
-                    :y="radarPoint(150, 130, 130, i, radarAxes.length)[1]"
+                    :x="radarPoint(150, 150, 128, i, radarAxes.length)[0]"
+                    :y="radarPoint(150, 150, 128, i, radarAxes.length)[1]"
                     text-anchor="middle" dominant-baseline="central"
                     class="radar-label">{{ a.label }}</text>
                   <text v-for="(a, i) in radarAxes" :key="'val-'+i"
-                    :x="radarPoint(150, 130, 130, i, radarAxes.length)[0]"
-                    :y="radarPoint(150, 130, 130, i, radarAxes.length)[1] + 13"
+                    :x="radarPoint(150, 150, 128, i, radarAxes.length)[0]"
+                    :y="radarPoint(150, 150, 128, i, radarAxes.length)[1] + 13"
                     text-anchor="middle" dominant-baseline="central"
                     class="radar-value">{{ a.display }}</text>
                 </svg>
+                <p class="radar-legend">{{ radarIsHltv ? 'Escala 0–100 · Fonte: HLTV · Média pro ≈ 50' : 'Valores normalizados por referência profissional' }}</p>
               </div>
             </div>
 
@@ -562,19 +563,53 @@ const radarAxes = computed(() => {
   const s = latestStats.value;
   if (!s) return [];
   const axes: { label: string; normalized: number; display: string }[] = [];
+
+  // Prefer HLTV radar scores (0-100 scale) from mapStatsJson
+  let hltvScores: any = null;
+  if (s.mapStatsJson) {
+    try {
+      hltvScores = typeof s.mapStatsJson === 'string' ? JSON.parse(s.mapStatsJson) : s.mapStatsJson;
+    } catch {}
+  }
+
+  if (hltvScores && hltvScores.firepower != null) {
+    const labels: [string, string][] = [
+      ['firepower', 'Firepower'],
+      ['opening', 'Opening'],
+      ['sniping', 'Sniping'],
+      ['utility', 'Utilidade'],
+      ['trading', 'Trading'],
+      ['closing', 'Closing'],
+    ];
+    for (const [key, label] of labels) {
+      const v = hltvScores[key];
+      if (v != null) axes.push({ label, normalized: Math.min(v / 100, 1), display: String(v) });
+    }
+    return axes;
+  }
+
+  // Fallback: generic stats
   if (s.headshotPct) axes.push({ label: 'Mira', normalized: Math.min(s.headshotPct / 70, 1), display: s.headshotPct + '%' });
   if (s.openingKillPct) axes.push({ label: 'Entry', normalized: Math.min(s.openingKillPct / 30, 1), display: s.openingKillPct + '%' });
   if (s.clutchPct) axes.push({ label: 'Clutch', normalized: Math.min(s.clutchPct / 25, 1), display: s.clutchPct + '%' });
-  if (s.kast) axes.push({ label: 'Utilidade', normalized: Math.min(s.kast / 85, 1), display: s.kast + '%' });
-  if (s.killsPerRound) axes.push({ label: 'Trading', normalized: Math.min(s.killsPerRound / 1.0, 1), display: String(s.killsPerRound) });
-  if (s.rating) axes.push({ label: 'Impacto', normalized: Math.min(s.rating / 1.5, 1), display: String(s.rating) });
+  if (s.kast) axes.push({ label: 'KAST', normalized: Math.min(s.kast / 85, 1), display: s.kast + '%' });
+  if (s.rating) axes.push({ label: 'Rating', normalized: Math.min(s.rating / 1.5, 1), display: String(s.rating) });
   if (s.adr) axes.push({ label: 'ADR', normalized: Math.min(s.adr / 100, 1), display: String(s.adr) });
   if (s.kd || (s.totalKills && s.totalDeaths)) {
     const kd = s.kd || (s.totalKills / Math.max(s.totalDeaths, 1));
     axes.push({ label: 'K/D', normalized: Math.min(kd / 1.5, 1), display: (typeof kd === 'number' ? kd.toFixed(2) : kd) });
   }
-  if (s.winRate && axes.length < 6) axes.push({ label: 'Vitórias', normalized: Math.min(s.winRate / 70, 1), display: s.winRate + '%' });
+  if (s.killsPerRound) axes.push({ label: 'KPR', normalized: Math.min(s.killsPerRound / 1.0, 1), display: String(s.killsPerRound) });
   return axes.slice(0, 6);
+});
+
+const radarIsHltv = computed(() => {
+  const s = latestStats.value;
+  if (!s?.mapStatsJson) return false;
+  try {
+    const j = typeof s.mapStatsJson === 'string' ? JSON.parse(s.mapStatsJson) : s.mapStatsJson;
+    return j?.firepower != null;
+  } catch { return false; }
 });
 
 function radarPoint(cx: number, cy: number, r: number, i: number, total: number): [number, number] {
@@ -1134,10 +1169,11 @@ onMounted(async () => {
 .source-line { margin-top: 0.75rem; font-size: 0.6rem; color: #A2ADBA; text-align: right; }
 
 /* Radar Chart */
-.radar-container { display: flex; justify-content: center; padding: 0.5rem 0; }
+.radar-container { display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0; }
 .radar-svg { width: 100%; max-width: 320px; height: auto; }
 .radar-label { font-size: 11px; font-weight: 700; fill: #A2ADBA; }
 .radar-value { font-size: 10px; font-weight: 800; fill: #B9F34A; }
+.radar-legend { font-size: 0.65rem; color: #5a6577; margin-top: 0.25rem; text-align: center; }
 
 /* Match compact */
 .match-row-compact { padding: 0.5rem 0.75rem; }
