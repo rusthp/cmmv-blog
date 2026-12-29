@@ -30,8 +30,8 @@
                     </h1>
                     <p class="hero-subtitle">
                         Standings oficiais da Valve rumo ao
-                        <a href="https://liquipedia.net/counterstrike/PGL/2026/Singapore" target="_blank" rel="noopener" class="next-major-link">PGL Major Singapore 2026</a>
-                        <span class="next-major-date">(25 Nov – 13 Dez 2026)</span>
+                        <a href="https://liquipedia.net/counterstrike/FiReSPORTS/2027/Buenos_Aires" target="_blank" rel="noopener" class="next-major-link">FiRe Major Buenos Aires 2027</a>
+                        <span class="next-major-date">(31 Mai – 20 Jun 2027)</span>
                         <span v-if="snapshotDate" class="snapshot-pill">
                             📅
                             Atualizado em {{ formatSnapshotDate(snapshotDate) }}
@@ -549,15 +549,14 @@ const filteredGpr = computed(() => {
     return gprRankings.value.filter(e => e.leagueSlug === activeGprLeague.value);
 });
 
-// PGL Major Singapore 2026 regional slot distribution (18 Europe / 9 Americas /
-// 5 Asia = 32 total). Europe picked up a slot from Americas after Stage 1
-// (17→18), and Asia lost its Stage 3 direct invite after 9z beat The MongolZ
-// at IEM Cologne — these shift again each cycle, so re-verify before reusing.
+// FiRe Major Buenos Aires 2027 regional slot distribution (20 Europe / 8 Americas /
+// 4 Asia = 32 total). Europe gained 2 slots from Singapore results (18→20),
+// Americas lost 1 (9→8), Asia lost 1 (5→4). Re-verify before reusing.
 const majorSlots = computed(() => {
     switch (activeRegion.value) {
-        case 'europe': return 18;
-        case 'americas': return 9;
-        case 'asia': return 5;
+        case 'europe': return 20;
+        case 'americas': return 8;
+        case 'asia': return 4;
         case 'global': return 32;
         default: return 16;
     }
