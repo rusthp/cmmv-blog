@@ -283,8 +283,14 @@ export class PostingWorker {
                     let processedContent = await this.imagePipeline.validateContentImages(raw.content);
 
                     if (raw.link) {
-                        const sourceName = raw?.channel?.name || siteName;
-                        processedContent += `<br><br><p><strong>Fonte:</strong> <a href="${raw.link}" target="_blank" rel="noopener nofollow noreferrer">${sourceName}</a></p>`;
+                        try {
+                            const srcUrl = new URL(raw.link);
+                            if (srcUrl.protocol === 'https:' || srcUrl.protocol === 'http:') {
+                                const safeHref = srcUrl.href.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+                                const safeName = (raw?.channel?.name || siteName).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+                                processedContent += `<br><br><p><strong>Fonte:</strong> <a href="${safeHref}" target="_blank" rel="noopener nofollow noreferrer">${safeName}</a></p>`;
+                            }
+                        } catch {}
                     }
 
                     // SEO metadata — prefer AI-generated fields, fall back to heuristic
