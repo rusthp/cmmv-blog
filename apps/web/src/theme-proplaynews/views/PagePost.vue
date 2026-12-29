@@ -265,7 +265,7 @@
                                                 </svg>
                                                 Instagram
                                             </a>
-                                            <a v-if="author.linkedin" :href="author.linkedin" target="_blank"
+                                            <a v-if="author.linkedin" :href="author.linkedin?.startsWith('https://') ? author.linkedin : `https://linkedin.com/in/${author.linkedin}`" target="_blank"
                                                 rel="noopener noreferrer"
                                                 class="inline-flex items-center px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 rounded-full text-sm text-gray-300 transition-colors border border-purple-500/20">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" viewBox="0 0 24 24"
