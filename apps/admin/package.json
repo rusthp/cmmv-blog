@@ -1,6 +1,6 @@
 {
     "name": "cmmv-blog-admin",
-    "version": "0.0.540",
+    "version": "0.0.541",
     "private": true,
     "description": "Blog admin package for CMMV",
     "type": "module",

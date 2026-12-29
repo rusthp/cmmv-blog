@@ -571,16 +571,9 @@ async function updateAllStatusCounts() {
 async function updateGameCounts() {
   try {
     const base = isSSR ? `${apiBase}/esports` : '/api/esports';
-    const gameKeys = ['csgo', 'valorant', 'dota2', 'r6siege', 'lol'];
-    const results = await Promise.all(gameKeys.map(async (g) => {
-      try {
-        const res = await fetch(`${base}/tournaments/counts?game=${g}`);
-        const json = await res.json();
-        const c = json.result || json;
-        return [g, c.all || 0] as [string, number];
-      } catch { return [g, 0] as [string, number]; }
-    }));
-    gameCountsRaw.value = Object.fromEntries(results);
+    const res = await fetch(`${base}/tournaments/game-counts`);
+    const json = await res.json();
+    gameCountsRaw.value = json.result || json;
   } catch (error) {
     console.error('[Championships] Error fetching game counts:', error);
   }

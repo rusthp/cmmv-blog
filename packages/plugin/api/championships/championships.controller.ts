@@ -75,6 +75,11 @@ export class ChampionshipsController {
     return this.service.getStatusCounts(game, region);
   }
 
+  @Get('tournaments/game-counts')
+  async getTournamentGameCounts() {
+    return this.service.getAllGameCounts();
+  }
+
   @Get('tournaments/:slug')
   async getTournament(@Param('slug') slug: string) {
     const tournament = await this.service.getTournamentBySlug(slug);

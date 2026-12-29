@@ -348,6 +348,17 @@ export class ChampionshipsService {
     return { all: ongoing + upcoming + finished, ongoing, upcoming, finished };
   }
 
+  async getAllGameCounts(): Promise<Record<string, number>> {
+    const games = ['csgo', 'valorant', 'dota2', 'r6siege', 'lol'];
+    const results = await Promise.all(
+      games.map(async (g) => {
+        const c = await this.getStatusCounts(g);
+        return [g, c.all] as [string, number];
+      })
+    );
+    return Object.fromEntries(results);
+  }
+
   async getTournamentBySlug(slug: string): Promise<any | null> {
     const { EsportsTournamentEntity } = this.getEntities();
     if (!EsportsTournamentEntity) return null;
