@@ -107,11 +107,11 @@
             <div v-if="latestStats" class="card">
               <div class="card-head">
                 <h2 class="card-title"><span class="card-icon">&#128202;</span> Estatísticas Principais</h2>
-                <span class="card-badge" v-if="latestStats.matchesPlayed">{{ latestStats.matchesPlayed }} partidas</span>
+                <span class="card-badge" v-if="latestStats.matchesPlayed || latestStats.mapsPlayed">{{ latestStats.matchesPlayed ? latestStats.matchesPlayed + ' partidas' : latestStats.mapsPlayed + ' mapas' }}</span>
               </div>
               <div class="stat-boxes">
                 <div class="stat-box" v-if="latestStats.rating">
-                  <span class="sb-label">Rating 2.0</span>
+                  <span class="sb-label">{{ latestStats.dataSource === 'hltv' ? 'Rating 3.0' : 'Rating 2.0' }}</span>
                   <span class="sb-value" :class="perfColor(latestStats.rating, 'rating')">{{ latestStats.rating }}</span>
                 </div>
                 <div class="stat-box" v-if="latestStats.kd || (latestStats.totalKills && latestStats.totalDeaths)">
@@ -528,8 +528,8 @@ const tournamentsLoading = ref(false);
 
 const latestStats = computed(() => {
   if (!stats.value || stats.value.length === 0) return null;
-  const priority = ['cito', 'riot', 'opendota', 'vlr', 'derived'];
-  const periods = ['all_time', 'current_season'];
+  const priority = ['cito', 'riot', 'opendota', 'vlr', 'hltv', 'derived'];
+  const periods = ['all_time', 'current_season', 'last_3_months'];
   for (const source of priority) {
     for (const period of periods) {
       const found = stats.value.find((s: any) => s.dataSource === source && s.period === period);
@@ -576,11 +576,12 @@ const radarAxes = computed(() => {
   if (!s) return [];
   const axes: { label: string; normalized: number; display: string }[] = [];
 
-  // Prefer HLTV radar scores (0-100 scale) from mapStatsJson
+  // Prefer HLTV radar scores (0-100 scale) from mapStatsJson or agentStatsJson
   let hltvScores: any = null;
-  if (s.mapStatsJson) {
+  const radarSource = s.mapStatsJson || s.agentStatsJson;
+  if (radarSource) {
     try {
-      hltvScores = typeof s.mapStatsJson === 'string' ? JSON.parse(s.mapStatsJson) : s.mapStatsJson;
+      hltvScores = typeof radarSource === 'string' ? JSON.parse(radarSource) : radarSource;
     } catch {}
   }
 
@@ -617,9 +618,10 @@ const radarAxes = computed(() => {
 
 const radarIsHltv = computed(() => {
   const s = latestStats.value;
-  if (!s?.mapStatsJson) return false;
+  const src = s?.mapStatsJson || s?.agentStatsJson;
+  if (!src) return false;
   try {
-    const j = typeof s.mapStatsJson === 'string' ? JSON.parse(s.mapStatsJson) : s.mapStatsJson;
+    const j = typeof src === 'string' ? JSON.parse(src) : src;
     return j?.firepower != null;
   } catch { return false; }
 });
