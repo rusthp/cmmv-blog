@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/rss-aggregation",
-    "version": "0.1.546",
+    "version": "0.1.547",
     "description": "RSS Aggregation package for CMMV",
     "scripts": {
         "build": "tsup",

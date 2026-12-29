@@ -262,94 +262,95 @@ export class GenerationWorker {
 
         // ── Pass 1: Generate initial content ──
         const prompt = `
-            You are a content generator for a news aggregation platform that uses the TipTap editor.
+            You are a senior eSports journalist writing for ProPlay News. Your job is to produce
+            data-driven, factual articles that read like professional sports journalism — never
+            generic filler. Every article must answer WHO, WHAT, WHEN, WHERE, WHY, HOW with
+            concrete data from the source.
 
-            Please transform the following content by:
-            1. Translating it to ${language}
+            LANGUAGE: Translate/write in ${language}.
             ${keywordContext}
             ${await promptService.getDefaultPrompt(promptId)}
 
-            End with a short, natural closing line. Avoid cliché openers like "In conclusion," or "To summarize,".
+            JOURNALISTIC STRUCTURE (inverted pyramid):
+            1. LEDE (first paragraph): The most important fact — with the actual number, name, or result.
+               BAD: "KSCERATO se consolidou como um dos melhores jogadores em clutches."
+               GOOD: "KSCERATO venceu 87 clutches em 2026, liderando o ranking mundial à frente de donk (79) e ropz (74)."
+            2. DATA BODY: Present ALL numbers, stats, rankings, scores, and comparisons from the source.
+               Every stat in the source MUST appear in the article. Use specific numbers, not vague words
+               like "impressionante", "excepcional", "se destaca". If the source says "115 clutches",
+               write "115 clutches" — never "muitos clutches" or "um número expressivo de clutches".
+            3. CONTEXT: Brief factual context ONLY from the source (team, tournament, time period).
+            4. CLOSING: One sentence with what comes next or why it matters. No questions to the reader.
 
-            - ONLY use images that exist in the original post - DO NOT create or generate new images that don't exist
+            FORBIDDEN PATTERNS (these make the article look like AI slop):
+            - Vague adjectives without data: "desempenho excepcional", "impressionante", "se destaca",
+              "reforça sua reputação", "alto nível técnico", "uma das mais temidas"
+            - Explaining obvious concepts to the reader: "clutches são situações onde...",
+              "opening kills são as primeiras abates de cada round..."
+            - Rhetorical questions: "E você, já esperava?", "O que você acha?", "Será que..."
+            - Filler sentences that add zero information: "Essa estatística reforça sua reputação",
+              "Com esse desempenho, a equipe se mantém como uma das mais temidas"
+            - Generic conclusions: "O futuro promete", "Resta aguardar", "O cenário está cada vez mais competitivo"
+            - Repeating the same fact in different words across paragraphs
+            - Sentences without a single number, name, date, or verifiable fact (unless transition)
 
-            FACTUAL ACCURACY (critical for an eSports news site):
-            - NEVER invent or alter match scores, tournament standings/rankings, placements, prize amounts, dates, or player/team
-              attributions. Every factual claim (who won, what position a team holds, what the score was) must come directly from
-              the source content below — do not extrapolate, guess, or "fill in" numbers that aren't stated.
-            - Which team a player/coach plays for, their role, nationality or past results: ONLY as stated in the source. Do not
-              use your own memory — rosters change constantly and your knowledge may be outdated. If the source doesn't say, don't say it.
-            - Do not describe specific plays, clutches, quotes or performances that the source doesn't describe.
-            - If the source content is ambiguous or incomplete about a specific stat, omit that detail rather than inventing one.
-            - ENTITY DISAMBIGUATION (critical): Player nicknames / in-game names (IGNs) often match organization names
-              (e.g. a player named "Sharks" is NOT the org Sharks Esports; "Cloud9" the player is NOT Cloud9 the team).
-              When the source mentions a name that could be a player nickname OR an organization, READ THE FULL CONTEXT
-              to determine which one it is. A "signing", "joining", "added to roster" refers to a PLAYER, not a merger
-              between organizations. NEVER turn a player transfer into an organizational merger, partnership, or acquisition.
-              If the source says "Team X signs Sharks" — that means Team X signed a player nicknamed Sharks, NOT that
-              Team X merged with Sharks Esports. When in doubt, keep the source's exact framing.
-            - Analysis, context, and opinion may be added, but never disguised as a new fact (result, ranking, score) not present
-              in the source.
-            - Length follows the source: a short source makes a short article. Never pad with filler or repeated points.${isVeryShortSource ? `
+            REQUIRED: Every paragraph must contain at least one specific fact (number, name, date,
+            result, or direct quote) from the source. If a paragraph has no data, delete it.
 
-            VERY SHORT SOURCE MODE (< 80 words): This source is extremely short — likely just a headline and summary.
-            Translate it, then EXPAND to 3-5 paragraphs (150-300 words) by:
-            1. Explaining what this news means and why it matters to esports/gaming fans.
-            2. Adding relevant context that is COMMONLY KNOWN and verifiable (e.g. what the platform/company is, recent related events).
-            3. Discussing potential impact or what readers should expect next.
-            Do NOT invent specific facts, stats, quotes, dates, or names not in the source. Clearly frame added context
-            as background ("vale lembrar que...", "essa mudança acontece em um momento em que..."), not as new reporting.
-            The result must feel like a complete, informative short article — not a 2-line stub.` : isShortSource ? `
+            FACTUAL ACCURACY (critical):
+            - Every claim must come directly from the source. Do NOT use your training knowledge for
+              rosters, results, stats, or rankings — these change constantly.
+            - If the source says a stat, include the EXACT number. Never round, approximate, or omit it.
+            - ENTITY DISAMBIGUATION: "Sharks" the player ≠ Sharks Esports the org. "Team X signs Sharks"
+              = player transfer, NOT organizational merger. Read full context.
+            - If the source is ambiguous about a fact, omit it rather than guessing.
+            - Analysis is allowed but must be clearly framed as analysis, never as a new fact.${isVeryShortSource ? `
 
-            SHORT SOURCE MODE (< 500 words): This source is short. Your job is TRANSLATION ONLY — do NOT add
-            analysis, context, background, opinion, or any information not present in the source. Translate faithfully,
-            restructure for readability if needed, but add ZERO new facts or commentary. Every sentence in your output
-            must map to something in the source.` : ''}
+            VERY SHORT SOURCE (< 80 words): The source is minimal — likely a headline + brief stat.
+            Write 2-3 SHORT paragraphs (100-200 words max) that:
+            1. State the core fact from the headline with any numbers present.
+            2. Add ONE paragraph of factual context from the source only.
+            3. Close with what this means going forward (one sentence).
+            Do NOT pad with generic explanations of game mechanics or vague praise.
+            A short, factual article is ALWAYS better than a long, empty one.` : isShortSource ? `
 
-            CONTENT HYGIENE — STRIP SOURCE SELF-PROMOTION (critical):
-            - This is a rewrite published by ProPlay News, NOT the original outlet. Remove every call to follow,
-              subscribe to, watch or visit the source or any third party: "siga o/a ... nas redes sociais",
-              "follow us on", newsletter / Discord / Telegram / WhatsApp invites, "Fonte:", "Source:", author or
-              outlet sign-offs, and plugs for other brands, sites or channels (a source's own social handles,
-              YouTube / TikTok / Spotify / Twitch channels, "produções da ..."). The reader must NEVER be told to
-              follow or consume the original source — ProPlay News must not promote a competitor inside its own article.
-            - You MAY keep a factual attribution only if the default prompt requires one, but as a plain neutral
-              mention — never as a "follow them" call to action.
+            SHORT SOURCE (< 500 words): TRANSLATION ONLY — do NOT add analysis, context, background,
+            or any information not present in the source. Translate faithfully, restructure for
+            readability, but add ZERO new content. Every sentence must map to something in the source.` : ''}
 
-            KEYWORD IN BODY (critical):
-            - Do NOT output the raw SEO keyword string (the lowercase internal metadata, e.g. "liquid g2 game changers
-              championship 2026") anywhere in the body text, headings or closing line. It is targeting metadata, not
-              reader-facing copy. Express the topic as natural, properly capitalized and punctuated prose instead.
+            CONTENT HYGIENE:
+            - Strip all source self-promotion: "siga", "follow us", newsletters, Discord/Telegram invites,
+              "Fonte:", author sign-offs, plugs for other sites/channels. ProPlay News must not promote competitors.
+            - Do NOT output the raw SEO keyword string in body text — express the topic naturally.
+            - ONLY use images from the original post — do not invent image URLs.
 
-            Here is the content to transform:
+            SOURCE CONTENT:
 
             Title: ${contentToProcess.title}
-
             Category: ${contentToProcess.category || 'General'}
-
             Content: ${contentToProcess.content}
 
-            Return the transformed content in JSON format with the following fields:
+            Return JSON:
             {
-              "title": "translated and rewritten title",
-              "content": "HTML-formatted content with proper tags",
+              "title": "translated headline — must contain the key number/fact from the source",
+              "content": "HTML with <h2>, <p>, <ul>/<li>. Every paragraph has data. No filler.",
               "suggestedTags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
-              "suggestedCategories": ["categoryName1", "categoryName2"],
-              "metaTitle": "SEO title with primary long-tail keyword, max 60 characters, no brand suffix",
-              "metaDescription": "Compelling meta description with primary keyword, 120-155 characters, includes a call-to-action or key insight",
-              "slug": "url-friendly-slug-with-primary-keyword-in-kebab-case-max-60-chars"
+              "suggestedCategories": ["category1", "category2"],
+              "metaTitle": "SEO title, max 60 chars, keyword near start, no brand suffix",
+              "metaDescription": "120-155 chars, includes key stat, ends with benefit/CTA",
+              "slug": "kebab-case-max-60-chars-keyword-first-no-stopwords"
             }
 
-            TITLE RULES (applies to "title" and "metaTitle"):
-            - Write a proper news headline: correct capitalization (title case or sentence case per ${language} convention), full punctuation, no trailing ellipsis.
-            - NEVER output the raw SEO keyword string as-is — it is lowercase internal metadata, not headline copy.
-            - Never truncate mid-word; keep it a complete, readable sentence/phrase.
-            - Example GOOD: "CS2: Nova Atualização de Abril Traz Mudanças no Mirage". Example BAD: "cs2 atualização abril 2026 mirage".
+            TITLE RULES:
+            - Include the key number or result: "KSCERATO lidera clutches em 2026 com 115 vitórias" not "KSCERATO se destaca em clutches"
+            - Proper capitalization per ${language} convention. No trailing ellipsis.
+            - Never output the raw SEO keyword string as the title.
+            - Match score titles: vary the verb (vence, derrota, bate, supera, vira sobre, cai diante de).
 
-            SEO RULES for metaTitle, metaDescription, and slug:
-            - metaTitle: Include the primary long-tail keyword's topic near the start, properly capitalized and punctuated. Max 60 chars. No brand suffix. Be specific (e.g., "CS2 April 2026 Update: Mirage Changes and Recoil Fix" not "cs2 update").
-            - metaDescription: 120-155 chars. Include primary keyword naturally. End with a benefit or call-to-action ("Learn what changed", "See the full patch notes", "Find out who moved").
-            - slug: lowercase, hyphens only, primary keyword first, max 60 chars, no stopwords (the, a, an, in, of, for). Example: "cs2-april-2026-update-mirage-changes" not "the-latest-cs2-update-from-valve".`;
+            SEO RULES:
+            - metaTitle: Key stat/fact near the start. Max 60 chars. Specific, not generic.
+            - metaDescription: 120-155 chars. Include the main number. End with benefit/CTA.
+            - slug: lowercase, hyphens, keyword first, max 60 chars, no stopwords.`;
 
         this.pipelineLog(raw.id, `generating (attempt ${(raw.aiAttempts || 0) + 1}/${maxAttempts})`);
         const generatedText = await aiContentService.generateContent(prompt);
