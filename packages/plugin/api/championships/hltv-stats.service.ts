@@ -190,7 +190,7 @@ export class HltvStatsService {
 
             for (const player of candidates) {
                 const nickname = (player.nickname || '').toLowerCase();
-                const hltvId = HLTV_PLAYER_IDS[nickname];
+                const hltvId = this.resolveHltvId(player);
                 if (!hltvId) {
                     skipped++;
                     continue;
@@ -227,8 +227,10 @@ export class HltvStatsService {
         return { enriched, errors, skipped };
     }
 
-    async enrichSinglePlayer(nickname: string): Promise<HltvParsedStats | null> {
-        const hltvId = HLTV_PLAYER_IDS[nickname.toLowerCase()];
+    async enrichSinglePlayer(nickname: string, player?: any): Promise<HltvParsedStats | null> {
+        const hltvId = player
+            ? this.resolveHltvId(player)
+            : HLTV_PLAYER_IDS[nickname.toLowerCase()];
         if (!hltvId) return null;
 
         const markdown = await this.fetchPlayerStats(hltvId, nickname.toLowerCase());
@@ -324,6 +326,23 @@ export class HltvStatsService {
 
     // ─── DB ──────────────────────────────────────────────────────
 
+    private resolveHltvId(player: any): number | null {
+        const nickname = (player.nickname || '').toLowerCase();
+        const dictId = HLTV_PLAYER_IDS[nickname];
+        if (dictId) return dictId;
+
+        if (player.externalIds) {
+            try {
+                const ids = typeof player.externalIds === 'string'
+                    ? JSON.parse(player.externalIds)
+                    : player.externalIds;
+                if (ids?.hltv) return Number(ids.hltv);
+            } catch {}
+        }
+
+        return null;
+    }
+
     private async findCandidates(
         playerEntity: any,
         statsEntity: any,
@@ -341,8 +360,7 @@ export class HltvStatsService {
         const candidates: any[] = [];
 
         for (const p of rows) {
-            const nick = (p.nickname || '').toLowerCase();
-            if (!HLTV_PLAYER_IDS[nick]) continue;
+            if (!this.resolveHltvId(p)) continue;
 
             const existing = await Repository.findOne(statsEntity, {
                 playerExternalId: p.externalId,
