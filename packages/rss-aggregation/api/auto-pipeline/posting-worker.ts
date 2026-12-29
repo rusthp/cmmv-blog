@@ -284,7 +284,7 @@ export class PostingWorker {
 
                     if (raw.link) {
                         const sourceName = raw?.channel?.name || siteName;
-                        processedContent += `<br><br><p><strong>Fonte:</strong> <a href="${raw.link}" target="_blank" rel="noopener noreferrer">${sourceName}</a></p>`;
+                        processedContent += `<br><br><p><strong>Fonte:</strong> <a href="${raw.link}" target="_blank" rel="noopener nofollow noreferrer">${sourceName}</a></p>`;
                     }
 
                     // SEO metadata — prefer AI-generated fields, fall back to heuristic
@@ -323,6 +323,7 @@ export class PostingWorker {
                         metaDescription,
                         metaKeywords: tags.join(', '),
                         sourceFeedRaw: raw.id,
+                        canonicalUrl: raw.link || null,
                         publishedAt: null,
                         autoPublishAt: publishAt,
                         pushNotification: false,
