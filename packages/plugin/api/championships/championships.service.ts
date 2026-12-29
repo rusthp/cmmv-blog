@@ -349,14 +349,20 @@ export class ChampionshipsService {
   }
 
   async getAllGameCounts(): Promise<Record<string, number>> {
+    const { EsportsTournamentEntity } = this.getEntities();
+    if (!EsportsTournamentEntity) return {};
+
     const games = ['csgo', 'valorant', 'dota2', 'r6siege', 'lol'];
-    const results = await Promise.all(
-      games.map(async (g) => {
-        const c = await this.getStatusCounts(g);
-        return [g, c.all] as [string, number];
-      })
-    );
-    return Object.fromEntries(results);
+    const counts: Record<string, number> = {};
+
+    const res = await Repository.findAll(EsportsTournamentEntity, { limit: '5000' });
+    const all = (res?.data || []) as any[];
+
+    for (const g of games) {
+      counts[g] = all.filter((t: any) => t.game === g).length;
+    }
+
+    return counts;
   }
 
   async getTournamentBySlug(slug: string): Promise<any | null> {

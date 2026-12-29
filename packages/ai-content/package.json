@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/ai-content",
-    "version": "0.1.540",
+    "version": "0.1.541",
     "description": "AI Content package for CMMV",
     "scripts": {
         "build": "tsup",
