@@ -591,7 +591,7 @@ if (!isSSR) {
   document.addEventListener('click', () => { openMenu.value = ''; });
 }
 
-onServerPrefetch(async () => { await loadPlayers(); await loadNationalities(); });
+onServerPrefetch(async () => { await Promise.all([loadPlayers(), loadNationalities()]); });
 onMounted(() => { if (allPlayers.value.length === 0) loadPlayers(); if (nationalities.value.length === 0) loadNationalities(); });
 </script>
 

@@ -536,8 +536,7 @@ async function load() {
 
     tournaments.value = (json.data || json.result?.data || []).map((t: any) => reactive({ ...t, _bannerFailed: false, _logoFallbackFailed: false, _cardLogoFailed: false }));
 
-    await updateAllStatusCounts();
-    await updateGameCounts();
+    await Promise.all([updateAllStatusCounts(), updateGameCounts()]);
   } catch (error) {
     console.error('[Championships] Error loading tournaments:', error);
     tournaments.value = [];
@@ -573,16 +572,15 @@ async function updateGameCounts() {
   try {
     const base = isSSR ? `${apiBase}/esports` : '/api/esports';
     const gameKeys = ['csgo', 'valorant', 'dota2', 'r6siege', 'lol'];
-    const counts: Record<string, number> = {};
-    for (const g of gameKeys) {
+    const results = await Promise.all(gameKeys.map(async (g) => {
       try {
         const res = await fetch(`${base}/tournaments/counts?game=${g}`);
         const json = await res.json();
         const c = json.result || json;
-        counts[g] = c.all || 0;
-      } catch { counts[g] = 0; }
-    }
-    gameCountsRaw.value = counts;
+        return [g, c.all || 0] as [string, number];
+      } catch { return [g, 0] as [string, number]; }
+    }));
+    gameCountsRaw.value = Object.fromEntries(results);
   } catch (error) {
     console.error('[Championships] Error fetching game counts:', error);
   }
