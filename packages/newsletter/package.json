@@ -1,6 +1,6 @@
 {
     "name": "@cmmv/newsletter",
-    "version": "0.1.541",
+    "version": "0.1.542",
     "description": "Newsletter management package for CMMV",
     "scripts": {
         "build": "tsup index.ts admin/index.ts client/index.ts --format cjs,esm --dts",

@@ -189,9 +189,9 @@
                 <span v-else class="no-team">--</span>
               </td>
               <td class="col-role">
-                <span v-if="p.role" class="role-badge" :class="'role-' + roleColor(p.game, p.role)">
-                  <span class="role-icon" v-html="roleIconSvg(p.game, p.role)"></span>
-                  {{ displayRole(p.game, p.role) }}
+                <span v-if="effectiveRole(p)" class="role-badge" :class="'role-' + roleColor(p.game, effectiveRole(p))">
+                  <span class="role-icon" v-html="roleIconSvg(p.game, effectiveRole(p))"></span>
+                  {{ displayRole(p.game, effectiveRole(p)) }}
                 </span>
               </td>
               <td v-if="!isGameFiltered" class="col-game">
@@ -257,7 +257,7 @@
           </div>
           <div class="mc-detail">
             <span class="mc-label">Função</span>
-            <span class="mc-value">{{ p.role ? displayRole(p.game, p.role) : '—' }}</span>
+            <span class="mc-value">{{ effectiveRole(p) ? displayRole(p.game, effectiveRole(p)) : '—' }}</span>
           </div>
           <div v-if="!isGameFiltered" class="mc-detail">
             <span class="mc-label">Jogo</span>
@@ -419,6 +419,12 @@ function roleLabel(role: string): string {
     flex: 'Flex', anchor: 'Anchor',
   };
   return map[role] || role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+function effectiveRole(p: any): string {
+  if (p.role) return p.role;
+  if (p.game === 'csgo') return 'rifler';
+  return '';
 }
 
 function roleColor(game: string, role: string): string {

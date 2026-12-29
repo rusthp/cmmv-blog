@@ -45,7 +45,7 @@
               <a v-if="player.currentTeamLogo" :href="'/time/' + teamSlug" class="hero-team-badge">
                 <img :src="player.currentTeamLogo" :alt="player.currentTeamName" @error="player.currentTeamLogo = ''" />
               </a>
-              <span v-if="player.role" class="role-badge">{{ displayRole(player.game, player.role) }}</span>
+              <span v-if="playerEffectiveRole" class="role-badge">{{ displayRole(player.game, playerEffectiveRole) }}</span>
               <span v-if="player.secondaryRole" class="role-badge role-alt">{{ displayRole(player.game, player.secondaryRole) }}</span>
               <span class="meta-text" v-if="player.nationality || player.birthday">
                 <img v-if="player.nationality" :src="`https://flagcdn.com/20x15/${player.nationality.toLowerCase()}.png`" class="flag-sm" />
@@ -456,10 +456,10 @@
                 <dt>Idade</dt>
                 <dd>{{ formatAge(player.birthday) }} anos ({{ player.birthday }})</dd>
               </div>
-              <div v-if="player.role" class="info-row">
+              <div v-if="playerEffectiveRole" class="info-row">
                 <dt>Função</dt>
                 <dd class="role-cell">
-                  <span class="role-badge role-sm">{{ displayRole(player.game, player.role) }}</span>
+                  <span class="role-badge role-sm">{{ displayRole(player.game, playerEffectiveRole) }}</span>
                   <span v-if="player.secondaryRole" class="role-badge role-sm role-alt">{{ displayRole(player.game, player.secondaryRole) }}</span>
                 </dd>
               </div>
@@ -968,6 +968,12 @@ function gameLabel(g: string): string {
   };
   return m[g] || g;
 }
+
+const playerEffectiveRole = computed(() => {
+  if (player.value.role) return player.value.role;
+  if (player.value.game === 'csgo') return 'rifler';
+  return '';
+});
 
 function displayRole(game: string, role: string): string {
   if (!role) return '';

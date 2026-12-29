@@ -148,7 +148,7 @@
                   <span class="fc-realname" v-if="p.firstName">{{ p.firstName }} {{ p.lastName }}</span>
                   <div class="fc-badges">
                     <span class="status-badge" :class="'badge-' + p.status">{{ statusLabel(p.status) }}</span>
-                    <span v-if="p.role" class="role-badge">{{ displayRole(p.game, p.role) }}</span>
+                    <span v-if="effectiveRole(p)" class="role-badge">{{ displayRole(p.game, effectiveRole(p)) }}</span>
                   </div>
                 </div>
               </div>
@@ -207,7 +207,7 @@
                     <span class="game-badge" :class="'game-' + p.game">{{ gameLabel(p.game) }}</span>
                   </td>
                   <td class="col-role">
-                    <span class="role-text" v-if="p.role">{{ displayRole(p.game, p.role) }}</span>
+                    <span class="role-text" v-if="effectiveRole(p)">{{ displayRole(p.game, effectiveRole(p)) }}</span>
                     <span v-else class="role-text muted">—</span>
                   </td>
                   <td class="col-team">
@@ -554,6 +554,12 @@ function getInitials(name: string): string {
 function gameLabel(game: string): string {
   const map: Record<string, string> = { csgo: 'CS2', valorant: 'Valorant', lol: 'LoL', dota2: 'Dota 2', r6siege: 'R6' };
   return map[game] || game;
+}
+
+function effectiveRole(p: any): string {
+  if (p.role) return p.role;
+  if (p.game === 'csgo') return 'rifler';
+  return '';
 }
 
 function displayRole(game: string, role: string): string {
