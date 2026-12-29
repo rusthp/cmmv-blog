@@ -224,6 +224,20 @@ export class PostingWorker {
                         }
                     }
 
+                    // Step 3.7: Use esports player photo when the title mentions a known player
+                    if (!validatedImage) {
+                        try {
+                            validatedImage = await this.findPlayerImage(raw.title || '');
+                            if (validatedImage) {
+                                PostingWorker.logger.log(
+                                    `[pipeline] Using player photo for ${raw.id}: ${validatedImage.substring(0, 80)}`
+                                );
+                            }
+                        } catch (e: any) {
+                            PostingWorker.logger.log(`[pipeline][WARN] player-image lookup failed for ${raw.id}: ${e.message}`);
+                        }
+                    }
+
                     // Step 4: Take a screenshot of the article page
                     if (!validatedImage && raw.link) {
                         try {
@@ -763,6 +777,8 @@ export class PostingWorker {
         const targetWords = this.titleToWordSet(this.normalizeTitle(raw.title));
         if (targetWords.size < 2) return "";
 
+        const rawCats = new Set((raw.suggestedCategories || []).map((c: string) => c.toLowerCase()));
+
         const since = Date.now() - 5 * 24 * 60 * 60 * 1000;
         const candidates = await Repository.findAll(FeedRawEntity, {
             limit: 400,
@@ -775,6 +791,11 @@ export class PostingWorker {
             if (c.id === raw.id || !c.featureImage || this.isBlockedImageHost(c.featureImage)) continue;
             const ts = new Date(c.truePubDate || c.pubDate || c.createdAt || 0).getTime();
             if (ts && ts < since) continue;
+            if (rawCats.size > 0) {
+                const candCats = new Set((c.suggestedCategories || []).map((x: string) => x.toLowerCase()));
+                const hasCommonCat = [...rawCats].some(cat => candCats.has(cat));
+                if (!hasCommonCat) continue;
+            }
             const words = this.titleToWordSet(this.normalizeTitle(c.title || ""));
             let overlap = 0;
             for (const w of targetWords) if (words.has(w)) overlap++;
@@ -790,6 +811,34 @@ export class PostingWorker {
                     return resolved;
                 }
             } catch { /* try next candidate */ }
+        }
+        return "";
+    }
+
+    /**
+     * Looks for a known esports player whose nickname appears in the article title
+     * and returns their profile photo, resolved and saved locally.
+     */
+    private async findPlayerImage(title: string): Promise<string> {
+        if (!title) return "";
+        const PlayersEntity = Repository.getEntity("EsportsPlayersEntity");
+        if (!PlayersEntity) return "";
+
+        const words = title.split(/[\s,.:;!?()[\]{}'"—–\-\/|]+/).filter(w => w.length >= 2);
+        if (words.length === 0) return "";
+
+        for (const word of words) {
+            if (/^\d+$/.test(word)) continue;
+            if (['foi', 'com', 'por', 'mais', 'top', 'que', 'uma', 'dos', 'das', 'para', 'sobre'].includes(word.toLowerCase())) continue;
+
+            const player = await Repository.findOne(PlayersEntity, { nickname: word });
+            if (!player?.imageUrl) continue;
+            if (this.isBlockedImageHost(player.imageUrl)) continue;
+
+            try {
+                const resolved = await this.imagePipeline.validateAndResolveImage(player.imageUrl, title);
+                if (resolved) return resolved;
+            } catch { /* try next word */ }
         }
         return "";
     }
