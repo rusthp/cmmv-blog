@@ -147,6 +147,25 @@ export class PostingWorker {
                     // Generate slug (after dedup check to avoid unnecessary work)
                     const slug = this.generateSlug(raw.title);
 
+                    // Slug-based dedup: AI-generated seoSlug is deterministic, so two
+                    // FeedRaw items about the same story from different feeds produce the
+                    // same slug. The title-similarity check above may miss them when the
+                    // wording differs enough to drop Jaccard below the threshold.
+                    const candidateSlug = raw.seoSlug || slug;
+                    const slugDupe = await Repository.findOne(PostsEntity, { slug: candidateSlug });
+                    if (slugDupe) {
+                        PostingWorker.logger.log(
+                            `[pipeline][WARN] Slug duplicate for "${raw.title}" (slug="${candidateSlug}" matches post ${slugDupe.id}). Skipping.`
+                        );
+                        PostingWorker.processingTitles.delete(normalizedTitle);
+                        await Repository.updateOne(
+                            FeedRawEntity,
+                            Repository.queryBuilder({ id: raw.id }),
+                            { pipelineState: PIPELINE_STATE.DONE, postRef: slugDupe.id }
+                        );
+                        continue;
+                    }
+
                     // Validate feature image with multi-fallback strategy
                     let validatedImage = '';
 
