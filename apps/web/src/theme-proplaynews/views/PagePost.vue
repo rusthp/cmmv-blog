@@ -311,9 +311,9 @@
 
                             <!-- Right Column (Widgets + Ads) -->
                             <div class="lg:col-span-1 min-w-[300px]">
-                                <!-- AdSense Rectangle (Top) -->
-                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarTop && getAdHtml('sidebarTop')" class="bg-transparent rounded-lg p-2 mb-6 flex justify-center overflow-hidden h-[400px]">
-                                    <div class="ad-container ad-sidebar-top">
+                                <!-- AdSense Rectangle (Top) - Sticky -->
+                                <div v-if="adSettings.enableAds && adSettings.articlePageSidebarTop && getAdHtml('sidebarTop')" class="lg:sticky lg:top-4 bg-transparent rounded-lg p-2 mb-6 flex justify-center overflow-hidden">
+                                    <div class="ad-container ad-sidebar-top w-full">
                                         <div v-html="getAdHtml('sidebarTop')"></div>
                                     </div>
                                 </div>
