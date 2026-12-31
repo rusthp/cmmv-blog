@@ -31,7 +31,8 @@ export function createRouter() {
                     { path: '/time/:slug', component: () => import('./views/PageTeam.vue') },
                     { path: '/partidas', component: () => import('./views/PageMatches.vue') },
                     { path: '/partida/:id', component: () => import('./views/PageMatch.vue') },
-                    { path: '/noticias', component: () => import('./views/PageNews.vue') }
+                    { path: '/noticias', component: () => import('./views/PageNews.vue') },
+                    { path: '/:slug', component: () => import('./views/PagePost.vue') }
                 ]
             }
         ]
