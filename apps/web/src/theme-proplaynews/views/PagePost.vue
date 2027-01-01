@@ -1060,7 +1060,7 @@ onServerPrefetch(async () => {
             ? await blogAPI.posts.getById(route.params.id as string)
             : await blogAPI.posts.getBySlug(route.params.slug as string);
 
-    if (!post.value || (Array.isArray(post.value) && post.value.length === 0)) {
+    if (!post.value?.id) {
         globalThis.__SSR_METADATA__ = globalThis.__SSR_METADATA__ || {};
         globalThis.__SSR_METADATA__.statusCode = 404;
     }
