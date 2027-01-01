@@ -502,7 +502,7 @@ async function bootstrap() {
             '/sitemap.xml', '/sitemap', '/feed',
             '/post-sitemap.xml', '/page-sitemap.xml',
             '/category-sitemap.xml', '/tag-sitemap.xml',
-            '/esports-sitemap.xml',
+            '/esports-sitemap.xml', '/news-sitemap.xml',
         ];
         const isSeoProxy = SEO_PROXY_ROUTES.some(r => url === r || url.startsWith(r + '?')) ||
             /^\/(post|page)-sitemap-\d+\.xml$/.test(url);
