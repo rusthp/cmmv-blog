@@ -655,6 +655,9 @@ async function bootstrap() {
                     return res.end();
                 }
 
+                if (metadata?.statusCode)
+                    res.statusCode = metadata.statusCode;
+
                 globalThis.__SSR_DATA__ = { ...globalThis.__SSR_DATA__, posts };
 
                 const ssrData = { ...globalThis.__SSR_DATA__, prefetchCache };

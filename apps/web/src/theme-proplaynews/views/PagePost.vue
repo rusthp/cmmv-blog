@@ -1059,6 +1059,11 @@ onServerPrefetch(async () => {
     post.value = route.params.id
             ? await blogAPI.posts.getById(route.params.id as string)
             : await blogAPI.posts.getBySlug(route.params.slug as string);
+
+    if (!post.value || (Array.isArray(post.value) && post.value.length === 0)) {
+        globalThis.__SSR_METADATA__ = globalThis.__SSR_METADATA__ || {};
+        globalThis.__SSR_METADATA__.statusCode = 404;
+    }
 })
 
 // On a direct visit to a post page the posts store is empty (only this post was

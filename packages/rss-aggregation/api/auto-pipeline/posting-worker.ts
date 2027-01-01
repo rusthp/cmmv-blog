@@ -17,6 +17,7 @@ export class PostingWorker {
     /** Image CDNs that block this server behind a Cloudflare challenge (which also defeats
      *  the wsrv.nl proxy), so the source photo must be borrowed from a sibling feed. */
     private static readonly BLOCKED_IMAGE_HOSTS = ["hltv.org", "img-cdn.hltv.org"];
+    private static lastSitemapPing = 0;
 
     constructor(private readonly imagePipeline: ImagePipelineWorker) {}
 
@@ -402,6 +403,8 @@ export class PostingWorker {
                         this.pipelineLog(raw.id,
                             `done: postId=${post.data.id}, status=cron, publishAt=${publishDate}, categories=${categories.length}, tags=${tags.length}`
                         );
+
+                        this.pingSitemapAsync();
                     } else {
                         PostingWorker.processingTitles.delete(normalizedTitle);
                         await this.handleFailure(raw.id, PIPELINE_STATE.POSTING, "Post creation returned no data", maxAttempts);
@@ -453,6 +456,21 @@ export class PostingWorker {
         ).length;
 
         return maxPerDay - createdToday;
+    }
+
+    // ─── Google Sitemap Ping ─────────────────────────────────
+
+    private pingSitemapAsync(): void {
+        const now = Date.now();
+        if (now - PostingWorker.lastSitemapPing < 10 * 60 * 1000) return;
+        PostingWorker.lastSitemapPing = now;
+
+        const siteUrl = Config.get<string>("blog.url", process.env.API_URL || "");
+        if (!siteUrl) return;
+
+        const pingUrl = `https://www.google.com/ping?sitemap=${encodeURIComponent(`${siteUrl}/sitemap.xml`)}`;
+        fetch(pingUrl).catch(() => {});
+        PostingWorker.logger.log(`[pipeline] Pinged Google sitemap: ${siteUrl}/sitemap.xml`);
     }
 
     // ─── Adaptive Smart Scheduling ────────────────────────────

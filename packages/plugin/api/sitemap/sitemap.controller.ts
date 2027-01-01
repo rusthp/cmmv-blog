@@ -70,6 +70,13 @@ export class SitemapController {
         return this.sitemapService.getTagsSitemap();
     }
 
+    @Get('news-sitemap.xml')
+    @ContentType('text/xml')
+    @CacheControl({ maxAge: 3600, public: true })
+    async getNewsSitemap() {
+        return this.sitemapService.getNewsSitemap();
+    }
+
     @Get('esports-sitemap.xml')
     @ContentType('text/xml')
     @CacheControl({ maxAge: 86400, public: true })
